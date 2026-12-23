@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Method & NDCG@10 $\uparrow$ & R@20 $\uparrow$ & Action Acc $\uparrow$ & Epistemic Risk $\downarrow$ & Fact Hit $\uparrow$ & Leak $\downarrow$ & p50 (ms) \\
+\midrule
+v0\_naive & 0.964 & 1.000 & 0.580 & 0.420 & 0.683 & 0.060 & 1827.3 \\
+v1\_hybrid & 0.977 & 0.988 & 0.580 & 0.420 & 0.634 & 0.030 & 1402.0 \\
+llamaindex\_vector & 0.970 & 1.000 & 0.580 & 0.420 & 0.683 & 0.060 & 1659.9 \\
+v1\_5a\_scalar\_conflict & 0.977 & 0.988 & 0.800 & 0.030 & 0.634 & 0.020 & 906.8 \\
+v1\_5b\_binary\_conformal & 0.977 & 0.988 & 0.690 & 0.300 & 0.646 & 0.030 & 1162.0 \\
+v1\_5c\_llm\_judge & 0.977 & 0.988 & 0.750 & 0.120 & 0.585 & 0.020 & 3511.1 \\
+v2\_deco\_rag & 0.985 & 1.000 & 0.940 & 0.050 & 0.707 & 0.010 & 1404.3 \\
+v2\_no\_po & 0.985 & 1.000 & 0.850 & 0.050 & 0.707 & 0.020 & 1345.9 \\
+\bottomrule
+\end{tabular}
+\caption{Ablation results on ScopeConflict-Bench. Lower Epistemic Risk and Leak Rate are better.}
+\label{tab:deco_rag_ablation}
+\end{table}

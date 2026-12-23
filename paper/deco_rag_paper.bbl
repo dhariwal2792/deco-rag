@@ -1,0 +1,110 @@
+\begin{thebibliography}{15}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Angelopoulos et~al.(2024)Angelopoulos, Bates, Fisch, Lei, and
+  Schuster]{angelopoulos2024conformal}
+Anastasios~N. Angelopoulos, Stephen Bates, Adam Fisch, Lihua Lei, and Tal
+  Schuster.
+\newblock Conformal risk control.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+
+\bibitem[Chen et~al.(2024)Chen, Lin, Han, and Sun]{chen2024rgb}
+Jiawei Chen, Hongyu Lin, Xianpei Han, and Le~Sun.
+\newblock Benchmarking large language models in retrieval-augmented generation.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~38, pages 17754--17762, 2024.
+
+\bibitem[Cormack et~al.(2009)Cormack, Clarke, and Buettcher]{cormack2009rrf}
+Gordon~V. Cormack, Charles L.~A. Clarke, and Stefan Buettcher.
+\newblock Reciprocal rank fusion outperforms condorcet and individual rank
+  learning methods.
+\newblock In \emph{Proceedings of the 32nd International ACM SIGIR Conference
+  on Research and Development in Information Retrieval}, pages 758--759, 2009.
+
+\bibitem[Edge et~al.(2024)Edge, Trinh, Cheng, Bradley, Chao, Mody, Truitt, and
+  Larson]{edge2024graphrag}
+Darren Edge, Ha~Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody,
+  Steven Truitt, and Jonathan Larson.
+\newblock From local to global: A graph {RAG} approach to query-focused
+  summarization.
+\newblock \emph{arXiv preprint arXiv:2404.16130}, 2024.
+
+\bibitem[Guo et~al.(2024)Guo, Xia, Yu, Ao, and Huang]{guo2024lightrag}
+Zirui Guo, Lianghao Xia, Yanhua Yu, Tu~Ao, and Chao Huang.
+\newblock {LightRAG}: Simple and fast retrieval-augmented generation.
+\newblock \emph{arXiv preprint arXiv:2410.05779}, 2024.
+
+\bibitem[Hou et~al.(2024)Hou, Pascale, Padhi, et~al.]{hou2024wikicontradict}
+Yufang Hou, Alessandra Pascale, Inkit Padhi, et~al.
+\newblock Wikicontradict: A benchmark for evaluating {LLMs} on real-world
+  knowledge conflicts from wikipedia.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, 2024.
+
+\bibitem[Lewis et~al.(2020)Lewis, Perez, Piktus, Petroni, Karpukhin, Goyal,
+  K{\"u}ttler, Lewis, Yih, Rockt{\"a}schel, Riedel, and Kiela]{lewis2020rag}
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
+  Karpukhin, Naman Goyal, Heinrich K{\"u}ttler, Mike Lewis, Wen-tau Yih, Tim
+  Rockt{\"a}schel, Sebastian Riedel, and Douwe Kiela.
+\newblock Retrieval-augmented generation for knowledge-intensive {NLP} tasks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~33, pages 9459--9474, 2020.
+
+\bibitem[Li et~al.(2024)Li, Park, Lee, and Bastani]{li2024traq}
+Shuo Li, Sangdon Park, Insup Lee, and Osbert Bastani.
+\newblock {TRAQ}: Trustworthy retrieval augmented question answering via
+  conformal prediction.
+\newblock \emph{arXiv preprint arXiv:2307.04642}, 2024.
+
+\bibitem[Liu(2022)]{liu2022llamaindex}
+Jerry Liu.
+\newblock {LlamaIndex}.
+\newblock \url{https://github.com/run-llama/llama_index}, 2022.
+
+\bibitem[Modgil and Prakken(2013)]{modgil2013aspic}
+Sanjay Modgil and Henry Prakken.
+\newblock A general account of argumentation with preferences.
+\newblock \emph{Artificial Intelligence}, 195:\penalty0 361--397, 2013.
+
+\bibitem[Thakur et~al.(2021)Thakur, Reimers, R{\"u}ckl{\'e}, Srivastava, and
+  Gurevych]{thakur2021beir}
+Nandan Thakur, Nils Reimers, Andreas R{\"u}ckl{\'e}, Abhishek Srivastava, and
+  Iryna Gurevych.
+\newblock {BEIR}: A heterogeneous benchmark for zero-shot evaluation of
+  information retrieval models.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, 2021.
+
+\bibitem[Wang et~al.(2026)Wang, Li, Liu, and Shu]{wang2026conflictrag}
+Chenyu Wang, Yueyuan Li, Yingmin Liu, and Yang Shu.
+\newblock {ConflictRAG}: Detecting and resolving knowledge conflicts in
+  retrieval augmented generation.
+\newblock \emph{arXiv preprint arXiv:2605.17301}, 2026.
+
+\bibitem[Wang et~al.(2025)Wang, Wan, Sun, Chen, and Arik]{wang2025astuterag}
+Fei Wang, Xingchen Wan, Ruoxi Sun, Jiefeng Chen, and Sercan~{\"O}. Arik.
+\newblock Astute {RAG}: Overcoming imperfect retrieval augmentation and
+  knowledge conflicts for large language models.
+\newblock In \emph{Proceedings of the Association for Computational Linguistics
+  (ACL)}, 2025.
+
+\bibitem[Xiao et~al.(2023)Xiao, Liu, Zhang, and Muennighoff]{xiao2023bge}
+Shitao Xiao, Zheng Liu, Peitian Zhang, and Niklas Muennighoff.
+\newblock C-pack: Packaged resources to advance general chinese embedding.
+\newblock \emph{arXiv preprint arXiv:2309.07597}, 2023.
+
+\bibitem[Zhu et~al.(2025)Zhu, Potyka, Hern{\'a}ndez, He, Ding, Xiong, Zhou,
+  Kharlamov, and Staab]{zhu2025argrag}
+Yuqicheng Zhu, Nico Potyka, Daniel Hern{\'a}ndez, Yuan He, Zifeng Ding,
+  Bo~Xiong, Dongzhuoran Zhou, Evgeny Kharlamov, and Steffen Staab.
+\newblock {ArgRAG}: Explainable retrieval-augmented generation using
+  quantitative bipolar argumentation.
+\newblock In \emph{Proceedings of Machine Learning Research (PMLR),
+  Neurosymbolic Learning and Reasoning}, 2025.
+
+\end{thebibliography}

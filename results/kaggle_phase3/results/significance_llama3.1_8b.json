@@ -1,0 +1,233 @@
+[
+  {
+    "baseline_name": "v0_naive",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.58,
+    "delta": 0.36,
+    "ci_low": 0.26,
+    "ci_high": 0.46,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v0_naive",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.42,
+    "delta": -0.37,
+    "ci_low": -0.46,
+    "ci_high": -0.27,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v0_naive",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.06,
+    "delta": -0.05,
+    "ci_low": -0.09,
+    "ci_high": -0.01,
+    "p_value": 0.028985507246376812,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_hybrid",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.58,
+    "delta": 0.36,
+    "ci_low": 0.26,
+    "ci_high": 0.46,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_hybrid",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.42,
+    "delta": -0.37,
+    "ci_low": -0.46,
+    "ci_high": -0.27,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_hybrid",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.03,
+    "delta": -0.02,
+    "ci_low": -0.05,
+    "ci_high": 0.0,
+    "p_value": 0.24087956021989004,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "llamaindex_vector",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.58,
+    "delta": 0.36,
+    "ci_low": 0.26,
+    "ci_high": 0.46,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "llamaindex_vector",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.42,
+    "delta": -0.37,
+    "ci_low": -0.46,
+    "ci_high": -0.27,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "llamaindex_vector",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.05,
+    "delta": -0.04,
+    "ci_low": -0.09,
+    "ci_high": 0.01,
+    "p_value": 0.10344827586206896,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v1_5a_scalar_conflict",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.8,
+    "delta": 0.14,
+    "ci_low": 0.05,
+    "ci_high": 0.22,
+    "p_value": 0.0014992503748125937,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_5a_scalar_conflict",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.03,
+    "delta": 0.02,
+    "ci_low": -0.03,
+    "ci_high": 0.07,
+    "p_value": 0.8975512243878061,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v1_5a_scalar_conflict",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.0,
+    "delta": 0.01,
+    "ci_low": 0.0,
+    "ci_high": 0.03,
+    "p_value": 1.0,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v1_5b_binary_conformal",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.69,
+    "delta": 0.25,
+    "ci_low": 0.17,
+    "ci_high": 0.34,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_5b_binary_conformal",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.3,
+    "delta": -0.25,
+    "ci_low": -0.34,
+    "ci_high": -0.17,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_5b_binary_conformal",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.03,
+    "delta": -0.02,
+    "ci_low": -0.05,
+    "ci_high": 0.0,
+    "p_value": 0.24087956021989004,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v1_5c_llm_judge",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.74,
+    "delta": 0.2,
+    "ci_low": 0.1,
+    "ci_high": 0.29,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_5c_llm_judge",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.24,
+    "delta": -0.19,
+    "ci_low": -0.28,
+    "ci_high": -0.1,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_5c_llm_judge",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.01,
+    "delta": 0.0,
+    "ci_low": -0.03,
+    "ci_high": 0.03,
+    "p_value": 0.7586206896551724,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v2_no_po",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.85,
+    "delta": 0.09,
+    "ci_low": 0.04,
+    "ci_high": 0.15,
+    "p_value": 0.0014992503748125937,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v2_no_po",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.05,
+    "delta": 0.0,
+    "ci_low": -0.04,
+    "ci_high": 0.04,
+    "p_value": 0.6871564217891054,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v2_no_po",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.01,
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "p_value": 1.0,
+    "significant_at_05": false
+  }
+]
