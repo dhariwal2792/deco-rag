@@ -33,8 +33,11 @@ results/kaggle_phase3/*.log
 data/beir/
 data/external/
 data/real_world_corpus/
+data/realconflict_raw/
 results/audit_*/
 results/real_world_pep_audit/
+results/realconflict_1000/preds_*.json
+results/realconflict_1000/neural_signals_cache.json
 kaggle_staging/
 paper/*.aux
 paper/*.log

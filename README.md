@@ -3,7 +3,8 @@
 # DECO-RAG: Conflict-Safe Enterprise RAG with Partial-Order Reasoning & Conformal Risk Control
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](https://github.com/dhariwal2792/deco-rag/blob/main/paper/deco_rag_paper.pdf)
-[![Hugging Face Dataset](https://img.shields.io/badge/Dataset-ScopeConflict--Bench--200-ffcc4d.svg?logo=huggingface&logoColor=black)](https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200)
+[![RealConflict-1000](https://img.shields.io/badge/Benchmark-RealConflict--1000-ff9d00.svg?logo=huggingface&logoColor=black)](https://huggingface.co/datasets/dhariwal27/RealConflict-1000)
+[![ScopeConflict-Bench-200](https://img.shields.io/badge/Dataset-ScopeConflict--Bench--200-ffcc4d.svg?logo=huggingface&logoColor=black)](https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
 
@@ -11,8 +12,9 @@
 
 Standard vector RAG pipelines (such as Naive RAG and default LlamaIndex), scalar credibility rankers, and binary conformal RAG gates silently break when enterprise documents contain **superseded drafts**, **region- or version-scoped rules (EU vs. US, v3.2 vs. v3.12)**, **unresolved active contradictions**, **structured SKU pricing tables**, **role-based access control (RBAC/ACL)** boundaries, or **indirect prompt injections**. DECO-RAG addresses all six failure modes with **zero extra LLM calls** and a finite-sample **Conformal Risk Control** guarantee (`E[L_CRC] <= alpha`).
 
+- **NEW — RealConflict-1000 Real-World Benchmark (1,151 Header-Free Queries, 6 Public Domains, Leaderboard):** [dhariwal27/RealConflict-1000](https://huggingface.co/datasets/dhariwal27/RealConflict-1000) | [`benchmarks/realconflict/README.md`](benchmarks/realconflict/README.md)
 - **Research Paper (PDF):** [`paper/deco_rag_paper.pdf`](paper/deco_rag_paper.pdf) (LaTeX source: [`paper/deco_rag_paper.tex`](paper/deco_rag_paper.tex))
-- **Benchmark Dataset (Hugging Face):** [dhariwal27/ScopeConflict-Bench-200](https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200)
+- **Enterprise Policy Benchmark (Hugging Face):** [dhariwal27/ScopeConflict-Bench-200](https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200)
 - **Full Experiment Report (E1-E9):** [`results/EXPERIMENT_REPORT.md`](results/EXPERIMENT_REPORT.md)
 - **Kaggle GPU Reproducibility Notebook:** [`notebooks/deco_rag_kaggle_experiments.ipynb`](notebooks/deco_rag_kaggle_experiments.ipynb)
 

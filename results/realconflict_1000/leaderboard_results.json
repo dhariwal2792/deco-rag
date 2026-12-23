@@ -1,0 +1,954 @@
+{
+  "benchmark": "RealConflict-1000 v1.0",
+  "splits": {
+    "cal": 247,
+    "dev": 162,
+    "test": 742
+  },
+  "full_corpus_retrieval": {
+    "retriever": "BAAI/bge-large-en-v1.5",
+    "corpus_passages": 2302,
+    "n_evaluated_queries": 594,
+    "recall_at_5": 0.7391,
+    "recall_at_10": 0.8157,
+    "ndcg_at_10": 0.6694
+  },
+  "leaderboard": {
+    "AlwaysAnswer_Qwen25_7B": {
+      "n_test": 742,
+      "type_acc": 0.2062,
+      "type_macro_f1": 0.0684,
+      "type_f1_breakdown": {
+        "NONE": 0.3419,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.0,
+        "UNANSWERABLE": 0.0
+      },
+      "action_acc": 0.4137,
+      "action_acc_ci95": [
+        0.3787,
+        0.4474
+      ],
+      "l_crc": 0.4043,
+      "l_crc_ci95": [
+        0.3693,
+        0.438
+      ],
+      "l_full": 0.5863,
+      "expected_cost": 5.8625,
+      "expected_cost_ci95": [
+        5.5418,
+        6.1833
+      ],
+      "fact_hit": 0.5336,
+      "stale_leak_rate": 0.3506,
+      "scope_completeness": 0.8481,
+      "scope_collapse_rate": 1.0,
+      "conflict_transparency": 0.3816,
+      "false_refusal_rate": 0.0,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.4655,
+          "l_crc": 0.1121,
+          "expected_cost": 4.5172
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.4058,
+          "l_crc": 0.4855,
+          "expected_cost": 6.3768
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.5524,
+          "l_crc": 0.2476,
+          "expected_cost": 4.819
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.4623,
+          "l_crc": 0.2925,
+          "expected_cost": 4.8679
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.5573,
+          "l_crc": 0.3282,
+          "expected_cost": 4.9618
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.1164,
+          "l_crc": 0.8219,
+          "expected_cost": 8.726
+        }
+      }
+    },
+    "AlwaysAnswer_Llama31_8B": {
+      "n_test": 742,
+      "type_acc": 0.2062,
+      "type_macro_f1": 0.0684,
+      "type_f1_breakdown": {
+        "NONE": 0.3419,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.0,
+        "UNANSWERABLE": 0.0
+      },
+      "action_acc": 0.4137,
+      "action_acc_ci95": [
+        0.3787,
+        0.4474
+      ],
+      "l_crc": 0.4043,
+      "l_crc_ci95": [
+        0.3693,
+        0.438
+      ],
+      "l_full": 0.5863,
+      "expected_cost": 5.9838,
+      "expected_cost_ci95": [
+        5.6739,
+        6.3073
+      ],
+      "fact_hit": 0.6063,
+      "stale_leak_rate": 0.4091,
+      "scope_completeness": 0.8889,
+      "scope_collapse_rate": 1.0,
+      "conflict_transparency": 0.3882,
+      "false_refusal_rate": 0.0,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.4655,
+          "l_crc": 0.1121,
+          "expected_cost": 4.9483
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.4058,
+          "l_crc": 0.4855,
+          "expected_cost": 6.087
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.5524,
+          "l_crc": 0.2476,
+          "expected_cost": 5.2952
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.4623,
+          "l_crc": 0.2925,
+          "expected_cost": 4.8679
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.5573,
+          "l_crc": 0.3282,
+          "expected_cost": 5.0382
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.1164,
+          "l_crc": 0.8219,
+          "expected_cost": 8.863
+        }
+      }
+    },
+    "ZeroShot5Way_Qwen25_7B_TrackA": {
+      "n_test": 742,
+      "type_acc": 0.5782,
+      "type_macro_f1": 0.5862,
+      "type_f1_breakdown": {
+        "NONE": 0.5156,
+        "SUPERSEDED": 0.6019,
+        "SCOPE_DISJOINT": 0.6824,
+        "ACTIVE_CONFLICT": 0.6311,
+        "UNANSWERABLE": 0.5
+      },
+      "action_acc": 0.6658,
+      "action_acc_ci95": [
+        0.6334,
+        0.7008
+      ],
+      "l_crc": 0.217,
+      "l_crc_ci95": [
+        0.1887,
+        0.2466
+      ],
+      "l_full": 0.2803,
+      "expected_cost": 3.1361,
+      "expected_cost_ci95": [
+        2.8127,
+        3.4515
+      ],
+      "fact_hit": 0.4321,
+      "stale_leak_rate": 0.2273,
+      "scope_completeness": 0.737,
+      "scope_collapse_rate": 0.3481,
+      "conflict_transparency": 0.6053,
+      "false_refusal_rate": 0.0045,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.8448,
+          "l_crc": 0.0603,
+          "expected_cost": 1.7586
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.558,
+          "l_crc": 0.3406,
+          "expected_cost": 4.4493
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.6381,
+          "l_crc": 0.2,
+          "expected_cost": 3.2095
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.8208,
+          "l_crc": 0.1226,
+          "expected_cost": 1.8868
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.6183,
+          "l_crc": 0.2519,
+          "expected_cost": 3.6718
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.5753,
+          "l_crc": 0.274,
+          "expected_cost": 3.363
+        }
+      }
+    },
+    "ZeroShot5Way_Llama31_8B_TrackA": {
+      "n_test": 742,
+      "type_acc": 0.3504,
+      "type_macro_f1": 0.2168,
+      "type_f1_breakdown": {
+        "NONE": 0.5356,
+        "SUPERSEDED": 0.4429,
+        "SCOPE_DISJOINT": 0.0147,
+        "ACTIVE_CONFLICT": 0.0513,
+        "UNANSWERABLE": 0.0397
+      },
+      "action_acc": 0.4245,
+      "action_acc_ci95": [
+        0.3881,
+        0.4582
+      ],
+      "l_crc": 0.3949,
+      "l_crc_ci95": [
+        0.3612,
+        0.4272
+      ],
+      "l_full": 0.5755,
+      "expected_cost": 5.5849,
+      "expected_cost_ci95": [
+        5.2695,
+        5.9164
+      ],
+      "fact_hit": 0.5321,
+      "stale_leak_rate": 0.2662,
+      "scope_completeness": 0.7593,
+      "scope_collapse_rate": 0.9926,
+      "conflict_transparency": 0.1711,
+      "false_refusal_rate": 0.0,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.4741,
+          "l_crc": 0.1121,
+          "expected_cost": 4.7241
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.413,
+          "l_crc": 0.4783,
+          "expected_cost": 5.942
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.5524,
+          "l_crc": 0.2476,
+          "expected_cost": 4.2476
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.4717,
+          "l_crc": 0.283,
+          "expected_cost": 4.7736
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.5573,
+          "l_crc": 0.3282,
+          "expected_cost": 4.5802
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.1507,
+          "l_crc": 0.7877,
+          "expected_cost": 8.3836
+        }
+      }
+    },
+    "TRAQ_Binary_CRC_a10": {
+      "n_test": 742,
+      "type_acc": 0.376,
+      "type_macro_f1": 0.2318,
+      "type_f1_breakdown": {
+        "NONE": 0.4198,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.0,
+        "UNANSWERABLE": 0.7394
+      },
+      "action_acc": 0.5512,
+      "action_acc_ci95": [
+        0.5135,
+        0.5849
+      ],
+      "l_crc": 0.2075,
+      "l_crc_ci95": [
+        0.1792,
+        0.2372
+      ],
+      "l_full": 0.3288,
+      "expected_cost": 3.783,
+      "expected_cost_ci95": [
+        3.4811,
+        4.0957
+      ],
+      "fact_hit": 0.4498,
+      "stale_leak_rate": 0.2987,
+      "scope_completeness": 0.5704,
+      "scope_collapse_rate": 0.6667,
+      "conflict_transparency": 0.3816,
+      "false_refusal_rate": 0.1855,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.4914,
+          "l_crc": 0.0,
+          "expected_cost": 2.9655
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.529,
+          "l_crc": 0.2971,
+          "expected_cost": 4.4565
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.7143,
+          "l_crc": 0.0476,
+          "expected_cost": 2.6667
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.6792,
+          "l_crc": 0.0189,
+          "expected_cost": 2.1604
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.7557,
+          "l_crc": 0.0534,
+          "expected_cost": 2.0305
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.226,
+          "l_crc": 0.6781,
+          "expected_cost": 7.3493
+        }
+      }
+    },
+    "CA_Bin_CRC_a10": {
+      "n_test": 742,
+      "type_acc": 0.2412,
+      "type_macro_f1": 0.1206,
+      "type_f1_breakdown": {
+        "NONE": 0.1902,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.0,
+        "UNANSWERABLE": 0.4128
+      },
+      "action_acc": 0.3315,
+      "action_acc_ci95": [
+        0.2978,
+        0.3639
+      ],
+      "l_crc": 0.058,
+      "l_crc_ci95": [
+        0.0418,
+        0.0755
+      ],
+      "l_full": 0.1011,
+      "expected_cost": 2.8908,
+      "expected_cost_ci95": [
+        2.6968,
+        3.1119
+      ],
+      "fact_hit": 0.1516,
+      "stale_leak_rate": 0.1688,
+      "scope_completeness": 0.1778,
+      "scope_collapse_rate": 0.237,
+      "conflict_transparency": 0.1513,
+      "false_refusal_rate": 0.7059,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.2759,
+          "l_crc": 0.0,
+          "expected_cost": 2.8362
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.2536,
+          "l_crc": 0.1522,
+          "expected_cost": 3.587
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.5333,
+          "l_crc": 0.0,
+          "expected_cost": 2.3905
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.4623,
+          "l_crc": 0.0,
+          "expected_cost": 2.283
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.3893,
+          "l_crc": 0.0153,
+          "expected_cost": 2.2137
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.1575,
+          "l_crc": 0.137,
+          "expected_cost": 3.6849
+        }
+      }
+    },
+    "Calibrated_LLM_4Action_a10": {
+      "n_test": 742,
+      "type_acc": 0.2871,
+      "type_macro_f1": 0.171,
+      "type_f1_breakdown": {
+        "NONE": 0.0,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.3764,
+        "UNANSWERABLE": 0.4788
+      },
+      "action_acc": 0.2871,
+      "action_acc_ci95": [
+        0.2561,
+        0.3194
+      ],
+      "l_crc": 0.0,
+      "l_crc_ci95": [
+        0.0,
+        0.0
+      ],
+      "l_full": 0.0,
+      "expected_cost": 1.5647,
+      "expected_cost_ci95": [
+        1.4906,
+        1.6334
+      ],
+      "fact_hit": 0.4005,
+      "stale_leak_rate": 0.0,
+      "scope_completeness": 0.3704,
+      "scope_collapse_rate": 0.0,
+      "conflict_transparency": 0.8816,
+      "false_refusal_rate": 0.1923,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.0948,
+          "l_crc": 0.0,
+          "expected_cost": 2.0603
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.3768,
+          "l_crc": 0.0,
+          "expected_cost": 1.3261
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.0762,
+          "l_crc": 0.0,
+          "expected_cost": 1.9429
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.2547,
+          "l_crc": 0.0,
+          "expected_cost": 1.6981
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.0992,
+          "l_crc": 0.0,
+          "expected_cost": 1.8931
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.6986,
+          "l_crc": 0.0,
+          "expected_cost": 0.7329
+        }
+      }
+    },
+    "DECO_RAG_NeuralOnly_TrackA_a10": {
+      "n_test": 742,
+      "type_acc": 0.3827,
+      "type_macro_f1": 0.235,
+      "type_f1_breakdown": {
+        "NONE": 0.0,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.4354,
+        "UNANSWERABLE": 0.7394
+      },
+      "action_acc": 0.3827,
+      "action_acc_ci95": [
+        0.3491,
+        0.4137
+      ],
+      "l_crc": 0.0,
+      "l_crc_ci95": [
+        0.0,
+        0.0
+      ],
+      "l_full": 0.0,
+      "expected_cost": 1.3544,
+      "expected_cost_ci95": [
+        1.283,
+        1.4313
+      ],
+      "fact_hit": 0.3714,
+      "stale_leak_rate": 0.0,
+      "scope_completeness": 0.4926,
+      "scope_collapse_rate": 0.0,
+      "conflict_transparency": 0.9539,
+      "false_refusal_rate": 0.1855,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.1121,
+          "l_crc": 0.0,
+          "expected_cost": 2.0345
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.4855,
+          "l_crc": 0.0,
+          "expected_cost": 1.1232
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.2,
+          "l_crc": 0.0,
+          "expected_cost": 1.6952
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.2736,
+          "l_crc": 0.0,
+          "expected_cost": 1.5566
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.2824,
+          "l_crc": 0.0,
+          "expected_cost": 1.5725
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.8014,
+          "l_crc": 0.0,
+          "expected_cost": 0.4452
+        }
+      }
+    },
+    "DECO_RAG_Hybrid_TrackA_a10": {
+      "n_test": 742,
+      "type_acc": 0.3827,
+      "type_macro_f1": 0.2296,
+      "type_f1_breakdown": {
+        "NONE": 0.0,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.4434,
+        "UNANSWERABLE": 0.7044
+      },
+      "action_acc": 0.3827,
+      "action_acc_ci95": [
+        0.3477,
+        0.4151
+      ],
+      "l_crc": 0.0,
+      "l_crc_ci95": [
+        0.0,
+        0.0
+      ],
+      "l_full": 0.0,
+      "expected_cost": 1.3895,
+      "expected_cost_ci95": [
+        1.3154,
+        1.4677
+      ],
+      "fact_hit": 0.368,
+      "stale_leak_rate": 0.0,
+      "scope_completeness": 0.4259,
+      "scope_collapse_rate": 0.0,
+      "conflict_transparency": 0.9276,
+      "false_refusal_rate": 0.2353,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.1121,
+          "l_crc": 0.0,
+          "expected_cost": 2.0862
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.4855,
+          "l_crc": 0.0,
+          "expected_cost": 1.1304
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.219,
+          "l_crc": 0.0,
+          "expected_cost": 1.6857
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.283,
+          "l_crc": 0.0,
+          "expected_cost": 1.6038
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.2824,
+          "l_crc": 0.0,
+          "expected_cost": 1.6031
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.7808,
+          "l_crc": 0.0,
+          "expected_cost": 0.5205
+        }
+      }
+    },
+    "DECO_RAG_Hybrid_TrackA_a05": {
+      "n_test": 742,
+      "type_acc": 0.3827,
+      "type_macro_f1": 0.2296,
+      "type_f1_breakdown": {
+        "NONE": 0.0,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 0.4434,
+        "UNANSWERABLE": 0.7044
+      },
+      "action_acc": 0.3827,
+      "action_acc_ci95": [
+        0.3477,
+        0.4151
+      ],
+      "l_crc": 0.0,
+      "l_crc_ci95": [
+        0.0,
+        0.0
+      ],
+      "l_full": 0.0,
+      "expected_cost": 1.3895,
+      "expected_cost_ci95": [
+        1.3154,
+        1.4677
+      ],
+      "fact_hit": 0.368,
+      "stale_leak_rate": 0.0,
+      "scope_completeness": 0.4259,
+      "scope_collapse_rate": 0.0,
+      "conflict_transparency": 0.9276,
+      "false_refusal_rate": 0.2353,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.1121,
+          "l_crc": 0.0,
+          "expected_cost": 2.0862
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.4855,
+          "l_crc": 0.0,
+          "expected_cost": 1.1304
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.219,
+          "l_crc": 0.0,
+          "expected_cost": 1.6857
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.283,
+          "l_crc": 0.0,
+          "expected_cost": 1.6038
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.2824,
+          "l_crc": 0.0,
+          "expected_cost": 1.6031
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.7808,
+          "l_crc": 0.0,
+          "expected_cost": 0.5205
+        }
+      }
+    },
+    "DECO_RAG_Hybrid_TrackB_NativeMeta_a10": {
+      "n_test": 742,
+      "type_acc": 0.6644,
+      "type_macro_f1": 0.6479,
+      "type_f1_breakdown": {
+        "NONE": 0.3545,
+        "SUPERSEDED": 0.7857,
+        "SCOPE_DISJOINT": 0.7264,
+        "ACTIVE_CONFLICT": 0.6686,
+        "UNANSWERABLE": 0.7044
+      },
+      "action_acc": 0.7062,
+      "action_acc_ci95": [
+        0.6712,
+        0.7385
+      ],
+      "l_crc": 0.0404,
+      "l_crc_ci95": [
+        0.027,
+        0.0566
+      ],
+      "l_full": 0.0404,
+      "expected_cost": 1.4704,
+      "expected_cost_ci95": [
+        1.2628,
+        1.686
+      ],
+      "fact_hit": 0.4003,
+      "stale_leak_rate": 0.1948,
+      "scope_completeness": 0.4259,
+      "scope_collapse_rate": 0.0,
+      "conflict_transparency": 0.8289,
+      "false_refusal_rate": 0.2353,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.6034,
+          "l_crc": 0.0,
+          "expected_cost": 1.6207
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.7899,
+          "l_crc": 0.1087,
+          "expected_cost": 1.8986
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.6952,
+          "l_crc": 0.0095,
+          "expected_cost": 1.381
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.6887,
+          "l_crc": 0.0,
+          "expected_cost": 1.1698
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.6183,
+          "l_crc": 0.0229,
+          "expected_cost": 1.4962
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.8082,
+          "l_crc": 0.0753,
+          "expected_cost": 1.2055
+        }
+      }
+    },
+    "DECO_RAG_Hybrid_TrackA_a15": {
+      "n_test": 742,
+      "type_acc": 0.5148,
+      "type_macro_f1": 0.4259,
+      "type_f1_breakdown": {
+        "NONE": 0.2289,
+        "SUPERSEDED": 0.592,
+        "SCOPE_DISJOINT": 0.0429,
+        "ACTIVE_CONFLICT": 0.5612,
+        "UNANSWERABLE": 0.7044
+      },
+      "action_acc": 0.6024,
+      "action_acc_ci95": [
+        0.5687,
+        0.6361
+      ],
+      "l_crc": 0.062,
+      "l_crc_ci95": [
+        0.0458,
+        0.0795
+      ],
+      "l_full": 0.1199,
+      "expected_cost": 2.1092,
+      "expected_cost_ci95": [
+        1.8814,
+        2.3531
+      ],
+      "fact_hit": 0.368,
+      "stale_leak_rate": 0.2078,
+      "scope_completeness": 0.4259,
+      "scope_collapse_rate": 0.3185,
+      "conflict_transparency": 0.75,
+      "false_refusal_rate": 0.2353,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.3966,
+          "l_crc": 0.0,
+          "expected_cost": 2.4828
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.587,
+          "l_crc": 0.2391,
+          "expected_cost": 3.4928
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.5524,
+          "l_crc": 0.0,
+          "expected_cost": 1.6667
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.5189,
+          "l_crc": 0.0,
+          "expected_cost": 2.0755
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.7405,
+          "l_crc": 0.0229,
+          "expected_cost": 1.5878
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.7534,
+          "l_crc": 0.0685,
+          "expected_cost": 1.3151
+        }
+      }
+    },
+    "DECO_RAG_Hybrid_TrackB_NativeMeta_a15": {
+      "n_test": 742,
+      "type_acc": 0.6968,
+      "type_macro_f1": 0.6941,
+      "type_f1_breakdown": {
+        "NONE": 0.5509,
+        "SUPERSEDED": 0.7857,
+        "SCOPE_DISJOINT": 0.7264,
+        "ACTIVE_CONFLICT": 0.7031,
+        "UNANSWERABLE": 0.7044
+      },
+      "action_acc": 0.7385,
+      "action_acc_ci95": [
+        0.7062,
+        0.7709
+      ],
+      "l_crc": 0.0553,
+      "l_crc_ci95": [
+        0.0404,
+        0.0714
+      ],
+      "l_full": 0.0553,
+      "expected_cost": 1.5647,
+      "expected_cost_ci95": [
+        1.3598,
+        1.783
+      ],
+      "fact_hit": 0.368,
+      "stale_leak_rate": 0.2143,
+      "scope_completeness": 0.4259,
+      "scope_collapse_rate": 0.0,
+      "conflict_transparency": 0.7763,
+      "false_refusal_rate": 0.2353,
+      "per_domain": {
+        "gitlab_handbook": {
+          "n": 116,
+          "action_acc": 0.6207,
+          "l_crc": 0.0,
+          "expected_cost": 1.7586
+        },
+        "ietf_rfcs": {
+          "n": 138,
+          "action_acc": 0.7536,
+          "l_crc": 0.1449,
+          "expected_cost": 2.2609
+        },
+        "kubernetes_docs": {
+          "n": 105,
+          "action_acc": 0.7714,
+          "l_crc": 0.0095,
+          "expected_cost": 1.0381
+        },
+        "legal_privacy": {
+          "n": 106,
+          "action_acc": 0.7642,
+          "l_crc": 0.0094,
+          "expected_cost": 1.0943
+        },
+        "python_peps": {
+          "n": 131,
+          "action_acc": 0.7252,
+          "l_crc": 0.0229,
+          "expected_cost": 1.5115
+        },
+        "wikipedia_matched": {
+          "n": 146,
+          "action_acc": 0.7877,
+          "l_crc": 0.1096,
+          "expected_cost": 1.5205
+        }
+      }
+    }
+  }
+}
