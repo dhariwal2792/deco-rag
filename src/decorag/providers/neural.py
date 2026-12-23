@@ -61,21 +61,24 @@ class NeuralCrossEncoderReranker:
 
 
 class NeuralNLIRebuttalDetector:
-    """Fast local NLI cross-encoder for detecting semantic/paraphrased inter-context contradictions.
+    """Local NLI cross-encoder for detecting semantic/paraphrased inter-context contradictions.
 
-    Uses `cross-encoder/nli-distilroberta-base` (RoBERTa BPE, zero extra tokenizer deps)
-    and inspects `id2label` dynamically so the contradiction probability index is always exact.
+    Supports compact models (`cross-encoder/nli-distilroberta-base`) as well as stronger
+    multi-dataset NLI models (`MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`).
+    Inspects `id2label` dynamically so the contradiction probability index is always exact.
     """
 
     def __init__(
         self,
         model_name: str = "cross-encoder/nli-distilroberta-base",
         device: str | None = None,
+        aggregation: str = "mean",
     ) -> None:
         from sentence_transformers import CrossEncoder
 
         self.model_name = model_name
         self.device = device or _detect_device()
+        self.aggregation = aggregation
         self._model = CrossEncoder(model_name, device=self.device)
         self._contra_idx = self._find_contradiction_index()
 
@@ -87,10 +90,22 @@ class NeuralNLIRebuttalDetector:
         # Standard fallback for cross-encoder/nli-deberta-v3-small: 0=contradiction, 1=entailment, 2=neutral
         return 0
 
-    def contradiction_probs(self, text_pairs: list[tuple[str, str]]) -> list[float]:
-        """Return symmetric contradiction probability max(P(contra|A,B), P(contra|B,A)) in [0, 1]."""
+    def contradiction_probs(
+        self,
+        text_pairs: list[tuple[str, str]],
+        *,
+        aggregation: str | None = None,
+    ) -> list[float]:
+        """Return symmetric contradiction probability in [0, 1].
+
+        `aggregation`:
+        - `'min'`: `min(P(contra|A,B), P(contra|B,A))` (highest precision; rejects asymmetric NLI noise)
+        - `'geom'`: `sqrt(P(contra|A,B) * P(contra|B,A))` (balanced precision/recall)
+        - `'mean'`: `0.5 * (P(contra|A,B) + P(contra|B,A))` (default backwards-compatible blend)
+        """
         if not text_pairs:
             return []
+        agg = aggregation or self.aggregation
         # Evaluate both directions in a single batched forward pass for symmetry
         fwd_rev: list[tuple[str, str]] = []
         for a, b in text_pairs:
@@ -110,6 +125,10 @@ class NeuralNLIRebuttalDetector:
         for i in range(len(text_pairs)):
             p_fwd = float(contra_col[2 * i])
             p_rev = float(contra_col[2 * i + 1])
-            # Use geometric mean / min-guarded blend to reduce one-sided false alarms while keeping sensitivity
-            out.append(float(0.5 * (p_fwd + p_rev)))
+            if agg == "min":
+                out.append(min(p_fwd, p_rev))
+            elif agg == "geom":
+                out.append(math.sqrt(max(0.0, p_fwd * p_rev)))
+            else:
+                out.append(0.5 * (p_fwd + p_rev))
         return out

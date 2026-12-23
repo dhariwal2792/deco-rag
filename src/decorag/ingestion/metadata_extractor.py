@@ -298,7 +298,6 @@ def extract_metadata_llm(
             system_prompt=_LLM_META_SYSTEM,
             user_prompt=f"TITLE: {title}\nDOC_ID: {doc_id}\nEXCERPT:\n{fallback.cleaned_content[:1500]}",
             temperature=0.0,
-            max_tokens=200,
         )
         raw = res.text.strip()
         start = raw.find("{")

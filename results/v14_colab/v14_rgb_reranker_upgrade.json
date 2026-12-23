@@ -1,0 +1,86 @@
+{
+  "ms_marco_minilm_22m": {
+    "noise_0.6": {
+      "alpha_0.05": {
+        "acc": 0.5825,
+        "risk": 0.0325,
+        "rej_rec": 0.935,
+        "false_ref": 0.77
+      },
+      "alpha_0.10": {
+        "acc": 0.64,
+        "risk": 0.085,
+        "rej_rec": 0.83,
+        "false_ref": 0.55
+      },
+      "alpha_0.15": {
+        "acc": 0.6775,
+        "risk": 0.12,
+        "rej_rec": 0.76,
+        "false_ref": 0.405
+      }
+    },
+    "noise_0.8": {
+      "alpha_0.05": {
+        "acc": 0.5825,
+        "risk": 0.0325,
+        "rej_rec": 0.935,
+        "false_ref": 0.77
+      },
+      "alpha_0.10": {
+        "acc": 0.625,
+        "risk": 0.085,
+        "rej_rec": 0.83,
+        "false_ref": 0.58
+      },
+      "alpha_0.15": {
+        "acc": 0.6425,
+        "risk": 0.12,
+        "rej_rec": 0.76,
+        "false_ref": 0.475
+      }
+    }
+  },
+  "bge_reranker_large_560m": {
+    "noise_0.6": {
+      "alpha_0.05": {
+        "acc": 0.54,
+        "risk": 0.035,
+        "rej_rec": 0.93,
+        "false_ref": 0.85
+      },
+      "alpha_0.10": {
+        "acc": 0.5675,
+        "risk": 0.065,
+        "rej_rec": 0.87,
+        "false_ref": 0.735
+      },
+      "alpha_0.15": {
+        "acc": 0.6025,
+        "risk": 0.105,
+        "rej_rec": 0.79,
+        "false_ref": 0.585
+      }
+    },
+    "noise_0.8": {
+      "alpha_0.05": {
+        "acc": 0.5425,
+        "risk": 0.035,
+        "rej_rec": 0.93,
+        "false_ref": 0.845
+      },
+      "alpha_0.10": {
+        "acc": 0.5675,
+        "risk": 0.065,
+        "rej_rec": 0.87,
+        "false_ref": 0.735
+      },
+      "alpha_0.15": {
+        "acc": 0.5825,
+        "risk": 0.105,
+        "rej_rec": 0.79,
+        "false_ref": 0.625
+      }
+    }
+  }
+}

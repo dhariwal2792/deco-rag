@@ -9,6 +9,7 @@ standalone executive HTML audit reports.
 from __future__ import annotations
 
 import html
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -69,22 +70,76 @@ def _scope_dict(ch: EvidenceChunk) -> dict[str, Any]:
     return ch.scope.model_dump(exclude_none=True) or {"scope": "global"}
 
 
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n{2,}")
+_BOILERPLATE_LINE_RE = re.compile(
+    r"^(?:PEP|Title|Author|Sponsor|BDFL-Delegate|Discussions-To|Status|Type|Topic|Requires|"
+    r"Created|Python-Version|Post-History|Resolution|Replaces|Superseded-By|Content-Type)\s*:",
+    re.IGNORECASE,
+)
+
+
+def extract_aligned_sentence_pairs(
+    text_a: str,
+    text_b: str,
+    *,
+    min_shared_tokens: int = 2,
+    min_overlap: float = 0.25,
+    max_pairs: int = 2,
+) -> list[tuple[str, str]]:
+    """Select declarative sentence pairs across two chunks that share subject/claim vocabulary.
+
+    Prevents cross-topic NLI false alarms caused by scoring unrelated 500-char paragraphs.
+    """
+    def _clean_sents(txt: str) -> list[tuple[str, set[str]]]:
+        cleaned_lines = [ln for ln in txt.splitlines() if not _BOILERPLATE_LINE_RE.match(ln.strip())]
+        cleaned = "\n".join(cleaned_lines)
+        out: list[tuple[str, set[str]]] = []
+        for raw in _SENT_SPLIT_RE.split(cleaned):
+            s = " ".join(raw.split()).strip()
+            if len(s) < 25 or len(s) > 420:
+                continue
+            toks = set(extract_content_tokens(s))
+            if len(toks) >= 3:
+                out.append((s, toks))
+        return out[:14]
+
+    sents_a = _clean_sents(text_a)
+    sents_b = _clean_sents(text_b)
+    if not sents_a or not sents_b:
+        return []
+
+    scored: list[tuple[float, str, str]] = []
+    for sa, ta in sents_a:
+        for sb, tb in sents_b:
+            shared = len(ta & tb)
+            if shared < min_shared_tokens:
+                continue
+            ov = shared / min(len(ta), len(tb))
+            if ov >= min_overlap:
+                scored.append((ov, sa, sb))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [(sa, sb) for _, sa, sb in scored[:max_pairs]]
+
+
 def _llm_verify_contradiction(ch_a: EvidenceChunk, ch_b: EvidenceChunk, llm: BaseLLM) -> tuple[bool, str]:
-    """Optional borderline LLM verifier invoked only when 0.30 <= score < 0.75."""
+    """Strict 3-way LLM verifier distinguishing true direct contradictions from compatible/scoped/unrelated text."""
     prompt = (
-        f"PASSAGE A [{ch_a.doc_id}]: {ch_a.text[:500]}\n\n"
-        f"PASSAGE B [{ch_b.doc_id}]: {ch_b.text[:500]}\n\n"
-        "Do Passage A and Passage B state directly contradictory rules, numbers, or policies on the same topic? "
-        "Reply starting with YES or NO followed by one brief sentence."
+        f"DOCUMENT A [{ch_a.doc_id}] ({ch_a.title}, status={ch_a.status.value}):\n{ch_a.text[:700]}\n\n"
+        f"DOCUMENT B [{ch_b.doc_id}] ({ch_b.title}, status={ch_b.status.value}):\n{ch_b.text[:700]}\n\n"
+        "Classify the relationship between Document A and Document B into ONE label:\n"
+        "- CONTRADICTS: They make mutually incompatible rules, numbers, requirements, or technical mechanisms on the exact same subject (including when one supersedes/replaces the other's mechanism).\n"
+        "- COMPATIBLE: They agree, reference each other consistently, or cover compatible version/region timelines without contradicting.\n"
+        "- UNRELATED: They cover different subjects or rules.\n\n"
+        "Reply with ONLY the label (CONTRADICTS, COMPATIBLE, or UNRELATED) followed by a colon and one brief sentence."
     )
     res = llm.generate(
-        system_prompt="You are a strict compliance auditor. Answer YES only for direct factual or policy contradictions.",
+        system_prompt="You are a strict technical and compliance auditor. Only output CONTRADICTS when two documents make directly incompatible claims or one directly supersedes the other's rule.",
         user_prompt=prompt,
         temperature=0.0,
-        max_tokens=80,
     )
     txt = res.text.strip()
-    return txt.upper().startswith("YES"), txt
+    return txt.upper().startswith("CONTRADICTS"), txt
 
 
 def audit_corpus(
@@ -97,6 +152,9 @@ def audit_corpus(
     top_k_neighbors: int = 8,
     min_cosine: float = 0.74,
     rebuttal_threshold: float = 0.55,
+    sentence_aligned_nli: bool = True,
+    nli_aggregation: str = "min",
+    verify_all_flagged_with_llm: bool = False,
     metadata_warnings: list[dict[str, Any]] | None = None,
 ) -> CorpusAuditReport:
     """Run offline conflict, supersession, and scope-split audit across an entire document corpus."""
@@ -151,23 +209,32 @@ def audit_corpus(
             if picked >= top_k_neighbors:
                 break
 
-    # 2. Batched neural NLI scoring on candidate pairs with lexical overlap
+    # 2. Batched neural NLI scoring on subject-aligned sentence pairs (high precision!) or full chunks
     nli_scores: dict[tuple[int, int], float] = {}
     if neural_nli is not None and candidate_pairs:
         nli_keys: list[tuple[int, int]] = []
         nli_texts: list[tuple[str, str]] = []
         for i, j, _ in candidate_pairs:
-            ti = set(extract_content_tokens(f"{chunks[i].title} {chunks[i].text}"))
-            tj = set(extract_content_tokens(f"{chunks[j].title} {chunks[j].text}"))
-            if not ti or not tj:
-                continue
-            if len(ti & tj) / min(len(ti), len(tj)) >= 0.22:
-                nli_keys.append((i, j))
-                nli_texts.append((chunks[i].text[:500], chunks[j].text[:500]))
+            if sentence_aligned_nli:
+                aligned = extract_aligned_sentence_pairs(chunks[i].text, chunks[j].text, max_pairs=2)
+                for sa, sb in aligned:
+                    nli_keys.append((i, j))
+                    nli_texts.append((sa, sb))
+            else:
+                ti = set(extract_content_tokens(f"{chunks[i].title} {chunks[i].text}"))
+                tj = set(extract_content_tokens(f"{chunks[j].title} {chunks[j].text}"))
+                if not ti or not tj:
+                    continue
+                if len(ti & tj) / min(len(ti), len(tj)) >= 0.22:
+                    nli_keys.append((i, j))
+                    nli_texts.append((chunks[i].text[:500], chunks[j].text[:500]))
         if nli_texts:
-            probs = neural_nli.contradiction_probs(nli_texts)
+            try:
+                probs = neural_nli.contradiction_probs(nli_texts, aggregation=nli_aggregation)
+            except TypeError:
+                probs = neural_nli.contradiction_probs(nli_texts)
             for k, p in zip(nli_keys, probs, strict=True):
-                nli_scores[k] = float(p)
+                nli_scores[k] = max(nli_scores.get(k, 0.0), float(p))
 
     # 3. Classify each detected clash using SPODEG partial order and deduplicate by (doc_pair, type)
     best_by_doc_pair: dict[tuple[str, str, str], AuditFinding] = {}
@@ -184,12 +251,15 @@ def audit_corpus(
             reason_parts.append(f"nli_contra={nli_prob:.2f}")
         reason_parts.append(f"sim={sim:.2f}")
 
-        # Optional LLM verification on borderline scores
-        if llm_verifier is not None and 0.30 <= c_score < 0.75:
+        # Optional LLM verification on borderline scores (or every flagged pair when verify_all_flagged_with_llm=True)
+        if llm_verifier is not None and (
+            (verify_all_flagged_with_llm and c_score >= 0.35)
+            or (not verify_all_flagged_with_llm and 0.30 <= c_score < 0.85)
+        ):
             confirmed, llm_note = _llm_verify_contradiction(ei, ej, llm_verifier)
             if confirmed:
-                c_score = max(c_score, 0.78)
-                reason_parts.append(f"llm_confirmed: {llm_note[:90]}")
+                c_score = max(c_score, 0.85)
+                reason_parts.append(f"llm_confirmed: {llm_note[:100]}")
             else:
                 continue
 
@@ -204,7 +274,11 @@ def audit_corpus(
             ftype, sev = "STALE_SUPERSEDED", "MEDIUM"
             winner, loser = ej, ei
             rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
-        elif ei.scope.is_disjoint_from(ej.scope):
+        elif (
+            ei.scope.is_disjoint_from(ej.scope)
+            and ei.status == DocumentStatus.ACTIVE
+            and ej.status == DocumentStatus.ACTIVE
+        ):
             ftype, sev = "SCOPE_SPLIT", "LOW"
             winner, loser = ei, ej
             rec = f"Verify explicit scope labeling between '{ei.doc_id}' ({_scope_dict(ei)}) and '{ej.doc_id}' ({_scope_dict(ej)})."

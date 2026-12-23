@@ -1,0 +1,1387 @@
+{
+  "1_baseline_82m_para_mean": {
+    "corpus_name": "Python PEPs (1_baseline_82m_para_mean)",
+    "total_docs": 18,
+    "total_chunks": 380,
+    "candidate_pairs_checked": 701,
+    "audit_time_ms": 13691.93,
+    "summary_counts": {
+      "ACTIVE_CONFLICT": 1,
+      "STALE_SUPERSEDED": 27,
+      "SCOPE_SPLIT": 3
+    },
+    "findings": [
+      {
+        "finding_id": "AUD-001",
+        "finding_type": "ACTIVE_CONFLICT",
+        "severity": "HIGH",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.973,
+        "reason": "nli_contra=0.97; sim=0.85",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Escalate to policy owners to reconcile active equal-authority contradiction between 'pep-0602' and 'pep-0719'."
+      },
+      {
+        "finding_id": "AUD-002",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0387",
+        "doc_a_title": "PEP 387: Backwards Compatibility Policy",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.99,
+        "reason": "nli_contra=0.99; sim=0.83",
+        "excerpt_a": "[PEP 387: Backwards Compatibility Policy] Abstract ========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0387'."
+      },
+      {
+        "finding_id": "AUD-003",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0302",
+        "doc_a_title": "PEP 302: New Import Hooks",
+        "doc_b_id": "pep-0451",
+        "doc_b_title": "PEP 451: A ModuleSpec Type for the Import System",
+        "confidence": 0.989,
+        "reason": "nli_contra=0.99; sim=0.78",
+        "excerpt_a": "[PEP 302: New Import Hooks] Abstract ========",
+        "excerpt_b": "[PEP 451: A ModuleSpec Type for the Import System] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0451' (active, ENGINEERING_SPEC) which is superseded by 'pep-0302'."
+      },
+      {
+        "finding_id": "AUD-004",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.982,
+        "reason": "nli_contra=0.98; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-005",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0387",
+        "doc_a_title": "PEP 387: Backwards Compatibility Policy",
+        "doc_b_id": "pep-0008",
+        "doc_b_title": "PEP 8: Style Guide for Python Code",
+        "confidence": 0.979,
+        "reason": "nli_contra=0.98; sim=0.83",
+        "excerpt_a": "[PEP 387: Backwards Compatibility Policy] This PEP outlines Python's backwards compatibility policy.",
+        "excerpt_b": "[PEP 8: Style Guide for Python Code] In particular: do not break backwards compatibility just to comply with this PEP!",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0008' (active, OFFICIAL_POLICY) which is superseded by 'pep-0387'."
+      },
+      {
+        "finding_id": "AUD-006",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0518",
+        "doc_a_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.979,
+        "reason": "nli_contra=0.98; sim=0.80",
+        "excerpt_a": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0518'."
+      },
+      {
+        "finding_id": "AUD-007",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0518",
+        "doc_a_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "doc_b_id": "pep-0451",
+        "doc_b_title": "PEP 451: A ModuleSpec Type for the Import System",
+        "confidence": 0.979,
+        "reason": "nli_contra=0.98; sim=0.78",
+        "excerpt_a": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "excerpt_b": "[PEP 451: A ModuleSpec Type for the Import System] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0451' (active, ENGINEERING_SPEC) which is superseded by 'pep-0518'."
+      },
+      {
+        "finding_id": "AUD-008",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.977,
+        "reason": "nli_contra=0.98; sim=0.78",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Abstract ********",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-009",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0517",
+        "doc_a_title": "PEP 517: A build-system independent format for source trees",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.973,
+        "reason": "nli_contra=0.97; sim=0.82",
+        "excerpt_a": "[PEP 517: A build-system independent format for source trees] ==========  Abstract ==========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "region": "UK"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0517'."
+      },
+      {
+        "finding_id": "AUD-010",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0585",
+        "doc_b_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "confidence": 0.968,
+        "reason": "nli_contra=0.97; sim=0.79",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] At compile t",
+        "excerpt_b": "[PEP 585: Type Hinting Generics In Standard Collections] from __future__ import annotations",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0585' (active, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-011",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.966,
+        "reason": "nli_contra=0.97; sim=0.82",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-012",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0693",
+        "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
+        "confidence": 0.966,
+        "reason": "nli_contra=0.97; sim=0.87",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.12"
+        },
+        "recommendation": "Archive or update 'pep-0693' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-013",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0387",
+        "doc_a_title": "PEP 387: Backwards Compatibility Policy",
+        "doc_b_id": "pep-0585",
+        "doc_b_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "confidence": 0.965,
+        "reason": "nli_contra=0.97; sim=0.78",
+        "excerpt_a": "[PEP 387: Backwards Compatibility Policy] Abstract ========",
+        "excerpt_b": "[PEP 585: Type Hinting Generics In Standard Collections] Backwards compatibility =======================",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0585' (active, ENGINEERING_SPEC) which is superseded by 'pep-0387'."
+      },
+      {
+        "finding_id": "AUD-014",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0664",
+        "doc_b_title": "PEP 664: Python 3.11 Release Schedule",
+        "confidence": 0.965,
+        "reason": "nli_contra=0.97; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Example =======",
+        "excerpt_b": "[PEP 664: Python 3.11 Release Schedule] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.11"
+        },
+        "recommendation": "Archive or update 'pep-0664' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-015",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0484",
+        "doc_a_title": "PEP 484: Type Hints",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.963,
+        "reason": "nli_contra=0.96; sim=0.79",
+        "excerpt_a": "[PEP 484: Type Hints] PEP: 484 Title: Type Hints Author: Guido van Rossum <guido@python.org>, Jukka Lehtosalo <jukka.lehtosalo@iki.fi>, \u0141ukasz Langa <lukasz@python.org> BDFL-Delegate: Mark Shannon Discussions-To: python-dev@python.org Status: Final Type: Stand",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] PEP: 563 Title: Postponed Evaluation of Annotations Author: \u0141ukasz Langa <lukasz@python.org> Discussions-To: python-dev@python.org Status: Superseded Type: Standards Track Topic: Typing Created: 08-Sep-2017 Python",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
+      },
+      {
+        "finding_id": "AUD-016",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.963,
+        "reason": "nli_contra=0.96; sim=0.81",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0693'."
+      },
+      {
+        "finding_id": "AUD-017",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0484",
+        "doc_a_title": "PEP 484: Type Hints",
+        "doc_b_id": "pep-0451",
+        "doc_b_title": "PEP 451: A ModuleSpec Type for the Import System",
+        "confidence": 0.962,
+        "reason": "nli_contra=0.96; sim=0.79",
+        "excerpt_a": "[PEP 484: Type Hints] PEP: 484 Title: Type Hints Author: Guido van Rossum <guido@python.org>, Jukka Lehtosalo <jukka.lehtosalo@iki.fi>, \u0141ukasz Langa <lukasz@python.org> BDFL-Delegate: Mark Shannon Discussions-To: python-dev@python.org Status: Final Type: Stand",
+        "excerpt_b": "[PEP 451: A ModuleSpec Type for the Import System] PEP: 451 Title: A ModuleSpec Type for the Import System Author: Eric Snow <ericsnowcurrently@gmail.com> BDFL-Delegate: Brett Cannon <brett@python.org>, Alyssa Coghlan <ncoghlan@gmail.com> Discussions-To: impor",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0451' (active, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
+      },
+      {
+        "finding_id": "AUD-018",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0585",
+        "doc_a_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "doc_b_id": "pep-0484",
+        "doc_b_title": "PEP 484: Type Hints",
+        "confidence": 0.962,
+        "reason": "nli_contra=0.96; sim=0.79",
+        "excerpt_a": "[PEP 585: Type Hinting Generics In Standard Collections] Terminology ===========",
+        "excerpt_b": "[PEP 484: Type Hints] Rationale and Goals ===================",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0484' (active, ENGINEERING_SPEC) which is superseded by 'pep-0585'."
+      },
+      {
+        "finding_id": "AUD-019",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.96,
+        "reason": "nli_contra=0.96; sim=0.81",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] At compile t",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Annotations without forced evaluation enable opportunities to improve the syntax of type hints.  This idea will require its own separate PEP and is not discussed further in this document.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-020",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.96,
+        "reason": "nli_contra=0.96; sim=0.81",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0664'."
+      },
+      {
+        "finding_id": "AUD-021",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0585",
+        "doc_a_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.957,
+        "reason": "nli_contra=0.96; sim=0.80",
+        "excerpt_a": "[PEP 585: Type Hinting Generics In Standard Collections] from __future__ import annotations",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] * type hints are executed at module import time, which is not   computationally free.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0585'."
+      },
+      {
+        "finding_id": "AUD-022",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0517",
+        "doc_b_title": "PEP 517: A build-system independent format for source trees",
+        "confidence": 0.953,
+        "reason": "nli_contra=0.95; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 517: A build-system independent format for source trees] ==========  Abstract ==========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "region": "UK"
+        },
+        "recommendation": "Archive or update 'pep-0517' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-023",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0604",
+        "doc_a_title": "PEP 604: Allow writing union types as ``X | Y``",
+        "doc_b_id": "pep-0484",
+        "doc_b_title": "PEP 484: Type Hints",
+        "confidence": 0.952,
+        "reason": "nli_contra=0.95; sim=0.83",
+        "excerpt_a": "[PEP 604: Allow writing union types as ``X | Y``] PEP: 604 Title: Allow writing union types as ``X | Y`` Author: Philippe PRADOS <python@prados.fr>, Maggie Moss <maggiebmoss@gmail.com> Sponsor: Chris Angelico <rosuav@gmail.com> BDFL-Delegate: Guido van Rossum ",
+        "excerpt_b": "[PEP 484: Type Hints] PEP: 484 Title: Type Hints Author: Guido van Rossum <guido@python.org>, Jukka Lehtosalo <jukka.lehtosalo@iki.fi>, \u0141ukasz Langa <lukasz@python.org> BDFL-Delegate: Mark Shannon Discussions-To: python-dev@python.org Status: Final Type: Stand",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0484' (active, ENGINEERING_SPEC) which is superseded by 'pep-0604'."
+      },
+      {
+        "finding_id": "AUD-024",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0517",
+        "doc_a_title": "PEP 517: A build-system independent format for source trees",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.946,
+        "reason": "nli_contra=0.95; sim=0.85",
+        "excerpt_a": "[PEP 517: A build-system independent format for source trees] PEP: 517 Title: A build-system independent format for source trees Author: Nathaniel J. Smith <njs@pobox.com>,         Thomas Kluyver <thomas@kluyver.me.uk> BDFL-Delegate: Alyssa Coghlan <ncoghlan@g",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] PEP: 518 Title: Specifying Minimum Build System Requirements for Python Projects Author: Brett Cannon <brett@python.org>,         Nathaniel J. Smith <njs@pobox.com>,         Donald Stu",
+        "scope_a": {
+          "region": "UK"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0517'."
+      },
+      {
+        "finding_id": "AUD-025",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0621",
+        "doc_a_title": "PEP 621: Storing project metadata in pyproject.toml",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.941,
+        "reason": "nli_contra=0.94; sim=0.78",
+        "excerpt_a": "[PEP 621: Storing project metadata in pyproject.toml] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0621'."
+      },
+      {
+        "finding_id": "AUD-026",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.937,
+        "reason": "nli_contra=0.94; sim=0.80",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0693'."
+      },
+      {
+        "finding_id": "AUD-027",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0440",
+        "doc_a_title": "PEP 440: Version Identification and Dependency Specification",
+        "doc_b_id": "pep-0386",
+        "doc_b_title": "PEP 386: Changing the version comparison module in Distutils",
+        "confidence": 0.919,
+        "reason": "nli_contra=0.92; sim=0.79",
+        "excerpt_a": "[PEP 440: Version Identification and Dependency Specification] PEP: 440 Title: Version Identification and Dependency Specification Author: Alyssa Coghlan <ncoghlan@gmail.com>,         Donald Stufft <donald@stufft.io> BDFL-Delegate: Alyssa Coghlan <ncoghlan@gma",
+        "excerpt_b": "[PEP 386: Changing the version comparison module in Distutils] PEP: 386 Title: Changing the version comparison module in Distutils Author: Tarek Ziad\u00e9 <tarek@ziade.org> Status: Superseded Type: Standards Track Topic: Packaging Created: 04-Jun-2009 Superseded-B",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0386' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0440'."
+      },
+      {
+        "finding_id": "AUD-028",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0387",
+        "doc_a_title": "PEP 387: Backwards Compatibility Policy",
+        "doc_b_id": "pep-0386",
+        "doc_b_title": "PEP 386: Changing the version comparison module in Distutils",
+        "confidence": 0.816,
+        "reason": "nli_contra=0.82; sim=0.79",
+        "excerpt_a": "[PEP 387: Backwards Compatibility Policy] Abstract ========",
+        "excerpt_b": "[PEP 386: Changing the version comparison module in Distutils] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0386' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0387'."
+      },
+      {
+        "finding_id": "AUD-029",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.975,
+        "reason": "nli_contra=0.97; sim=0.81",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] - 3.12 Release Manager: Thomas Wouters - Windows installers: Steve Dower - Mac installers: Ned Deily - Documentation: Julien Palard",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Release Manager and Crew ========================",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0693' ({'product_version': 'v3.12'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      },
+      {
+        "finding_id": "AUD-030",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.974,
+        "reason": "nli_contra=0.97; sim=0.87",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] - 3.11 Release Manager: Pablo Galindo Salgado - Windows installers: Steve Dower - Mac installers: Ned Deily - Documentation: Julien Palard",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] - 3.13 Release Manager: Thomas Wouters - Windows installers: Steve Dower - Mac installers: Ned Deily - Documentation: Julien Palard",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0664' ({'product_version': 'v3.11'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      },
+      {
+        "finding_id": "AUD-031",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0693",
+        "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
+        "confidence": 0.972,
+        "reason": "nli_contra=0.97; sim=0.82",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] - 3.11 Release Manager: Pablo Galindo Salgado - Windows installers: Steve Dower - Mac installers: Ned Deily - Documentation: Julien Palard",
+        "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] Release Manager and Crew ========================",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "product_version": "v3.12"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0664' ({'product_version': 'v3.11'}) and 'pep-0693' ({'product_version': 'v3.12'})."
+      }
+    ],
+    "metadata_warnings": []
+  },
+  "2_deberta_large_sent_min": {
+    "corpus_name": "Python PEPs (2_deberta_large_sent_min)",
+    "total_docs": 18,
+    "total_chunks": 380,
+    "candidate_pairs_checked": 701,
+    "audit_time_ms": 17406.62,
+    "summary_counts": {
+      "ACTIVE_CONFLICT": 1,
+      "STALE_SUPERSEDED": 24,
+      "SCOPE_SPLIT": 3
+    },
+    "findings": [
+      {
+        "finding_id": "AUD-001",
+        "finding_type": "ACTIVE_CONFLICT",
+        "severity": "HIGH",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.988,
+        "reason": "nli_contra=0.99; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Example =======",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Escalate to policy owners to reconcile active equal-authority contradiction between 'pep-0602' and 'pep-0719'."
+      },
+      {
+        "finding_id": "AUD-002",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.996,
+        "reason": "nli_contra=1.00; sim=0.86",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Overview ********",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-003",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0693",
+        "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
+        "confidence": 0.994,
+        "reason": "nli_contra=0.99; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The final source-only release is made *five years* after 3.X.0.",
+        "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] Provided irregularly on an as-needed basis until October 2028.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.12"
+        },
+        "recommendation": "Archive or update 'pep-0693' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-004",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0585",
+        "doc_a_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "doc_b_id": "pep-0484",
+        "doc_b_title": "PEP 484: Type Hints",
+        "confidence": 0.989,
+        "reason": "nli_contra=0.99; sim=0.81",
+        "excerpt_a": "[PEP 585: Type Hinting Generics In Standard Collections] Implementation ==============",
+        "excerpt_b": "[PEP 484: Type Hints] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0484' (active, ENGINEERING_SPEC) which is superseded by 'pep-0585'."
+      },
+      {
+        "finding_id": "AUD-005",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.988,
+        "reason": "nli_contra=0.99; sim=0.78",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Abstract ********",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-006",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0585",
+        "doc_b_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "confidence": 0.988,
+        "reason": "nli_contra=0.99; sim=0.78",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Abstract ********",
+        "excerpt_b": "[PEP 585: Type Hinting Generics In Standard Collections] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0585' (active, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-007",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0484",
+        "doc_a_title": "PEP 484: Type Hints",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.981,
+        "reason": "nli_contra=0.98; sim=0.82",
+        "excerpt_a": "[PEP 484: Type Hints] This PEP aims to provide a standard syntax for type annotations, opening up Python code to easier static analysis and refactoring, potential runtime type checking, and (perhaps, in some contexts) code generation utilizing type information",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] :pep:`3107` introduced syntax for function annotations, but the semantics were deliberately left undefined.  :pep:`484` introduced a standard meaning to annotations: type hints.  :pep:`526` defined variable annota",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
+      },
+      {
+        "finding_id": "AUD-008",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0664",
+        "doc_b_title": "PEP 664: Python 3.11 Release Schedule",
+        "confidence": 0.974,
+        "reason": "nli_contra=0.97; sim=0.81",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Implementation ==============",
+        "excerpt_b": "[PEP 664: Python 3.11 Release Schedule] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.11"
+        },
+        "recommendation": "Archive or update 'pep-0664' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-009",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0517",
+        "doc_a_title": "PEP 517: A build-system independent format for source trees",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.955,
+        "reason": "nli_contra=0.95; sim=0.82",
+        "excerpt_a": "[PEP 517: A build-system independent format for source trees] ==========  Abstract ==========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "region": "UK"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0517'."
+      },
+      {
+        "finding_id": "AUD-010",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0517",
+        "doc_b_title": "PEP 517: A build-system independent format for source trees",
+        "confidence": 0.904,
+        "reason": "nli_contra=0.90; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 517: A build-system independent format for source trees] ==========  Abstract ==========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "region": "UK"
+        },
+        "recommendation": "Archive or update 'pep-0517' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-011",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0585",
+        "doc_a_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.879,
+        "reason": "nli_contra=0.88; sim=0.80",
+        "excerpt_a": "[PEP 585: Type Hinting Generics In Standard Collections] Starting with Python 3.7, when ``from __future__ import annotations`` is used, function and variable annotations can parameterize standard collections directly.  Example::",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] :pep:`3107` introduced syntax for function annotations, but the semantics were deliberately left undefined.  :pep:`484` introduced a standard meaning to annotations: type hints.  :pep:`526` defined variable annota",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0585'."
+      },
+      {
+        "finding_id": "AUD-012",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0387",
+        "doc_a_title": "PEP 387: Backwards Compatibility Policy",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.875,
+        "reason": "nli_contra=0.88; sim=0.83",
+        "excerpt_a": "[PEP 387: Backwards Compatibility Policy] Abstract ========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0387'."
+      },
+      {
+        "finding_id": "AUD-013",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0440",
+        "doc_a_title": "PEP 440: Version Identification and Dependency Specification",
+        "doc_b_id": "pep-0386",
+        "doc_b_title": "PEP 386: Changing the version comparison module in Distutils",
+        "confidence": 0.854,
+        "reason": "nli_contra=0.85; sim=0.79",
+        "excerpt_a": "[PEP 440: Version Identification and Dependency Specification] PEP: 440 Title: Version Identification and Dependency Specification Author: Alyssa Coghlan <ncoghlan@gmail.com>,         Donald Stufft <donald@stufft.io> BDFL-Delegate: Alyssa Coghlan <ncoghlan@gma",
+        "excerpt_b": "[PEP 386: Changing the version comparison module in Distutils] PEP: 386 Title: Changing the version comparison module in Distutils Author: Tarek Ziad\u00e9 <tarek@ziade.org> Status: Superseded Type: Standards Track Topic: Packaging Created: 04-Jun-2009 Superseded-B",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0386' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0440'."
+      },
+      {
+        "finding_id": "AUD-014",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0518",
+        "doc_a_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.845,
+        "reason": "nli_contra=0.84; sim=0.80",
+        "excerpt_a": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0518'."
+      },
+      {
+        "finding_id": "AUD-015",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.825,
+        "reason": "nli_contra=0.83; sim=0.81",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0693'."
+      },
+      {
+        "finding_id": "AUD-016",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0302",
+        "doc_a_title": "PEP 302: New Import Hooks",
+        "doc_b_id": "pep-0451",
+        "doc_b_title": "PEP 451: A ModuleSpec Type for the Import System",
+        "confidence": 0.758,
+        "reason": "nli_contra=0.76; sim=0.78",
+        "excerpt_a": "[PEP 302: New Import Hooks] Abstract ========",
+        "excerpt_b": "[PEP 451: A ModuleSpec Type for the Import System] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0451' (active, ENGINEERING_SPEC) which is superseded by 'pep-0302'."
+      },
+      {
+        "finding_id": "AUD-017",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0440",
+        "doc_b_title": "PEP 440: Version Identification and Dependency Specification",
+        "confidence": 0.739,
+        "reason": "nli_contra=0.74; sim=0.80",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 440: Version Identification and Dependency Specification] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0440' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-018",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0518",
+        "doc_a_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "doc_b_id": "pep-0451",
+        "doc_b_title": "PEP 451: A ModuleSpec Type for the Import System",
+        "confidence": 0.733,
+        "reason": "nli_contra=0.73; sim=0.78",
+        "excerpt_a": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "excerpt_b": "[PEP 451: A ModuleSpec Type for the Import System] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0451' (active, ENGINEERING_SPEC) which is superseded by 'pep-0518'."
+      },
+      {
+        "finding_id": "AUD-019",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0517",
+        "doc_a_title": "PEP 517: A build-system independent format for source trees",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.659,
+        "reason": "nli_contra=0.66; sim=0.78",
+        "excerpt_a": "[PEP 517: A build-system independent format for source trees] The goal of this PEP is get distutils-sig out of the business of being a gatekeeper for Python build systems. If you want to use distutils, great; if you want to use something else, then that should",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "region": "UK"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0517'."
+      },
+      {
+        "finding_id": "AUD-020",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0387",
+        "doc_a_title": "PEP 387: Backwards Compatibility Policy",
+        "doc_b_id": "pep-0585",
+        "doc_b_title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "confidence": 0.654,
+        "reason": "nli_contra=0.65; sim=0.78",
+        "excerpt_a": "[PEP 387: Backwards Compatibility Policy] Abstract ========",
+        "excerpt_b": "[PEP 585: Type Hinting Generics In Standard Collections] Backwards compatibility =======================",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0585' (active, ENGINEERING_SPEC) which is superseded by 'pep-0387'."
+      },
+      {
+        "finding_id": "AUD-021",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0604",
+        "doc_a_title": "PEP 604: Allow writing union types as ``X | Y``",
+        "doc_b_id": "pep-0484",
+        "doc_b_title": "PEP 484: Type Hints",
+        "confidence": 0.652,
+        "reason": "nli_contra=0.65; sim=0.78",
+        "excerpt_a": "[PEP 604: Allow writing union types as ``X | Y``] Abstract ========",
+        "excerpt_b": "[PEP 484: Type Hints] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0484' (active, ENGINEERING_SPEC) which is superseded by 'pep-0604'."
+      },
+      {
+        "finding_id": "AUD-022",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.639,
+        "reason": "nli_contra=0.64; sim=0.81",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0664'."
+      },
+      {
+        "finding_id": "AUD-023",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.619,
+        "reason": "nli_contra=0.62; sim=0.82",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-024",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0621",
+        "doc_a_title": "PEP 621: Storing project metadata in pyproject.toml",
+        "doc_b_id": "pep-0518",
+        "doc_b_title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "confidence": 0.612,
+        "reason": "nli_contra=0.61; sim=0.78",
+        "excerpt_a": "[PEP 621: Storing project metadata in pyproject.toml] Abstract ========",
+        "excerpt_b": "[PEP 518: Specifying Minimum Build System Requirements for Python Projects] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0518' (active, ENGINEERING_SPEC) which is superseded by 'pep-0621'."
+      },
+      {
+        "finding_id": "AUD-025",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.579,
+        "reason": "nli_contra=0.58; sim=0.80",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0693'."
+      },
+      {
+        "finding_id": "AUD-026",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0693",
+        "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
+        "confidence": 0.989,
+        "reason": "nli_contra=0.99; sim=0.93",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] - 3.11.1: Tuesday, 2022-12-06 - 3.11.2: Wednesday, 2023-02-08 - 3.11.3: Wednesday, 2023-04-05 - 3.11.4: Tuesday, 2023-06-06 - 3.11.5: Thursday, 2023-08-24 - 3.11.6: Monday, 2023-10-02 - 3.11.7: Monday, 2023-12-04 - 3.11.",
+        "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] - 3.12.1: Thursday, 2023-12-07 - 3.12.2: Tuesday, 2024-02-06 - 3.12.3: Tuesday, 2024-04-09 - 3.12.4: Thursday, 2024-06-06 - 3.12.5: Tuesday, 2024-08-06 - 3.12.6: Friday, 2024-09-06 - 3.12.7: Tuesday, 2024-10-01 - 3.12.8:",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "product_version": "v3.12"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0664' ({'product_version': 'v3.11'}) and 'pep-0693' ({'product_version': 'v3.12'})."
+      },
+      {
+        "finding_id": "AUD-027",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.975,
+        "reason": "nli_contra=0.97; sim=0.88",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] Abstract ========",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Actual:",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0693' ({'product_version': 'v3.12'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      },
+      {
+        "finding_id": "AUD-028",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.968,
+        "reason": "nli_contra=0.97; sim=0.79",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] * :pep:`646`, Variadic generics. * :pep:`655`, Marking individual Typ",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Abstract ========",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0664' ({'product_version': 'v3.11'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      }
+    ],
+    "metadata_warnings": []
+  },
+  "3_deberta_large_plus_qwen_verify": {
+    "corpus_name": "Python PEPs (3_deberta_large_plus_qwen_verify)",
+    "total_docs": 18,
+    "total_chunks": 380,
+    "candidate_pairs_checked": 1020,
+    "audit_time_ms": 420326.77,
+    "summary_counts": {
+      "ACTIVE_CONFLICT": 1,
+      "STALE_SUPERSEDED": 5,
+      "SCOPE_SPLIT": 2
+    },
+    "findings": [
+      {
+        "finding_id": "AUD-001",
+        "finding_type": "ACTIVE_CONFLICT",
+        "severity": "HIGH",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.962,
+        "reason": "nli_contra=0.96; sim=0.81; llm_confirmed: CONTRADICTS: PEP 602 specifies a 10-month development period for Python 3.9, while PEP 719 states a ",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - 3.9 development begins: Tuesday, 2019-06-04 - 3.9.0 alpha 1: Monday, 2020-08-03  (10 months later) - 3.9.0 alpha 2: Monday, 2020-",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Note: the dates below use a 17-month development period that results in a 12-month release cadence between feature versions, as defined by :pep:`602`.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Escalate to policy owners to reconcile active equal-authority contradiction between 'pep-0602' and 'pep-0719'."
+      },
+      {
+        "finding_id": "AUD-002",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.996,
+        "reason": "nli_contra=1.00; sim=0.86; llm_confirmed: CONTRADICTS: PEP 563 is deprecated, implying that PEP 649, which is active, provides a different or ",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Overview ********",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-003",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0693",
+        "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
+        "confidence": 0.994,
+        "reason": "nli_contra=0.99; sim=0.80; llm_confirmed: CONTRADICTS: Document B's irregular release schedule until October 2028 contradicts the five-year cy",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The final source-only release is made *five years* after 3.X.0.",
+        "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] Provided irregularly on an as-needed basis until October 2028.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.12"
+        },
+        "recommendation": "Archive or update 'pep-0693' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-004",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0484",
+        "doc_a_title": "PEP 484: Type Hints",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.913,
+        "reason": "nli_contra=0.91; sim=0.82; llm_confirmed: CONTRADICTS: Document B suggests that annotations are evaluated at function definition time, which c",
+        "excerpt_a": "[PEP 484: Type Hints] :pep:`3107` added support for arbitrary annotations on parts of a function definition.  Although no meaning was assigned to annotations then, there has always been an `implicit goal to use them for type hinting <gvr-artima_>`_, which is l",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] :pep:`3107` added support for arbitrary annotations on parts of a function definition.  Just like default values, annotations are evaluated at function definition time.  This creates a number of issues for the typ",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
+      },
+      {
+        "finding_id": "AUD-005",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0440",
+        "doc_a_title": "PEP 440: Version Identification and Dependency Specification",
+        "doc_b_id": "pep-0386",
+        "doc_b_title": "PEP 386: Changing the version comparison module in Distutils",
+        "confidence": 0.901,
+        "reason": "nli_contra=0.90; sim=0.76; llm_confirmed: CONTRADICTS: PEP 440 replaces PEP 386, making the latter deprecated.",
+        "excerpt_a": "[PEP 440: Version Identification and Dependency Specification] PEP: 440 Title: Version Identification and Dependency Specification Author: Alyssa Coghlan <ncoghlan@gmail.com>,         Donald Stufft <donald@stufft.io> BDFL-Delegate: Alyssa Coghlan <ncoghlan@gma",
+        "excerpt_b": "[PEP 386: Changing the version comparison module in Distutils] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0386' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0440'."
+      },
+      {
+        "finding_id": "AUD-006",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0664",
+        "doc_b_title": "PEP 664: Python 3.11 Release Schedule",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.43; sim=0.80; llm_confirmed: CONTRADICTS: Document A states that no new features can be added during beta releases, while Documen",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The following *three months* are spent on four versioned beta releases   where **no new features** can be added but bug fixes are still   included.",
+        "excerpt_b": "[PEP 664: Python 3.11 Release Schedule] .. Small features may be added up to the first beta    release.  Bugs may be fixed until the final release,    which is planned for October 2022.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.11"
+        },
+        "recommendation": "Archive or update 'pep-0664' (active, ENGINEERING_SPEC) which is superseded by 'pep-0602'."
+      },
+      {
+        "finding_id": "AUD-007",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.51; sim=0.92; llm_confirmed: CONTRADICTS: The timelines for security updates differ between Python 3.11 and 3.13.",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] 3.11 received bugfix updates approximately every 2 months for approximately 18 months.  Some time after the release of 3.12.0 final, the ninth and final 3.11 bugfix update was released.  After that, it is expected that s",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] 3.13 received bugfix updates approximately every 2 months for approximately 24 months. Around the time of the release of 3.15.0 final, the final 3.13 bugfix update was released. After that, it is expected that security u",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0664' ({'product_version': 'v3.11'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      },
+      {
+        "finding_id": "AUD-008",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.42; sim=0.87; llm_confirmed: CONTRADICTS: Document B specifies a release date (3.13.18: Sunday, 2026-10-25) that directly conflic",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] - 3.12.11: Tuesday, 2025-06-03 - 3.12.12: Thursday, 2025-10-09 - 3.12.13: Tuesday, 2026-03-03 - 3.12.14: Wednesday, 2026-08-12 - 3.12.15: Thursday, 2026-10-01 - 3.12.16: Sunday, 2026-10-25",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] - 3.13.17: Wednesday, 2026-10-21   (exceptionally with binary installers) - 3.13.18: Sunday, 2026-10-25",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0693' ({'product_version': 'v3.12'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      }
+    ],
+    "metadata_warnings": []
+  }
+}

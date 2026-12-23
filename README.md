@@ -114,8 +114,10 @@ uv run decorag audit path/to/docs/ --name "Company Knowledge Base" --out-dir res
 uv run python scripts/validate_real_world_corpus.py
 ```
 
-**Operational Notes on Offline Auditing:**
-- The offline auditor (`decorag audit`) supports an optional `--llm-verify` flag for borderline pairs. In a diagnostic case study on 18 unedited official Python PEPs (`python/peps`), running without `--llm-verify` exposed low precision from the compact 82M `nli-distilroberta-base` model on long technical prose (`2/11` top supersession flags were true supersessions and `PEP 602` vs. `PEP 719` was a false positive because `PEP 602` was amended in-place to cite `PEP 719`). For client-facing audits over long unstructured documents, pair `decorag audit` with `--llm-verify` or a stronger NLI model.
+**Two-Stage Precision Verifier Results (Colab Tesla T4 GPU):**
+- **18 Official Unedited Python PEPs (`python/peps`):** Upgrading from paragraph-level 82M `nli-distilroberta-base` (`27` stale flags with cross-topic noise) to sentence-aligned bidirectional **`DeBERTa-v3-large-mnli-fever-anli-ling-wanli`** + **`qwen2.5:7b` 3-way verifier** cut stale flags by **`81.5%`** (`27 -> 5`), eliminated **100% of unrelated cross-topic pairs**, and cleanly surfaced `PEP 649 -> 563`, `PEP 484 vs 563`, `PEP 440 -> 386`, and Python `3.11 / 3.12 / 3.13` release-schedule splits (with `3` global-vs-version `PEP 602` schedule flags remaining).
+- **IBM WikiContradict vs. RGB Clean Pairs (`253` vs. `200`):** Upgrading from `82M DistilRoBERTa` (`AUROC = 0.497`, `30.0%` clean FAR) to sentence-aligned `DeBERTa-v3-large (min)` raised AUROC to **`0.644`** and slashed clean false alarms **`6x` to `5.0%`** (`85.1%` precision, `57.4 ms/pair`); combining with `qwen2.5:7b` lifted AUROC to **`0.654`** and recall@0.5 from `37.5% -> 66.0%`.
+- **Negative Result on RGB Reranker Scaling:** Swapping `ms-marco-MiniLM-L-6-v2` for `BAAI/bge-reranker-large` did not lower RGB false refusals at `alpha=0.05` (`0.850` vs. `0.770`), confirming hard-distractor abstention requires answer-level verification rather than a larger retrieval reranker alone.
 
 ---
 

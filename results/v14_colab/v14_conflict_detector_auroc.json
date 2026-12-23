@@ -1,0 +1,42 @@
+{
+  "nli_82m": {
+    "auroc": 0.4969,
+    "recall_at_0.5": 0.3755,
+    "clean_far_at_0.5": 0.3,
+    "precision_at_0.5": 0.6129,
+    "pos_mean": 0.4034,
+    "neg_mean": 0.3789
+  },
+  "deberta_v3_large_sent_min": {
+    "auroc": 0.6444,
+    "recall_at_0.5": 0.2253,
+    "clean_far_at_0.5": 0.05,
+    "precision_at_0.5": 0.8507,
+    "pos_mean": 0.2427,
+    "neg_mean": 0.0592
+  },
+  "deberta_v3_large_geom": {
+    "auroc": 0.5814,
+    "recall_at_0.5": 0.4111,
+    "clean_far_at_0.5": 0.14,
+    "precision_at_0.5": 0.7879,
+    "pos_mean": 0.4124,
+    "neg_mean": 0.1785
+  },
+  "qwen2_5_7b_direct": {
+    "auroc": 0.6525,
+    "recall_at_0.5": 0.6601,
+    "clean_far_at_0.5": 0.355,
+    "precision_at_0.5": 0.7017,
+    "pos_mean": 0.6441,
+    "neg_mean": 0.3695
+  },
+  "deberta_plus_qwen_hybrid": {
+    "auroc": 0.6545,
+    "recall_at_0.5": 0.6601,
+    "clean_far_at_0.5": 0.355,
+    "precision_at_0.5": 0.7017,
+    "pos_mean": 0.5514,
+    "neg_mean": 0.2931
+  }
+}
