@@ -61,11 +61,12 @@ _SCOPE_SYNONYMS: dict[str, dict[str, list[str]]] = {
 
 _SELF_NONACTIVE_TEXT_RE = re.compile(
     r"\b(?:status\s*:\s*(?:superseded|deprecated|withdrawn|rejected|draft|archived|obsolete|deferred)"
-    r"|superseded\s+by|replaced\s+by|deprecated\s+in\s+favor\s+of"
+    r"|(?:this\s+(?:document|policy|pep|spec|specification|page|guide)\s+(?:is|has\s+been)\s+(?:superseded|replaced|deprecated|withdrawn))"
+    r"|deprecated\s+in\s+favor\s+of"
     r"|no\s+longer\s+(?:valid|in\s+effect|applicable)"
     r"|working\s+draft|pre-draft|internal\s+draft|archived\s+copy)\b"
     r"|\[(?:deprecated|draft|archived|obsolete|superseded|legacy)\]"
-    r"|(?:^#+\s+[^\n]*|\([^\)]{0,30})\b(?:deprecated|draft|archived|obsolete|superseded)\b",
+    r"|(?:^#{1,2}\s+[^\n]*)\b(?:deprecated|draft|archived|obsolete|superseded)\b",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -321,7 +322,7 @@ def run_spodeg(
     use_partial_order: bool = True,
     min_candidate_score: float = 0.35,
     neural_nli: object | None = None,
-    verify_metadata_consistency: bool = True,
+    verify_metadata_consistency: bool = False,
 ) -> SPODEGResult:
     """Execute SPODEG Defeasible Reduction Operator on top-K reranked candidates.
 

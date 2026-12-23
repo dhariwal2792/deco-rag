@@ -164,6 +164,7 @@ def audit_corpus(
     sentence_aligned_nli: bool = True,
     nli_aggregation: str = "min",
     verify_all_flagged_with_llm: bool = False,
+    verify_metadata_consistency: bool = False,
     metadata_warnings: list[dict[str, Any]] | None = None,
 ) -> CorpusAuditReport:
     """Run offline conflict, supersession, and scope-split audit across an entire document corpus."""
@@ -245,20 +246,21 @@ def audit_corpus(
             for k, p in zip(nli_keys, probs, strict=True):
                 nli_scores[k] = max(nli_scores.get(k, 0.0), float(p))
 
-    # 2b. Self-defending metadata-content consistency check + doc-level citation map
+    # 2b. Optional opt-in self-defending metadata-content consistency check + doc-level citation map
     doc_full_texts: dict[str, str] = {doc.doc_id: f"{doc.title}\n{doc.content}" for doc in documents}
     all_warnings: list[dict[str, Any]] = list(metadata_warnings or [])
     effective_chunks: list[EvidenceChunk] = []
     warned_docs: set[str] = set()
     for ch in chunks:
-        mismatch, why = detect_metadata_contradiction(ch, chunks)
-        if mismatch:
-            if ch.doc_id not in warned_docs:
-                warned_docs.add(ch.doc_id)
-                all_warnings.append({"doc_id": ch.doc_id, "title": ch.title, "warning": why})
-            effective_chunks.append(ch.model_copy(update={"status": DocumentStatus.DEPRECATED}))
-        else:
-            effective_chunks.append(ch)
+        if verify_metadata_consistency:
+            mismatch, why = detect_metadata_contradiction(ch, chunks)
+            if mismatch:
+                if ch.doc_id not in warned_docs:
+                    warned_docs.add(ch.doc_id)
+                    all_warnings.append({"doc_id": ch.doc_id, "title": ch.title, "warning": why})
+                effective_chunks.append(ch.model_copy(update={"status": DocumentStatus.DEPRECATED}))
+                continue
+        effective_chunks.append(ch)
 
     # 3. Classify each detected clash using SPODEG partial order and deduplicate by (doc_pair, type)
     best_by_doc_pair: dict[tuple[str, str, str], AuditFinding] = {}

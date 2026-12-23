@@ -179,6 +179,8 @@ def load_auto_extracted_peps(pep_dir: Path, max_chars: int = 14000) -> list[Sour
     docs: list[SourceDocument] = []
     public_acl = AccessControl(tenant_id="public", allowed_roles=["public"])
     for p in sorted(pep_dir.glob("*.rst")):
+        if p.name.startswith("._"):
+            continue
         raw = p.read_text(encoding="utf-8", errors="ignore")
         hdrs: dict[str, str] = {}
         for ln in raw.splitlines()[:35]:

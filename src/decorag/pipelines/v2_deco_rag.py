@@ -75,7 +75,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         use_partial_order: bool = True,
         use_crc: bool = True,
         use_firewall: bool = True,
-        verify_metadata_consistency: bool = True,
+        verify_metadata_consistency: bool = False,
         heuristic_cov_threshold: float = 0.42,
         heuristic_conf_threshold: float = 0.72,
         neural_reranker: object | None = None,

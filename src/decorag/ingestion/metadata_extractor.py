@@ -346,7 +346,9 @@ def load_raw_directory(
     extraction_log: list[dict[str, Any]] = []
 
     files = sorted(
-        p for p in input_dir.rglob("*") if p.is_file() and p.suffix.lower() in (".md", ".markdown", ".txt")
+        p
+        for p in input_dir.rglob("*")
+        if p.is_file() and not p.name.startswith("._") and p.suffix.lower() in (".md", ".markdown", ".txt", ".rst")
     )
     for path in files:
         raw_text = path.read_text(encoding="utf-8", errors="ignore")

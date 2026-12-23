@@ -534,6 +534,7 @@ def audit_cmd(
         typer.Option(help="When --llm-verify is enabled, verify ALL flagged pairs >=0.35 (not only 0.30-0.85)."),
     ] = False,
     extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode for raw folders: fast | llm")] = "fast",
+    top_k_neighbors: Annotated[int, typer.Option(help="Top-K nearest cross-doc neighbors per chunk.")] = 8,
     min_cosine: Annotated[float, typer.Option(help="Minimum cosine similarity for candidate pairs.")] = 0.74,
     rebuttal_threshold: Annotated[float, typer.Option(help="Minimum rebuttal confidence for findings.")] = 0.55,
 ) -> None:
@@ -561,6 +562,7 @@ def audit_cmd(
         corpus_name=name,
         neural_nli=nli,
         llm_verifier=llm if llm_verify else None,
+        top_k_neighbors=top_k_neighbors,
         min_cosine=min_cosine,
         rebuttal_threshold=rebuttal_threshold,
         nli_aggregation=nli_aggregation,
