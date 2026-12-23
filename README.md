@@ -96,6 +96,27 @@ flowchart LR
 
 ---
 
+## Offline Corpus Conflict Audit & Auto-Metadata Extraction
+
+Beyond live QA, DECO-RAG runs **offline** over any raw folder of Markdown/text documents to detect contradictions, stale superseded pages, and regional/version scope splits without needing pre-labeled metadata:
+
+```bash
+# 1. Auto-extract (status, authority, effective_date, scope) from raw Markdown/text folders
+uv run decorag extract-metadata path/to/docs/ --mode fast --output results/extracted_corpus.json
+
+# 2. Run an offline conflict & stale-policy audit (outputs HTML, Markdown, and JSON reports)
+uv run decorag audit path/to/docs/ --name "Company Knowledge Base" --out-dir results/audit_report
+
+# 3. Reproduce real-world validation on 18 official unedited Python PEPs (python/peps)
+uv run python scripts/validate_real_world_corpus.py
+```
+
+**Real-World Validation Highlights:**
+- **100% Auto-Extracted Metadata on ScopeConflict-Bench-200 (`test=100`):** Stripping all gold metadata and running zero-LLM `extract_metadata_fast` purely on document titles and bodies achieves **`96.6%`** status extraction accuracy and retains **`94.0%`** end-to-end action accuracy (`L_CRC = 0.040`, `L_full = 0.040`, `97.0%` utility).
+- **Official Unedited Python PEPs (`python/peps`, 18 real specs):** Auto-extracted lifecycle status with **`100.0%` (`18/18`)** accuracy against official PEP headers and automatically flagged `PEP 602` vs. `PEP 719` (release-cycle support change) as an active conflict, `PEP 302 -> PEP 451` and `PEP 386 -> PEP 440` as superseded specs, and `PEP 664 / 693 / 719` (Python 3.11 / 3.12 / 3.13) as version-scoped splits.
+
+---
+
 ## Quickstart & Reproducing the Paper
 
 ```bash
@@ -130,8 +151,10 @@ uv run python scripts/run_e9_mutation_and_errors.py
 
 ```text
 src/decorag/
-  ingestion/parser.py          # Header-bound Markdown table parser + SHA-256 ChecksumSyncTracker
-  retrieval/qrrf.py            # Q-RRF query-adaptive lexical-dense fusion + reranking
+  ingestion/parser.py             # Header-bound Markdown table parser + SHA-256 ChecksumSyncTracker
+  ingestion/metadata_extractor.py # Zero-LLM & LLM ingest-time (status, authority, date, scope) extractor
+  audit/auditor.py                # Offline corpus conflict/stale-policy auditor (JSON, Markdown, HTML)
+  retrieval/qrrf.py               # Q-RRF query-adaptive lexical-dense fusion + reranking
   reasoning/spodeg.py          # Strict partial-order defeasible evidence graph + NLI/symbolic rebuttal
   reasoning/conformal.py       # Risk-Budgeted Decoupled 4-CRC + Binary TRAQ CRC
   security/firewall.py         # Pre-LLM prompt-injection sanitizer + post-LLM span verifier

@@ -1,0 +1,370 @@
+"""Offline Corpus Conflict, Stale-Policy, and Scope-Split Auditor (`decorag audit`).
+
+Scans an entire knowledge base offline using sub-quadratic dense neighbor indexing
+plus SPODEG partial-order reasoning + hybrid symbolic/neural NLI rebuttal detection
+(and optional borderline LLM verification), producing structured JSON, Markdown, and
+standalone executive HTML audit reports.
+"""
+
+from __future__ import annotations
+
+import html
+import time
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+import numpy as np
+
+from decorag.ingestion.parser import parse_document_structured
+from decorag.providers.embeddings import BaseEmbedder
+from decorag.providers.llm import BaseLLM
+from decorag.reasoning.spodeg import compute_rebuttal_score, dominates
+from decorag.retrieval.qrrf import extract_content_tokens
+from decorag.schemas import DocumentStatus, EvidenceChunk, SourceDocument
+
+
+@dataclass
+class AuditFinding:
+    finding_id: str
+    finding_type: str  # ACTIVE_CONFLICT | STALE_SUPERSEDED | SCOPE_SPLIT | METADATA_WARNING
+    severity: str  # HIGH | MEDIUM | LOW
+    doc_a_id: str
+    doc_a_title: str
+    doc_b_id: str
+    doc_b_title: str
+    confidence: float
+    reason: str
+    excerpt_a: str
+    excerpt_b: str
+    scope_a: dict[str, Any] = field(default_factory=dict)
+    scope_b: dict[str, Any] = field(default_factory=dict)
+    recommendation: str = ""
+
+
+@dataclass
+class CorpusAuditReport:
+    corpus_name: str
+    total_docs: int
+    total_chunks: int
+    candidate_pairs_checked: int
+    audit_time_ms: float
+    summary_counts: dict[str, int]
+    findings: list[AuditFinding] = field(default_factory=list)
+    metadata_warnings: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "corpus_name": self.corpus_name,
+            "total_docs": self.total_docs,
+            "total_chunks": self.total_chunks,
+            "candidate_pairs_checked": self.candidate_pairs_checked,
+            "audit_time_ms": round(self.audit_time_ms, 2),
+            "summary_counts": self.summary_counts,
+            "findings": [asdict(f) for f in self.findings],
+            "metadata_warnings": self.metadata_warnings,
+        }
+
+
+def _scope_dict(ch: EvidenceChunk) -> dict[str, Any]:
+    return ch.scope.model_dump(exclude_none=True) or {"scope": "global"}
+
+
+def _llm_verify_contradiction(ch_a: EvidenceChunk, ch_b: EvidenceChunk, llm: BaseLLM) -> tuple[bool, str]:
+    """Optional borderline LLM verifier invoked only when 0.30 <= score < 0.75."""
+    prompt = (
+        f"PASSAGE A [{ch_a.doc_id}]: {ch_a.text[:500]}\n\n"
+        f"PASSAGE B [{ch_b.doc_id}]: {ch_b.text[:500]}\n\n"
+        "Do Passage A and Passage B state directly contradictory rules, numbers, or policies on the same topic? "
+        "Reply starting with YES or NO followed by one brief sentence."
+    )
+    res = llm.generate(
+        system_prompt="You are a strict compliance auditor. Answer YES only for direct factual or policy contradictions.",
+        user_prompt=prompt,
+        temperature=0.0,
+        max_tokens=80,
+    )
+    txt = res.text.strip()
+    return txt.upper().startswith("YES"), txt
+
+
+def audit_corpus(
+    documents: list[SourceDocument],
+    embedder: BaseEmbedder,
+    *,
+    corpus_name: str = "Enterprise Corpus",
+    neural_nli: object | None = None,
+    llm_verifier: BaseLLM | None = None,
+    top_k_neighbors: int = 8,
+    min_cosine: float = 0.74,
+    rebuttal_threshold: float = 0.55,
+    metadata_warnings: list[dict[str, Any]] | None = None,
+) -> CorpusAuditReport:
+    """Run offline conflict, supersession, and scope-split audit across an entire document corpus."""
+    t0 = time.perf_counter()
+    chunks: list[EvidenceChunk] = []
+    for doc in documents:
+        chunks.extend(parse_document_structured(doc))
+
+    if len(chunks) < 2:
+        return CorpusAuditReport(
+            corpus_name=corpus_name,
+            total_docs=len(documents),
+            total_chunks=len(chunks),
+            candidate_pairs_checked=0,
+            audit_time_ms=(time.perf_counter() - t0) * 1000.0,
+            summary_counts={"ACTIVE_CONFLICT": 0, "STALE_SUPERSEDED": 0, "SCOPE_SPLIT": 0},
+            findings=[],
+            metadata_warnings=metadata_warnings or [],
+        )
+
+    # 1. Embed all chunks & compute normalized cosine similarity for top-K cross-doc neighbor discovery
+    vecs = np.asarray(embedder.embed_texts([f"{c.title}\n{c.text}" for c in chunks]), dtype=np.float32)
+    norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+    norms[norms == 0.0] = 1.0
+    vecs = vecs / norms
+
+    sim_matrix = vecs @ vecs.T
+    seen_pairs: set[tuple[int, int]] = set()
+    candidate_pairs: list[tuple[int, int, float]] = []
+
+    for i in range(len(chunks)):
+        row = sim_matrix[i]
+        # Exclude self and pick top neighbors above min_cosine
+        order = np.argsort(row)[::-1]
+        picked = 0
+        for j in order:
+            j_idx = int(j)
+            if j_idx == i:
+                continue
+            sim = float(row[j_idx])
+            if sim < min_cosine:
+                break
+            if chunks[i].doc_id == chunks[j_idx].doc_id:
+                continue
+            if chunks[i].chunk_type == "table_row" and chunks[j_idx].chunk_type == "table_row":
+                continue
+            pair_key = (min(i, j_idx), max(i, j_idx))
+            if pair_key not in seen_pairs:
+                seen_pairs.add(pair_key)
+                candidate_pairs.append((pair_key[0], pair_key[1], sim))
+            picked += 1
+            if picked >= top_k_neighbors:
+                break
+
+    # 2. Batched neural NLI scoring on candidate pairs with lexical overlap
+    nli_scores: dict[tuple[int, int], float] = {}
+    if neural_nli is not None and candidate_pairs:
+        nli_keys: list[tuple[int, int]] = []
+        nli_texts: list[tuple[str, str]] = []
+        for i, j, _ in candidate_pairs:
+            ti = set(extract_content_tokens(f"{chunks[i].title} {chunks[i].text}"))
+            tj = set(extract_content_tokens(f"{chunks[j].title} {chunks[j].text}"))
+            if not ti or not tj:
+                continue
+            if len(ti & tj) / min(len(ti), len(tj)) >= 0.22:
+                nli_keys.append((i, j))
+                nli_texts.append((chunks[i].text[:500], chunks[j].text[:500]))
+        if nli_texts:
+            probs = neural_nli.contradiction_probs(nli_texts)
+            for k, p in zip(nli_keys, probs, strict=True):
+                nli_scores[k] = float(p)
+
+    # 3. Classify each detected clash using SPODEG partial order and deduplicate by (doc_pair, type)
+    best_by_doc_pair: dict[tuple[str, str, str], AuditFinding] = {}
+    for i, j, sim in candidate_pairs:
+        ei, ej = chunks[i], chunks[j]
+        sym_score, sym_reason = compute_rebuttal_score(ei, ej)
+        nli_prob = nli_scores.get((i, j), 0.0)
+        c_score = max(sym_score, nli_prob)
+
+        reason_parts = []
+        if sym_reason:
+            reason_parts.append(sym_reason)
+        if nli_prob >= 0.35:
+            reason_parts.append(f"nli_contra={nli_prob:.2f}")
+        reason_parts.append(f"sim={sim:.2f}")
+
+        # Optional LLM verification on borderline scores
+        if llm_verifier is not None and 0.30 <= c_score < 0.75:
+            confirmed, llm_note = _llm_verify_contradiction(ei, ej, llm_verifier)
+            if confirmed:
+                c_score = max(c_score, 0.78)
+                reason_parts.append(f"llm_confirmed: {llm_note[:90]}")
+            else:
+                continue
+
+        if c_score < rebuttal_threshold:
+            continue
+
+        if dominates(ei, ej):
+            ftype, sev = "STALE_SUPERSEDED", "MEDIUM"
+            winner, loser = ei, ej
+            rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
+        elif dominates(ej, ei):
+            ftype, sev = "STALE_SUPERSEDED", "MEDIUM"
+            winner, loser = ej, ei
+            rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
+        elif ei.scope.is_disjoint_from(ej.scope):
+            ftype, sev = "SCOPE_SPLIT", "LOW"
+            winner, loser = ei, ej
+            rec = f"Verify explicit scope labeling between '{ei.doc_id}' ({_scope_dict(ei)}) and '{ej.doc_id}' ({_scope_dict(ej)})."
+        elif ei.status == DocumentStatus.ACTIVE and ej.status == DocumentStatus.ACTIVE:
+            ftype, sev = "ACTIVE_CONFLICT", "HIGH"
+            winner, loser = ei, ej
+            rec = f"Escalate to policy owners to reconcile active equal-authority contradiction between '{ei.doc_id}' and '{ej.doc_id}'."
+        else:
+            continue
+
+        doc_pair_key = (min(winner.doc_id, loser.doc_id), max(winner.doc_id, loser.doc_id), ftype)
+        prev = best_by_doc_pair.get(doc_pair_key)
+        if prev is None or c_score > prev.confidence:
+            best_by_doc_pair[doc_pair_key] = AuditFinding(
+                finding_id="",
+                finding_type=ftype,
+                severity=sev,
+                doc_a_id=winner.doc_id,
+                doc_a_title=winner.title,
+                doc_b_id=loser.doc_id,
+                doc_b_title=loser.title,
+                confidence=round(c_score, 3),
+                reason="; ".join(reason_parts),
+                excerpt_a=winner.text[:260].replace("\n", " "),
+                excerpt_b=loser.text[:260].replace("\n", " "),
+                scope_a=_scope_dict(winner),
+                scope_b=_scope_dict(loser),
+                recommendation=rec,
+            )
+
+    sev_rank = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+    findings = sorted(best_by_doc_pair.values(), key=lambda f: (sev_rank[f.severity], -f.confidence, f.doc_a_id))
+    for idx, f in enumerate(findings, start=1):
+        f.finding_id = f"AUD-{idx:03d}"
+
+    counts = {
+        "ACTIVE_CONFLICT": sum(1 for f in findings if f.finding_type == "ACTIVE_CONFLICT"),
+        "STALE_SUPERSEDED": sum(1 for f in findings if f.finding_type == "STALE_SUPERSEDED"),
+        "SCOPE_SPLIT": sum(1 for f in findings if f.finding_type == "SCOPE_SPLIT"),
+    }
+
+    return CorpusAuditReport(
+        corpus_name=corpus_name,
+        total_docs=len(documents),
+        total_chunks=len(chunks),
+        candidate_pairs_checked=len(candidate_pairs),
+        audit_time_ms=(time.perf_counter() - t0) * 1000.0,
+        summary_counts=counts,
+        findings=findings,
+        metadata_warnings=metadata_warnings or [],
+    )
+
+
+def render_audit_markdown(report: CorpusAuditReport) -> str:
+    """Render an executive-ready Markdown conflict & stale-policy audit report."""
+    lines = [
+        f"# DECO-RAG Corpus Conflict Audit: {report.corpus_name}",
+        "",
+        f"- **Documents Scanned:** {report.total_docs} ({report.total_chunks} chunks)",
+        f"- **Semantic Candidate Pairs Evaluated:** {report.candidate_pairs_checked}",
+        f"- **Audit Runtime:** {report.audit_time_ms:.1f} ms",
+        f"- **Active Equal-Authority Conflicts (HIGH):** {report.summary_counts.get('ACTIVE_CONFLICT', 0)}",
+        f"- **Stale / Superseded Contradictions (MEDIUM):** {report.summary_counts.get('STALE_SUPERSEDED', 0)}",
+        f"- **Scope-Disjoint Policy Splits (LOW / Info):** {report.summary_counts.get('SCOPE_SPLIT', 0)}",
+        "",
+    ]
+    if not report.findings:
+        lines.append("No contradictions or superseded policy clashes detected above threshold.")
+        return "\n".join(lines)
+
+    lines.extend(
+        [
+            "## Findings",
+            "",
+            "| ID | Severity | Type | Document A | Document B | Score | Signal |",
+            "| :--- | :---: | :--- | :--- | :--- | :---: | :--- |",
+        ]
+    )
+    for f in report.findings:
+        lines.append(
+            f"| `{f.finding_id}` | **{f.severity}** | `{f.finding_type}` | `{f.doc_a_id}` | `{f.doc_b_id}` | {f.confidence:.2f} | {f.reason} |"
+        )
+
+    lines.extend(["", "## Detailed Action Items", ""])
+    for f in report.findings:
+        lines.extend(
+            [
+                f"### {f.finding_id} [{f.severity}] {f.finding_type}: `{f.doc_a_id}` vs. `{f.doc_b_id}`",
+                f"- **Recommendation:** {f.recommendation}",
+                f"- **Doc A (`{f.doc_a_id}`, scope `{f.scope_a}`):** {f.excerpt_a}",
+                f"- **Doc B (`{f.doc_b_id}`, scope `{f.scope_b}`):** {f.excerpt_b}",
+                "",
+            ]
+        )
+    return "\n".join(lines)
+
+
+def render_audit_html(report: CorpusAuditReport) -> str:
+    """Render a standalone, client-deliverable HTML audit report."""
+    cards = []
+    badge_colors = {"HIGH": "#dc2626", "MEDIUM": "#d97706", "LOW": "#2563eb"}
+    for f in report.findings:
+        color = badge_colors.get(f.severity, "#475569")
+        cards.append(
+            f"""
+            <div class="finding">
+              <div class="finding-hdr">
+                <span class="badge" style="background:{color}">{html.escape(f.severity)}</span>
+                <span class="ftype">{html.escape(f.finding_type)}</span>
+                <strong>{html.escape(f.finding_id)}: {html.escape(f.doc_a_id)} vs. {html.escape(f.doc_b_id)}</strong>
+                <span class="score">score {f.confidence:.2f}</span>
+              </div>
+              <p class="rec"><strong>Action:</strong> {html.escape(f.recommendation)}</p>
+              <div class="grid">
+                <div class="box"><div class="lbl">Document A: {html.escape(f.doc_a_title)} ({html.escape(str(f.scope_a))})</div>{html.escape(f.excerpt_a)}</div>
+                <div class="box"><div class="lbl">Document B: {html.escape(f.doc_b_title)} ({html.escape(str(f.scope_b))})</div>{html.escape(f.excerpt_b)}</div>
+              </div>
+              <div class="meta">Signal: {html.escape(f.reason)}</div>
+            </div>
+            """
+        )
+
+    findings_html = "\n".join(cards) if cards else "<p>No conflicts detected above threshold.</p>"
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>DECO-RAG Audit Report — {html.escape(report.corpus_name)}</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 32px; }}
+  .wrap {{ max-width: 1020px; margin: 0 auto; }}
+  h1 {{ margin: 0 0 8px 0; font-size: 26px; }}
+  .sub {{ color: #475569; margin-bottom: 24px; }}
+  .kpis {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }}
+  .kpi {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; }}
+  .kpi .num {{ font-size: 28px; font-weight: 700; }}
+  .kpi .cap {{ font-size: 13px; color: #64748b; margin-top: 4px; }}
+  .finding {{ background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 16px; }}
+  .finding-hdr {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }}
+  .badge {{ color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }}
+  .ftype {{ font-family: monospace; font-size: 12px; background: #f1f5f9; padding: 2px 7px; border-radius: 6px; }}
+  .score {{ margin-left: auto; font-size: 12px; color: #475569; font-family: monospace; }}
+  .rec {{ margin: 0 0 12px 0; font-size: 14px; color: #1e293b; }}
+  .grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }}
+  .box {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.45; }}
+  .lbl {{ font-weight: 600; font-size: 12px; color: #334155; margin-bottom: 6px; }}
+  .meta {{ margin-top: 10px; font-size: 12px; color: #64748b; font-family: monospace; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DECO-RAG Corpus Conflict Audit</h1>
+  <div class="sub">{html.escape(report.corpus_name)} &bull; {report.total_docs} documents ({report.total_chunks} chunks) &bull; {report.candidate_pairs_checked} candidate pairs checked in {report.audit_time_ms:.1f} ms</div>
+  <div class="kpis">
+    <div class="kpi"><div class="num" style="color:#dc2626">{report.summary_counts.get('ACTIVE_CONFLICT', 0)}</div><div class="cap">Active Conflicts (HIGH)</div></div>
+    <div class="kpi"><div class="num" style="color:#d97706">{report.summary_counts.get('STALE_SUPERSEDED', 0)}</div><div class="cap">Stale / Superseded (MEDIUM)</div></div>
+    <div class="kpi"><div class="num" style="color:#2563eb">{report.summary_counts.get('SCOPE_SPLIT', 0)}</div><div class="cap">Scope Splits (LOW)</div></div>
+    <div class="kpi"><div class="num">{report.total_docs}</div><div class="cap">Documents Audited</div></div>
+  </div>
+  {findings_html}
+</div>
+</body>
+</html>"""

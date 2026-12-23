@@ -23,6 +23,9 @@ results/kaggle_phase3/*.log
 !results/EXPERIMENT_REPORT.md
 data/beir/
 data/external/
+data/real_world_corpus/
+results/audit_*/
+results/real_world_pep_audit/
 kaggle_staging/
 paper/*.aux
 paper/*.log

@@ -10,10 +10,12 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from decorag.audit import audit_corpus, render_audit_html, render_audit_markdown
 from decorag.config import get_settings
 from decorag.eval.beir_bench import run_beir_benchmark, run_beir_scifact_benchmark
 from decorag.eval.runner import format_ablation_latex, format_ablation_markdown, run_benchmark
 from decorag.eval.significance import paired_bootstrap_test
+from decorag.ingestion.metadata_extractor import load_raw_directory
 from decorag.pipelines import (
     BaseRAGPipeline,
     V0NaiveRAGPipeline,
@@ -26,7 +28,7 @@ from decorag.pipelines import (
 from decorag.providers.embeddings import BaseEmbedder, SentenceTransformersEmbedder, create_embedder
 from decorag.providers.llm import BaseLLM, create_llm
 from decorag.providers.neural import NeuralCrossEncoderReranker, NeuralNLIRebuttalDetector
-from decorag.schemas import EvalScorecard
+from decorag.schemas import EvalScorecard, SourceDocument
 from decorag.storage.memory import MemoryVectorStore
 from decorag.telemetry import init_telemetry
 
@@ -486,6 +488,81 @@ def compare_cmd(
         latex_out.parent.mkdir(parents=True, exist_ok=True)
         latex_out.write_text(tex, encoding="utf-8")
         console.print(f"[green]Saved LaTeX table to {latex_out}[/green]")
+
+
+@app.command("extract-metadata")
+def extract_metadata_cmd(
+    input_dir: Annotated[Path, typer.Argument(help="Directory of raw .md/.txt files.")],
+    output: Annotated[Path, typer.Option(help="Output structured corpus JSON path.")] = Path(
+        "results/extracted_corpus.json"
+    ),
+    mode: Annotated[str, typer.Option(help="Extraction mode: fast | llm")] = "fast",
+) -> None:
+    """Automatically extract (status, authority, effective_date, scope) from raw documents."""
+    settings = get_settings()
+    llm = create_llm(settings) if mode == "llm" else None
+    docs, log = load_raw_directory(input_dir, mode=mode, llm=llm)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps([d.model_dump(mode="json") for d in docs], indent=2), encoding="utf-8")
+    console.print(f"[green]Extracted metadata for {len(docs)} documents -> {output}[/green]")
+    for item in log[:10]:
+        console.print(
+            f"  [cyan]{item['doc_id']}[/cyan] | status={item['status']} | auth={item['authority']} "
+            f"| date={item['effective_date']} | scope={item['scope']} | conf={item['confidence']:.2f}"
+        )
+
+
+@app.command("audit")
+def audit_cmd(
+    source: Annotated[Path, typer.Argument(help="Directory of raw .md/.txt docs OR JSON corpus file.")],
+    out_dir: Annotated[Path, typer.Option(help="Directory to write audit JSON, Markdown, and HTML reports.")] = Path(
+        "results/audit_report"
+    ),
+    name: Annotated[str, typer.Option(help="Report title / corpus name.")] = "Knowledge Base",
+    neural: Annotated[bool, typer.Option(help="Use real neural BGE + DistilRoBERTa-NLI models.")] = True,
+    llm_verify: Annotated[bool, typer.Option(help="Verify borderline clashes using configured LLM.")] = False,
+    extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode for raw folders: fast | llm")] = "fast",
+    min_cosine: Annotated[float, typer.Option(help="Minimum cosine similarity for candidate pairs.")] = 0.74,
+    rebuttal_threshold: Annotated[float, typer.Option(help="Minimum rebuttal confidence for findings.")] = 0.55,
+) -> None:
+    """Run offline DECO-RAG conflict, stale-policy, and scope-split audit across a corpus."""
+    _, embedder, llm, _, nli = _create_shared_backbone(neural=neural)
+    meta_warnings: list[dict[str, object]] = []
+    if source.is_dir():
+        docs, log = load_raw_directory(source, mode=extract_mode, llm=llm if extract_mode == "llm" else None)
+        meta_warnings = [
+            {"doc_id": x["doc_id"], "warnings": x["warnings"]}
+            for x in log
+            if x["warnings"]
+        ]
+    else:
+        raw = json.loads(source.read_text(encoding="utf-8"))
+        docs = [SourceDocument.model_validate(item) for item in raw]
+
+    report = audit_corpus(
+        documents=docs,
+        embedder=embedder,
+        corpus_name=name,
+        neural_nli=nli,
+        llm_verifier=llm if llm_verify else None,
+        min_cosine=min_cosine,
+        rebuttal_threshold=rebuttal_threshold,
+        metadata_warnings=meta_warnings,
+    )
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "audit_report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+    (out_dir / "audit_report.md").write_text(render_audit_markdown(report), encoding="utf-8")
+    (out_dir / "audit_report.html").write_text(render_audit_html(report), encoding="utf-8")
+
+    console.print(
+        f"[bold green]Audit complete ({report.total_docs} docs, {report.total_chunks} chunks, "
+        f"{report.audit_time_ms:.1f} ms):[/bold green] "
+        f"ACTIVE_CONFLICT={report.summary_counts['ACTIVE_CONFLICT']} | "
+        f"STALE_SUPERSEDED={report.summary_counts['STALE_SUPERSEDED']} | "
+        f"SCOPE_SPLIT={report.summary_counts['SCOPE_SPLIT']}"
+    )
+    console.print(f"Saved reports -> [cyan]{out_dir / 'audit_report.html'}[/cyan], .md, .json")
 
 
 if __name__ == "__main__":
