@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "DECO-RAG: Defeasible Partial-Order Reasoning and Risk-Budgeted Conformal Control for Conflict-Safe Retrieval-Augmented Generation"
+message: "If you use DECO-RAG or ScopeConflict-Bench-200 in your research or production systems, please cite this work."
+type: software
+authors:
+  - family-names: Dhariwal
+    given-names: Nitesh
+repository-code: "https://github.com/dhariwal2792/deco-rag"
+url: "https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-23"
+keywords:
+  - retrieval-augmented-generation
+  - rag
+  - conformal-prediction
+  - knowledge-conflicts
+  - defeasible-reasoning
+  - hallucination-detection
+  - enterprise-rag
+  - prompt-injection
+  - hybrid-search
+  - information-retrieval
