@@ -50,7 +50,7 @@ def main() -> None:
         nd.effective_date = date(2026, 1, 1)
         stripped_docs.append(nd)
 
-    out: dict[str, Any] = {}
+    out: dict[str, Any] = {"matcher_version": "v1.5.2_tightened"}
     for label, verify_meta in (("100pct_dropped_no_dates_blind", False), ("100pct_dropped_no_dates_self_defending", True)):
         pipe = V2DecoRAGPipeline(
             embedder=embedder,

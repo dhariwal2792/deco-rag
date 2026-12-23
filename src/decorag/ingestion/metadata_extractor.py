@@ -355,9 +355,20 @@ def load_raw_directory(
         rel = path.relative_to(input_dir)
         doc_id = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(rel.with_suffix(""))).strip("_")
 
-        # Derive title from first Markdown H1 or filename
+        # Derive title from PEP/RST Title: header, first Markdown H1, or filename
+        m_rst_title = re.search(r"^Title:\s*(.+)$", raw_text[:1500], re.MULTILINE)
+        m_rst_pep = re.search(r"^PEP:\s*(\d+)$", raw_text[:1500], re.MULTILINE)
         m_h1 = re.search(r"^#\s+(.+)$", raw_text, re.MULTILINE)
-        title = m_h1.group(1).strip() if m_h1 else path.stem.replace("_", " ").replace("-", " ").title()
+        if m_rst_title:
+            title = (
+                f"PEP {m_rst_pep.group(1).strip()}: {m_rst_title.group(1).strip()}"
+                if m_rst_pep
+                else m_rst_title.group(1).strip()
+            )
+        elif m_h1:
+            title = m_h1.group(1).strip()
+        else:
+            title = path.stem.replace("_", " ").replace("-", " ").title()
 
         if mode == "llm" and llm is not None:
             meta = extract_metadata_llm(title, raw_text, llm, doc_id=doc_id)
