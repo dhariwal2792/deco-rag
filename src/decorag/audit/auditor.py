@@ -19,7 +19,12 @@ import numpy as np
 from decorag.ingestion.parser import parse_document_structured
 from decorag.providers.embeddings import BaseEmbedder
 from decorag.providers.llm import BaseLLM
-from decorag.reasoning.spodeg import compute_rebuttal_score, dominates
+from decorag.reasoning.spodeg import (
+    compute_rebuttal_score,
+    detect_metadata_contradiction,
+    dominates,
+    is_scoped_delegation,
+)
 from decorag.retrieval.qrrf import extract_content_tokens
 from decorag.schemas import DocumentStatus, EvidenceChunk, SourceDocument
 
@@ -236,10 +241,25 @@ def audit_corpus(
             for k, p in zip(nli_keys, probs, strict=True):
                 nli_scores[k] = max(nli_scores.get(k, 0.0), float(p))
 
+    # 2b. Self-defending metadata-content consistency check + doc-level citation map
+    doc_full_texts: dict[str, str] = {doc.doc_id: f"{doc.title}\n{doc.content}" for doc in documents}
+    all_warnings: list[dict[str, Any]] = list(metadata_warnings or [])
+    effective_chunks: list[EvidenceChunk] = []
+    warned_docs: set[str] = set()
+    for ch in chunks:
+        mismatch, why = detect_metadata_contradiction(ch, chunks)
+        if mismatch:
+            if ch.doc_id not in warned_docs:
+                warned_docs.add(ch.doc_id)
+                all_warnings.append({"doc_id": ch.doc_id, "title": ch.title, "warning": why})
+            effective_chunks.append(ch.model_copy(update={"status": DocumentStatus.DEPRECATED}))
+        else:
+            effective_chunks.append(ch)
+
     # 3. Classify each detected clash using SPODEG partial order and deduplicate by (doc_pair, type)
     best_by_doc_pair: dict[tuple[str, str, str], AuditFinding] = {}
     for i, j, sim in candidate_pairs:
-        ei, ej = chunks[i], chunks[j]
+        ei, ej = effective_chunks[i], effective_chunks[j]
         sym_score, sym_reason = compute_rebuttal_score(ei, ej)
         nli_prob = nli_scores.get((i, j), 0.0)
         c_score = max(sym_score, nli_prob)
@@ -266,7 +286,12 @@ def audit_corpus(
         if c_score < rebuttal_threshold:
             continue
 
-        if dominates(ei, ej):
+        if is_scoped_delegation(ei, ej, doc_texts=doc_full_texts):
+            ftype, sev = "SCOPE_SPLIT", "LOW"
+            winner, loser = ei, ej
+            reason_parts.append("scoped_delegation")
+            rec = f"Explicit scoped delegation detected between '{ei.doc_id}' ({_scope_dict(ei)}) and '{ej.doc_id}' ({_scope_dict(ej)}); preserve both scope branches."
+        elif dominates(ei, ej):
             ftype, sev = "STALE_SUPERSEDED", "MEDIUM"
             winner, loser = ei, ej
             rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
@@ -328,7 +353,7 @@ def audit_corpus(
         audit_time_ms=(time.perf_counter() - t0) * 1000.0,
         summary_counts=counts,
         findings=findings,
-        metadata_warnings=metadata_warnings or [],
+        metadata_warnings=all_warnings,
     )
 
 

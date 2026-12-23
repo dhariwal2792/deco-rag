@@ -1,0 +1,82 @@
+{
+  "scale_5000": {
+    "n_docs": 5000,
+    "n_chunks": 5029,
+    "index_seconds": 113.78612639100083,
+    "docs_per_second": 43.942088184095546,
+    "calibration_seconds": 14.233456871000271,
+    "v0_naive": {
+      "action_accuracy": 0.58,
+      "l_crc": 0.34,
+      "recall_at_10": 0.975609756097561,
+      "ndcg_at_10": 0.9519095975146277,
+      "p50_ms": 66.94850549956755,
+      "p95_ms": 96.82451320004475
+    },
+    "v1_hybrid": {
+      "action_accuracy": 0.58,
+      "l_crc": 0.34,
+      "recall_at_10": 0.9878048780487805,
+      "ndcg_at_10": 0.9704460752735994,
+      "p50_ms": 208.96450200007166,
+      "p95_ms": 293.77830545054167
+    },
+    "v2_deco_rag": {
+      "action_accuracy": 0.94,
+      "l_crc": 0.03,
+      "l_full": 0.04,
+      "utility": 0.9545454545454546,
+      "recall_at_10": 0.975609756097561,
+      "ndcg_at_10": 0.9672526666499053,
+      "p50_ms": 215.55213600004208,
+      "p95_ms": 303.20192994995523
+    }
+  },
+  "beir_stage1": {
+    "scifact": {
+      "dataset": "scifact",
+      "n_docs": 5183,
+      "n_queries": 300,
+      "ndcg_at_10": {
+        "bm25": 0.586405185183501,
+        "dense_bge_large": 0.7330102436689065,
+        "static_rrf": 0.7033924936052502,
+        "qrrf_stage1": 0.7277214177009518,
+        "dense_plus_reranker": 0.6980521511044865,
+        "qrrf_plus_reranker": 0.6952528315220193
+      },
+      "p_qrrf_rerank_vs_dense": 0.991504247876062,
+      "p_qrrf_rerank_vs_dense_rerank": 0.8010994502748626
+    },
+    "nfcorpus": {
+      "dataset": "nfcorpus",
+      "n_docs": 3633,
+      "n_queries": 300,
+      "ndcg_at_10": {
+        "bm25": 0.28720212927216476,
+        "dense_bge_large": 0.3790831113291072,
+        "static_rrf": 0.3579784527513176,
+        "qrrf_stage1": 0.3823567751022779,
+        "dense_plus_reranker": 0.37662458983840436,
+        "qrrf_plus_reranker": 0.37714521988051275
+      },
+      "p_qrrf_rerank_vs_dense": 0.6186906546726637,
+      "p_qrrf_rerank_vs_dense_rerank": 0.3808095952023988
+    },
+    "fiqa": {
+      "dataset": "fiqa",
+      "n_docs": 5500,
+      "n_queries": 300,
+      "ndcg_at_10": {
+        "bm25": 0.36642284753337484,
+        "dense_bge_large": 0.7147831522975129,
+        "static_rrf": 0.6139250874402264,
+        "qrrf_stage1": 0.6871221787100374,
+        "dense_plus_reranker": 0.6388064189889636,
+        "qrrf_plus_reranker": 0.6394492640847707
+      },
+      "p_qrrf_rerank_vs_dense": 1.0,
+      "p_qrrf_rerank_vs_dense_rerank": 0.4642678660669665
+    }
+  }
+}

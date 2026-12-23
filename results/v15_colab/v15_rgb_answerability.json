@@ -1,0 +1,290 @@
+{
+  "benchmark": "RGB-AAAI2024",
+  "qa_model": "deepset/deberta-v3-large-squad2",
+  "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "qa_ms_per_pair": 23.285013189838526,
+  "n_cal_queries": 100,
+  "n_test_queries": 200,
+  "results": {
+    "noise_0.6": {
+      "test_auroc": {
+        "s_cov_minilm": 0.756925,
+        "s_ans_squad2": 0.8030125,
+        "s_ans_margin": 0.7976125,
+        "s_blend": 0.8202
+      },
+      "s_cov": {
+        "alpha_0.05": {
+          "action_accuracy": 0.5825,
+          "epistemic_risk": 0.0325,
+          "rejection_recall": 0.935,
+          "false_refusal_rate": 0.77,
+          "answer_utility": 0.22999999999999998,
+          "lambda_cov": 11.290667855739592,
+          "ten_seed_acc_mean": 0.60775,
+          "ten_seed_risk_mean": 0.0505,
+          "ten_seed_risk_std": 0.01876832437912346,
+          "ten_seed_false_ref_mean": 0.6835,
+          "ten_seed_false_ref_std": 0.06967962399439309,
+          "ten_seed_util_mean": 0.31650000000000006
+        },
+        "alpha_0.10": {
+          "action_accuracy": 0.64,
+          "epistemic_risk": 0.085,
+          "rejection_recall": 0.83,
+          "false_refusal_rate": 0.55,
+          "answer_utility": 0.44999999999999996,
+          "lambda_cov": 10.320897299051286,
+          "ten_seed_acc_mean": 0.6365,
+          "ten_seed_risk_mean": 0.095,
+          "ten_seed_risk_std": 0.02082666559965853,
+          "ten_seed_false_ref_mean": 0.5369999999999999,
+          "ten_seed_false_ref_std": 0.05045790324617144,
+          "ten_seed_util_mean": 0.4630000000000001
+        },
+        "alpha_0.15": {
+          "action_accuracy": 0.6775,
+          "epistemic_risk": 0.12,
+          "rejection_recall": 0.76,
+          "false_refusal_rate": 0.405,
+          "answer_utility": 0.595,
+          "lambda_cov": 9.79146213233471,
+          "ten_seed_acc_mean": 0.65675,
+          "ten_seed_risk_mean": 0.139,
+          "ten_seed_risk_std": 0.020560885194952094,
+          "ten_seed_false_ref_mean": 0.4085,
+          "ten_seed_false_ref_std": 0.040990852638119156,
+          "ten_seed_util_mean": 0.5915
+        }
+      },
+      "s_ans": {
+        "alpha_0.05": {
+          "action_accuracy": 0.5825,
+          "epistemic_risk": 0.0275,
+          "rejection_recall": 0.945,
+          "false_refusal_rate": 0.78,
+          "answer_utility": 0.21999999999999997,
+          "lambda_cov": 18.3775634765625,
+          "ten_seed_acc_mean": 0.6244999999999999,
+          "ten_seed_risk_mean": 0.05475,
+          "ten_seed_risk_std": 0.014682046860026023,
+          "ten_seed_false_ref_mean": 0.6415,
+          "ten_seed_false_ref_std": 0.06320799000126487,
+          "ten_seed_util_mean": 0.3585
+        },
+        "alpha_0.10": {
+          "action_accuracy": 0.655,
+          "epistemic_risk": 0.07,
+          "rejection_recall": 0.86,
+          "false_refusal_rate": 0.55,
+          "answer_utility": 0.44999999999999996,
+          "lambda_cov": 17.01055908203125,
+          "ten_seed_acc_mean": 0.67425,
+          "ten_seed_risk_mean": 0.098,
+          "ten_seed_risk_std": 0.02257764380975127,
+          "ten_seed_false_ref_mean": 0.45550000000000007,
+          "ten_seed_false_ref_std": 0.07153495648981692,
+          "ten_seed_util_mean": 0.5445
+        },
+        "alpha_0.15": {
+          "action_accuracy": 0.7075,
+          "epistemic_risk": 0.0925,
+          "rejection_recall": 0.815,
+          "false_refusal_rate": 0.4,
+          "answer_utility": 0.6,
+          "lambda_cov": 16.02642822265625,
+          "ten_seed_acc_mean": 0.7005,
+          "ten_seed_risk_mean": 0.15274999999999997,
+          "ten_seed_risk_std": 0.02963211939770762,
+          "ten_seed_false_ref_mean": 0.2935,
+          "ten_seed_false_ref_std": 0.06764059432027487,
+          "ten_seed_util_mean": 0.7064999999999999
+        }
+      },
+      "s_blend": {
+        "alpha_0.05": {
+          "action_accuracy": 0.6075,
+          "epistemic_risk": 0.0325,
+          "rejection_recall": 0.935,
+          "false_refusal_rate": 0.72,
+          "answer_utility": 0.28,
+          "lambda_cov": 23.122382268309593,
+          "ten_seed_acc_mean": 0.6255000000000001,
+          "ten_seed_risk_mean": 0.056499999999999995,
+          "ten_seed_risk_std": 0.017291616465790582,
+          "ten_seed_false_ref_mean": 0.636,
+          "ten_seed_false_ref_std": 0.049638694583963416,
+          "ten_seed_util_mean": 0.364
+        },
+        "alpha_0.10": {
+          "action_accuracy": 0.655,
+          "epistemic_risk": 0.0625,
+          "rejection_recall": 0.875,
+          "false_refusal_rate": 0.565,
+          "answer_utility": 0.43500000000000005,
+          "lambda_cov": 22.035312676429747,
+          "ten_seed_acc_mean": 0.687,
+          "ten_seed_risk_mean": 0.0935,
+          "ten_seed_risk_std": 0.024448926356795304,
+          "ten_seed_false_ref_mean": 0.43899999999999995,
+          "ten_seed_false_ref_std": 0.09216289925995166,
+          "ten_seed_util_mean": 0.561
+        },
+        "alpha_0.15": {
+          "action_accuracy": 0.74,
+          "epistemic_risk": 0.105,
+          "rejection_recall": 0.79,
+          "false_refusal_rate": 0.31,
+          "answer_utility": 0.69,
+          "lambda_cov": 20.1641510233283,
+          "ten_seed_acc_mean": 0.7255,
+          "ten_seed_risk_mean": 0.15125000000000002,
+          "ten_seed_risk_std": 0.030908129998432454,
+          "ten_seed_false_ref_mean": 0.2465,
+          "ten_seed_false_ref_std": 0.06921163197035597,
+          "ten_seed_util_mean": 0.7535000000000001
+        }
+      }
+    },
+    "noise_0.8": {
+      "test_auroc": {
+        "s_cov_minilm": 0.7261125,
+        "s_ans_squad2": 0.74655,
+        "s_ans_margin": 0.7493,
+        "s_blend": 0.7631125
+      },
+      "s_cov": {
+        "alpha_0.05": {
+          "action_accuracy": 0.5825,
+          "epistemic_risk": 0.0325,
+          "rejection_recall": 0.935,
+          "false_refusal_rate": 0.77,
+          "answer_utility": 0.22999999999999998,
+          "lambda_cov": 11.282728719711304,
+          "ten_seed_acc_mean": 0.5957499999999999,
+          "ten_seed_risk_mean": 0.05025,
+          "ten_seed_risk_std": 0.019152349725294806,
+          "ten_seed_false_ref_mean": 0.708,
+          "ten_seed_false_ref_std": 0.07103520254071218,
+          "ten_seed_util_mean": 0.292
+        },
+        "alpha_0.10": {
+          "action_accuracy": 0.625,
+          "epistemic_risk": 0.085,
+          "rejection_recall": 0.83,
+          "false_refusal_rate": 0.58,
+          "answer_utility": 0.42000000000000004,
+          "lambda_cov": 10.320897299051286,
+          "ten_seed_acc_mean": 0.6192500000000001,
+          "ten_seed_risk_mean": 0.0945,
+          "ten_seed_risk_std": 0.020880613017821098,
+          "ten_seed_false_ref_mean": 0.5725,
+          "ten_seed_false_ref_std": 0.0456754857664371,
+          "ten_seed_util_mean": 0.42750000000000005
+        },
+        "alpha_0.15": {
+          "action_accuracy": 0.6425,
+          "epistemic_risk": 0.12,
+          "rejection_recall": 0.76,
+          "false_refusal_rate": 0.475,
+          "answer_utility": 0.525,
+          "lambda_cov": 9.79146213233471,
+          "ten_seed_acc_mean": 0.6355,
+          "ten_seed_risk_mean": 0.1385,
+          "ten_seed_risk_std": 0.021130546609115442,
+          "ten_seed_false_ref_mean": 0.45199999999999996,
+          "ten_seed_false_ref_std": 0.05221110992882645,
+          "ten_seed_util_mean": 0.548
+        }
+      },
+      "s_ans": {
+        "alpha_0.05": {
+          "action_accuracy": 0.555,
+          "epistemic_risk": 0.0275,
+          "rejection_recall": 0.945,
+          "false_refusal_rate": 0.835,
+          "answer_utility": 0.16500000000000004,
+          "lambda_cov": 18.3775634765625,
+          "ten_seed_acc_mean": 0.5895,
+          "ten_seed_risk_mean": 0.05425,
+          "ten_seed_risk_std": 0.015043686383330385,
+          "ten_seed_false_ref_mean": 0.7125,
+          "ten_seed_false_ref_std": 0.05929797635670209,
+          "ten_seed_util_mean": 0.28750000000000003
+        },
+        "alpha_0.10": {
+          "action_accuracy": 0.6175,
+          "epistemic_risk": 0.07,
+          "rejection_recall": 0.86,
+          "false_refusal_rate": 0.625,
+          "answer_utility": 0.375,
+          "lambda_cov": 17.023681640625,
+          "ten_seed_acc_mean": 0.6245,
+          "ten_seed_risk_mean": 0.098,
+          "ten_seed_risk_std": 0.02257764380975127,
+          "ten_seed_false_ref_mean": 0.5549999999999999,
+          "ten_seed_false_ref_std": 0.06640783086353598,
+          "ten_seed_util_mean": 0.445
+        },
+        "alpha_0.15": {
+          "action_accuracy": 0.6425,
+          "epistemic_risk": 0.0925,
+          "rejection_recall": 0.815,
+          "false_refusal_rate": 0.53,
+          "answer_utility": 0.47,
+          "lambda_cov": 16.02642822265625,
+          "ten_seed_acc_mean": 0.6527499999999999,
+          "ten_seed_risk_mean": 0.15274999999999997,
+          "ten_seed_risk_std": 0.02963211939770762,
+          "ten_seed_false_ref_mean": 0.389,
+          "ten_seed_false_ref_std": 0.06873136110975832,
+          "ten_seed_util_mean": 0.611
+        }
+      },
+      "s_blend": {
+        "alpha_0.05": {
+          "action_accuracy": 0.575,
+          "epistemic_risk": 0.0325,
+          "rejection_recall": 0.935,
+          "false_refusal_rate": 0.785,
+          "answer_utility": 0.21499999999999997,
+          "lambda_cov": 23.10299865603447,
+          "ten_seed_acc_mean": 0.592,
+          "ten_seed_risk_mean": 0.05625,
+          "ten_seed_risk_std": 0.017365554986812255,
+          "ten_seed_false_ref_mean": 0.7035,
+          "ten_seed_false_ref_std": 0.04483581157958447,
+          "ten_seed_util_mean": 0.2965
+        },
+        "alpha_0.10": {
+          "action_accuracy": 0.6125,
+          "epistemic_risk": 0.06,
+          "rejection_recall": 0.88,
+          "false_refusal_rate": 0.655,
+          "answer_utility": 0.345,
+          "lambda_cov": 22.06458156108856,
+          "ten_seed_acc_mean": 0.6335000000000001,
+          "ten_seed_risk_mean": 0.0935,
+          "ten_seed_risk_std": 0.024423349483639625,
+          "ten_seed_false_ref_mean": 0.546,
+          "ten_seed_false_ref_std": 0.08333066662399864,
+          "ten_seed_util_mean": 0.454
+        },
+        "alpha_0.15": {
+          "action_accuracy": 0.68,
+          "epistemic_risk": 0.105,
+          "rejection_recall": 0.79,
+          "false_refusal_rate": 0.43,
+          "answer_utility": 0.5700000000000001,
+          "lambda_cov": 20.16922169998288,
+          "ten_seed_acc_mean": 0.6699999999999999,
+          "ten_seed_risk_mean": 0.15150000000000002,
+          "ten_seed_risk_std": 0.030438462510448846,
+          "ten_seed_false_ref_mean": 0.357,
+          "ten_seed_false_ref_std": 0.06493073232299171,
+          "ten_seed_util_mean": 0.6429999999999999
+        }
+      }
+    }
+  }
+}

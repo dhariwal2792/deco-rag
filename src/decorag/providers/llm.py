@@ -129,12 +129,18 @@ class OllamaLLM(BaseLLM):
         self._base_url = base_url.rstrip("/")
         self._model = model
 
-    def generate(self, system_prompt: str, user_prompt: str, temperature: float = 0.0) -> LLMResult:
+    def generate(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.0,
+        max_tokens: int | None = None,
+    ) -> LLMResult:
         payload = {
             "model": self._model,
             "stream": False,
             "keep_alive": "30m",
-            "options": {"temperature": temperature, "num_predict": 220, "num_ctx": 4096},
+            "options": {"temperature": temperature, "num_predict": max_tokens or 220, "num_ctx": 4096},
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt[:8000]},

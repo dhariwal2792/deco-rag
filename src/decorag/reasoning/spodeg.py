@@ -59,6 +59,109 @@ _SCOPE_SYNONYMS: dict[str, dict[str, list[str]]] = {
 }
 
 
+_SELF_NONACTIVE_TEXT_RE = re.compile(
+    r"\b(?:status\s*:\s*(?:superseded|deprecated|withdrawn|rejected|draft|archived|obsolete|deferred)"
+    r"|superseded\s+by|replaced\s+by|deprecated\s+in\s+favor\s+of"
+    r"|no\s+longer\s+(?:valid|in\s+effect|applicable)"
+    r"|working\s+draft|pre-draft|internal\s+draft|archived\s+copy)\b"
+    r"|\[(?:deprecated|draft|archived|obsolete|superseded|legacy)\]"
+    r"|(?:^#+\s+[^\n]*|\([^\)]{0,30})\b(?:deprecated|draft|archived|obsolete|superseded)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+_SELF_NONACTIVE_TITLE_RE = re.compile(
+    r"\b(?:deprecated|draft|legacy|archived|obsolete|superseded)\b",
+    re.IGNORECASE,
+)
+
+_DOC_REF_TOKEN_RE = re.compile(r"^([A-Za-z]{2,8})[-_ ]?0*(\d+)$")
+
+
+def _build_doc_ref_pattern(doc_id: str) -> re.Pattern[str] | None:
+    """Build a canonical cross-reference regex for structured document IDs (e.g., PEP 719, RFC 9110, HR-12)."""
+    clean = doc_id.strip()
+    if not clean:
+        return None
+    m = _DOC_REF_TOKEN_RE.match(clean)
+    if m:
+        prefix, num = m.group(1), m.group(2)
+        return re.compile(rf"\b{re.escape(prefix)}[-_ :`]*0*{re.escape(num)}\b", re.IGNORECASE)
+    if len(clean) >= 4:
+        return re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(clean)}(?![A-Za-z0-9_-])", re.IGNORECASE)
+    return None
+
+
+def is_scoped_delegation(
+    e_i: EvidenceChunk,
+    e_j: EvidenceChunk,
+    doc_texts: dict[str, str] | None = None,
+) -> bool:
+    """Detect explicit lex-specialis / citation delegation between a broader and narrower active document.
+
+    Returns True when both chunks are ACTIVE, one scope strictly subsumes the other (e.g., global
+    umbrella spec vs. version- or region-specific spec), AND at least one document explicitly cites
+    the other's canonical document identifier (e.g., 'start with Python 3.13 (PEP 719)').
+    When `doc_texts` (doc_id -> full title+content) is supplied, cross-references are checked at
+    document level so delegation applies consistently across all chunks of the pair.
+    Removing delegation pairs from dominance/conflict edges preserves strict acyclicity (Proposition 1).
+    """
+    if e_i.doc_id == e_j.doc_id:
+        return False
+    if e_i.status != DocumentStatus.ACTIVE or e_j.status != DocumentStatus.ACTIVE:
+        return False
+
+    i_broader = e_i.scope.subsumes(e_j.scope) and not e_j.scope.subsumes(e_i.scope)
+    j_broader = e_j.scope.subsumes(e_i.scope) and not e_i.scope.subsumes(e_j.scope)
+    if not (i_broader or j_broader):
+        return False
+
+    pat_i = _build_doc_ref_pattern(e_i.doc_id)
+    pat_j = _build_doc_ref_pattern(e_j.doc_id)
+    text_i = doc_texts.get(e_i.doc_id, f"{e_i.title}\n{e_i.text}") if doc_texts else f"{e_i.title}\n{e_i.text}"
+    text_j = doc_texts.get(e_j.doc_id, f"{e_j.title}\n{e_j.text}") if doc_texts else f"{e_j.title}\n{e_j.text}"
+    i_cites_j = bool(pat_j and pat_j.search(text_i))
+    j_cites_i = bool(pat_i and pat_i.search(text_j))
+    return i_cites_j or j_cites_i
+
+
+def detect_metadata_contradiction(
+    chunk: EvidenceChunk,
+    peer_chunks: list[EvidenceChunk],
+) -> tuple[bool, str]:
+    """Self-defending partial-order check: detect when metadata claims ACTIVE but content says non-active.
+
+    Checks two independent signals:
+    1. Self-text lifecycle markers (Status: Superseded/Deprecated, [DEPRECATED]/[DRAFT] headers,
+       or explicit 'superseded by' / 'replaced by' prose in the chunk's own text or title).
+    2. Explicit cross-document supersession citation by another ACTIVE peer
+       (e.g., 'supersedes <doc_id>' or 'replaces <doc_id>').
+    """
+    if chunk.status != DocumentStatus.ACTIVE:
+        return False, ""
+
+    m_title = _SELF_NONACTIVE_TITLE_RE.search(chunk.title)
+    if m_title:
+        return True, f"title_nonactive_marker:{m_title.group(0).lower()}"
+
+    m_text = _SELF_NONACTIVE_TEXT_RE.search(chunk.text)
+    if m_text:
+        return True, f"text_nonactive_marker:{m_text.group(0).strip()[:40].lower()}"
+
+    doc_pat = _build_doc_ref_pattern(chunk.doc_id)
+    if doc_pat is not None:
+        sup_verb_re = re.compile(
+            rf"\b(?:supersedes|replaces|obsoletes|deprecated)\s+(?:the\s+)?{doc_pat.pattern}",
+            re.IGNORECASE,
+        )
+        for peer in peer_chunks:
+            if peer.doc_id == chunk.doc_id or peer.status != DocumentStatus.ACTIVE:
+                continue
+            if sup_verb_re.search(f"{peer.title}\n{peer.text}"):
+                return True, f"explicitly_superseded_by:{peer.doc_id}"
+
+    return False, ""
+
+
 def dominates(e_i: EvidenceChunk, e_j: EvidenceChunk) -> bool:
     """Strict acyclic precedence relation e_i > e_j over (scope, status_rank, authority, effective_date).
 
@@ -207,6 +310,7 @@ class SPODEGResult:
     scope_disjoint_pairs: list[tuple[str, str]] = field(default_factory=list)
     active_conflict_pairs: list[tuple[str, str, float]] = field(default_factory=list)
     max_conflict_score: float = 0.0
+    metadata_mismatch_warnings: list[tuple[str, str]] = field(default_factory=list)
 
 
 def run_spodeg(
@@ -217,6 +321,7 @@ def run_spodeg(
     use_partial_order: bool = True,
     min_candidate_score: float = 0.35,
     neural_nli: object | None = None,
+    verify_metadata_consistency: bool = True,
 ) -> SPODEGResult:
     """Execute SPODEG Defeasible Reduction Operator on top-K reranked candidates.
 
@@ -272,13 +377,27 @@ def run_spodeg(
     superseded: set[str] = set()
     scope_pairs: list[tuple[str, str]] = []
     conflict_pairs: list[tuple[str, str, float]] = []
+    metadata_warnings: list[tuple[str, str]] = []
+
+    # Step 1b: Self-defending partial order — verify metadata status against chunk content & peer citations
+    effective_chunks: list[EvidenceChunk] = [c.chunk for c in pool]
+    if use_partial_order and verify_metadata_consistency and pool:
+        updated_chunks: list[EvidenceChunk] = []
+        for ch in effective_chunks:
+            mismatch, why = detect_metadata_contradiction(ch, effective_chunks)
+            if mismatch:
+                metadata_warnings.append((ch.chunk_id, why))
+                updated_chunks.append(ch.model_copy(update={"status": DocumentStatus.DEPRECATED}))
+            else:
+                updated_chunks.append(ch)
+        effective_chunks = updated_chunks
 
     # Step 2: Pairwise rebuttal detection + partial-order defeasible reduction
     for idx_i in range(len(pool)):
         for idx_j in range(idx_i + 1, len(pool)):
             ci = pool[idx_i]
             cj = pool[idx_j]
-            ei, ej = ci.chunk, cj.chunk
+            ei, ej = effective_chunks[idx_i], effective_chunks[idx_j]
             sym_score, sym_reason = compute_rebuttal_score(ei, ej)
             nli_prob = nli_scores.get((idx_i, idx_j), 0.0)
             if nli_prob > sym_score:
@@ -291,7 +410,18 @@ def run_spodeg(
                 continue
 
             if use_partial_order:
-                if dominates(ei, ej):
+                if is_scoped_delegation(ei, ej):
+                    scope_pairs.append((ei.chunk_id, ej.chunk_id))
+                    edges.append(
+                        GraphEdge(
+                            source_chunk_id=ei.chunk_id,
+                            target_chunk_id=ej.chunk_id,
+                            relation="SCOPE_DISJOINT",
+                            confidence=c_score,
+                            reason=f"scoped_delegation; {reason}",
+                        )
+                    )
+                elif dominates(ei, ej):
                     superseded.add(ej.chunk_id)
                     edges.append(
                         GraphEdge(
@@ -388,4 +518,5 @@ def run_spodeg(
         scope_disjoint_pairs=active_scope_pairs,
         active_conflict_pairs=active_conflicts,
         max_conflict_score=max_conf,
+        metadata_mismatch_warnings=metadata_warnings,
     )

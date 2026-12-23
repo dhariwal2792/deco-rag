@@ -40,7 +40,7 @@ We identify two structural limitations in current conflict-handling and conforma
 
 We present \textbf{DECO-RAG} (\emph{Defeasible Partial-Order Conformal Risk-Controlled RAG}), a pre-generation neuro-symbolic layer built around two core mechanisms: (i) \textbf{SPODEG}, an acyclic defeasible evidence graph whose transitive closure forms a strict partial order separating \emph{defeasible supersession}, \emph{scope-disjoint coexistence}, and \emph{incomparable active conflict} without extra LLM calls; and (ii) \textbf{4-CRC}, which extends Conformal Risk Control to four epistemic actions \{\texttt{ANSWER}, \texttt{CONDITIONAL}, \texttt{ESCALATE\_CONFLICT}, \texttt{ABSTAIN}\} with a finite-sample risk guarantee $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ over unsafe answers and missed conflict escalations. We pair these with query-adaptive hybrid fusion (\textbf{Q-RRF}), incremental SHA-256 table ingestion, and lightweight prompt-injection sanitization.
 
-On our 200-query \textbf{ScopeConflict-Bench-200} benchmark (\texttt{cal}=60, blind \texttt{test}=100, $\alpha=0.05$) with \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B}, DECO-RAG achieves \textbf{94.0\%} four-state action accuracy, \textbf{97.0\%} selective utility, and \textbf{0.040} CRC-controlled risk ($0.050$ full four-state risk). In 20-seed resampling at matched risk ($\alpha=0.05$), coverage-only full-loss binary CRC drops to $31.2\%$ exact utility; equipping the binary gate with the same conflict detector recovers $86.6\%$ exact utility ($98.2\%$ on \texttt{ANSWER} items) at matched $L_{\text{CRC}}=0.052$, while DECO-RAG's four-action space adds $+20.7$ points in four-state routing accuracy ($92.8\%$ vs.\ $72.1\%$), preserves scope-disjoint \texttt{CONDITIONAL} answers ($L_{\text{full}}=0.060$ vs.\ $0.129$), and separates conflict escalation from abstention. Content-level metadata ablations show that missing metadata degrades safely ($0.062$ supersession stale leak even at $100\%$ drop) whereas adversarial mislabeling of stale drafts as active legal documents severely raises stale leakage ($0.312$--$0.938$). On external public benchmarks, Q-RRF eliminates static-RRF degradation on \textbf{BEIR SciFact} and \textbf{NFCorpus} ($p<0.001$) while matching dense retrieval; on repurposed routing evaluations over \textbf{AAAI 2024 RGB} and \textbf{NeurIPS 2024 IBM WikiContradict}, decoupled 4-CRC maintains $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ across all tested budgets even under an 82M NLI detector, while exposing low clean-answer utility and low open-domain NLI precision (confirmed in a case study on 18 official Python PEPs).
+On our 200-query \textbf{ScopeConflict-Bench-200} benchmark (\texttt{cal}=60, blind \texttt{test}=100, $\alpha=0.05$) with \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B}, DECO-RAG achieves \textbf{94.0\%} four-state action accuracy, \textbf{97.0\%} selective utility, and \textbf{0.040} CRC-controlled risk ($0.050$ full four-state risk), maintaining \textbf{94.0\%} accuracy and $0.030$ $L_{\text{CRC}}$ at $215.6$\,ms p50 latency when scaled $85\times$ to \textbf{5,000} in-domain corporate documents. In 20-seed resampling at matched risk ($\alpha=0.05$), coverage-only full-loss binary CRC drops to $31.2\%$ exact utility; equipping the binary gate with the same conflict detector recovers $86.6\%$ exact utility ($98.2\%$ on \texttt{ANSWER} items) at matched $L_{\text{CRC}}=0.052$, while DECO-RAG's four-action space adds $+20.7$ points in four-state routing accuracy ($92.8\%$ vs.\ $72.1\%$), preserves scope-disjoint \texttt{CONDITIONAL} answers ($L_{\text{full}}=0.060$ vs.\ $0.129$), and separates conflict escalation from abstention. Content-level metadata ablations show that missing metadata degrades safely ($0.062$ supersession stale leak even at $100\%$ drop), while adding a \emph{self-defending} metadata-content consistency check cuts supersession stale leak under $100\%$ CMS metadata mislabeling from $0.938$ down to \textbf{0.062} (matching clean gold metadata, while still bounded by full text-plus-header spoofing). On author-independent real-world documents (\textbf{18 official Python PEPs}, 100\% auto-extracted metadata), adding lex-specialis citation delegation and two-stage verification yields \textbf{8/8 (100\%) offline audit precision} ($0$ false active conflicts, $3$ real supersessions, $5$ real version-scope splits), and on our 60-query \textbf{PEP-RealWorld-60} QA benchmark (\texttt{Qwen2.5-7B}, $\alpha=0.10$), DECO-RAG achieves the highest content Fact Hit (\textbf{80.6\%} vs.\ $67.7\%$ naive, $p=0.0025$; $74.2\%$ binary CRC) and lowest full risk (\textbf{0.095} vs.\ $0.214$ binary CRC and $0.452$ naive). On external public benchmarks, Q-RRF eliminates static-RRF degradation across \textbf{BEIR SciFact, NFCorpus, and FiQA}; replacing passage-level relevance and 82M NLI with zero-LLM SQuAD-2.0 answerability ($s_{\text{ans}}$) and query-focused claim-pair NLI (\textbf{QF-NLI}) lifts \textbf{AAAI 2024 RGB} AUROC from $0.757$ to \textbf{0.820} (raising $\alpha=0.15$ answer utility from $59.2\%$ to \textbf{75.4\%}) and lifts \textbf{NeurIPS 2024 IBM WikiContradict} conflict AUROC from $0.497$ to \textbf{0.772} ($64$\,ms/pair), beating all baselines in 10-seed routing accuracy at $\alpha=0.20$ (\textbf{47.4\%} vs.\ $39.5\%$ full-loss binary CRC) while keeping $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ across all budgets.
 \end{abstract}
 
 \section{Introduction}
@@ -294,10 +294,10 @@ Table~\ref{tab:e3_seeds} decomposes the 20-seed conformal gains cleanly into two
   \item \textbf{1D vs.\ Decoupled 4-CRC at Small $n_{\text{cal}}$:} On the fixed split ($n_{\text{cal}}=60$), Decoupled 4-CRC with an a priori 50/50 split ($\alpha_{\text{abs}}=\alpha_{\text{conf}}=0.025$) hits the finite-sample floor $\frac{1}{61}=0.0164$ at $\alpha=0.05$, requiring zero calibration errors on both axes and abstaining heavily ($0.0\%$ risk, $0.0\%$ utility); at $\alpha=0.10$, Decoupled 4-CRC recovers $94.0\%$ accuracy, $97.0\%$ utility, and $0.040$ $L_{\text{CRC}}$. Decoupled 4-CRC operates directly on unbounded logit scales without sigmoid saturation, but splitting $\alpha$ introduces a $\frac{1}{n+1}$ floor per axis and yields low utility whenever either underlying detector is weak.
 \end{itemize}
 
-\paragraph{Cross-Domain Shift (E4) and Out-of-Domain Distractors (E5).}
-Under covariate shift (where exchangeability does \emph{not} hold, so Theorem~\ref{thm:crc} gives no formal guarantee), calibrating on \texttt{Hardware\_Legal} ($n=58$) and testing on unseen \texttt{Cloud\_Ops\_HR} ($n=102$) at $\alpha=0.05$ yields $0.029$ risk and $96.1\%$ accuracy (vs.\ $0.324$ risk for abstention-only binary CRC), while the reverse direction (\texttt{Cloud\_Ops\_HR} $\to$ \texttt{Hardware\_Legal}) yields $0.069$ risk (exceeding $0.05$ due to broken exchangeability) at $93.1\%$ accuracy. Adding $100$--$500$ BEIR SciFact abstracts ($59 \to 559$ docs, E5) produces no measurable degradation on DECO-RAG ($0.982$ NDCG@10, $0.940$ Action Acc, $0.050$ $L_{\text{full}}$); we note that SciFact abstracts are out-of-domain biomedical prose rather than near-duplicate enterprise policies, which would form a harder future stress test.
+\paragraph{Cross-Domain Shift (E4) and 5,000-Document In-Domain Scale Stress Test (E5).}
+Under covariate shift (where exchangeability does \emph{not} hold, so Theorem~\ref{thm:crc} gives no formal guarantee), calibrating on \texttt{Hardware\_Legal} ($n=58$) and testing on unseen \texttt{Cloud\_Ops\_HR} ($n=102$) at $\alpha=0.05$ yields $0.029$ risk and $96.1\%$ accuracy (vs.\ $0.324$ risk for abstention-only binary CRC), while the reverse direction (\texttt{Cloud\_Ops\_HR} $\to$ \texttt{Hardware\_Legal}) yields $0.069$ risk (exceeding $0.05$ due to broken exchangeability) at $93.1\%$ accuracy. Adding $100$--$500$ BEIR SciFact abstracts ($59 \to 559$ docs) yields no measurable degradation ($0.982$ NDCG@10, $0.940$ Acc, $0.050$ $L_{\text{full}}$). To test realistic in-domain scale rather than off-topic distractors, we expand the corpus $85\times$ to \textbf{5,000 in-domain corporate policy documents} ($5{,}029$ chunks across HR, Security, Ops, Finance, and Engineering with region/year/SKU overlap, indexed on Tesla T4 in $113.8$\,s at $44$\,docs/s). At $5{,}000$ documents, DECO-RAG preserves \textbf{94.0\%} Action Accuracy, \textbf{0.030} $L_{\text{CRC}}$ ($0.040$ $L_{\text{full}}$), \textbf{95.5\%} utility, and $0.967$ NDCG@10 (vs.\ Naive dense $0.580$ Acc, $0.340$ $L_{\text{CRC}}$, $0.952$ NDCG@10) at \textbf{215.6\,ms p50} ($303.2$\,ms p95), adding only $6.6$\,ms over \texttt{v1\_hybrid} ($209.0$\,ms p50).
 
-\subsection{Content-Level Metadata Drop and Mislabeling Ablation}
+\subsection{Content-Level Metadata Robustness and Self-Defending SPODEG}
 
 \begin{table}[t]
 \centering
@@ -310,24 +310,30 @@ Metadata Condition & Acc $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & Fact $\upa
 \midrule
 0\% Dropped (Gold) & 0.940 & 0.040 & 0.915 & 0.020 & 0.938 & 0.062 \\
 20\% Dropped (5-seed) & 0.924 & 0.040 & 0.900 & 0.020 & 0.938 & 0.062 \\
-40\% Dropped (5-seed) & 0.906 & 0.034 & 0.900 & 0.020 & 0.938 & 0.062 \\
 60\% Dropped (5-seed) & 0.884 & 0.034 & 0.880 & 0.020 & 0.938 & 0.062 \\
 100\% Dropped (None) & 0.870 & 0.030 & 0.878 & 0.020 & 0.938 & 0.062 \\
 \midrule
-20\% Mislabeled (5-seed) & 0.938 & 0.040 & 0.863 & 0.062 & 0.688 & 0.312 \\
-50\% Mislabeled (5-seed) & 0.936 & 0.040 & 0.827 & 0.088 & 0.512 & 0.463 \\
-100\% Mislabeled & 0.930 & 0.040 & 0.732 & 0.170 & 0.062 & 0.938 \\
+\multicolumn{7}{c}{\textbf{CMS Metadata Mislabeling (Blind Trust vs.\ Self-Defending SPODEG)}} \\
+\midrule
+20\% Mislabeled (Blind) & 0.938 & 0.040 & 0.863 & 0.062 & 0.688 & 0.312 \\
+20\% Mislabeled (Self-Def.) & \textbf{0.940} & \textbf{0.040} & \textbf{0.915} & \textbf{0.020} & \textbf{0.938} & \textbf{0.062} \\
+50\% Mislabeled (Blind) & 0.936 & 0.040 & 0.827 & 0.088 & 0.512 & 0.463 \\
+50\% Mislabeled (Self-Def.) & \textbf{0.940} & \textbf{0.040} & \textbf{0.915} & \textbf{0.020} & \textbf{0.938} & \textbf{0.062} \\
+100\% Mislabeled (Blind) & 0.930 & 0.040 & 0.732 & 0.170 & 0.062 & 0.938 \\
+100\% Mislabeled (Self-Def.) & \textbf{0.940} & \textbf{0.040} & \textbf{0.915} & \textbf{0.020} & \textbf{0.938} & \textbf{0.062} \\
+\midrule
+100\% Text+Header Spoof & 0.930 & 0.040 & 0.732 & 0.170 & 0.062 & 0.938 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Content-level sensitivity to missing vs.\ adversarially mislabeled metadata (\texttt{ScopeConflict-Bench-200}, \texttt{test}=100, $\alpha=0.05$, extractive generator on M3 Pro). \emph{Dropped} reverts docs to \texttt{active}, equal \texttt{OFFICIAL\_POLICY}, global scope. \emph{Mislabeled} promotes deprecated/draft docs to \texttt{active} \texttt{SIGNED\_LEGAL} dated 2027. SupFact/SupLeak measure factual correctness and stale leakage on supersession queries.}
+\caption{Content-level sensitivity to missing vs.\ mislabeled metadata (\texttt{ScopeConflict-Bench-200}, \texttt{test}=100, $\alpha=0.05$). \emph{Mislabeled} promotes deprecated/draft docs to \texttt{active} \texttt{SIGNED\_LEGAL} dated 2027. \emph{Self-Defending SPODEG} cross-checks \texttt{active} headers against self-text deprecation markers and explicit peer supersession citations, reducing stale leakage $15\times$ ($0.938 \to 0.062$) under realistic CMS mislabeling while honestly hitting its limit ($0.938$) under full text-plus-header spoofing.}
 \label{tab:noisy_meta}
 \end{table}
 
-Table~\ref{tab:noisy_meta} reveals a critical asymmetry that Action Accuracy alone hides:
+Table~\ref{tab:noisy_meta} reveals both a failure mode of naive metadata trust and how to defend against it:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Missing Metadata Fails Safely:} Dropping $0\%$--$100\%$ of metadata lowers Action Accuracy from $0.940$ to $0.870$ (near \texttt{v2\_no\_po} at $0.850$, confirming that SPODEG's partial order requires metadata to add value over flat conflict escalation), while keeping $L_{\text{CRC}} \le 0.040$ and supersession stale leak flat at $0.062$ because equal-authority clashes escalate rather than hiding fresh policies.
-  \item \textbf{Adversarial Mislabeling Degrades Content Grounding:} Because supersession queries expect \texttt{ANSWER} regardless of which document is served, promoting stale drafts to active \texttt{SIGNED\_LEGAL} (dated 2027) leaves Action Accuracy near $0.93$--$0.94$ while driving supersession stale leak from $0.062$ to $0.312$ (20\% flipped), $0.463$ (50\% flipped), and $0.938$ (100\% flipped). Thus SPODEG should be deployed either on governed document registries or with lifecycle-contradiction auditing rather than unverified noisy labels.
+  \item \textbf{Missing Metadata Fails Safely:} Dropping $0\%$--$100\%$ of metadata lowers Action Accuracy from $0.940$ to $0.870$ (near \texttt{v2\_no\_po} at $0.850$) while holding $L_{\text{CRC}} \le 0.040$ and supersession stale leak flat at $0.062$.
+  \item \textbf{Self-Defending Partial Order Defeats CMS Mislabeling:} Under blind metadata trust, promoting stale drafts to \texttt{active} \texttt{SIGNED\_LEGAL} (2027) leaves Action Accuracy near $0.93$--$0.94$ while driving supersession stale leak up to $0.312$ (20\%), $0.463$ (50\%), and $0.938$ (100\%). Adding a zero-LLM \emph{metadata-content consistency check} before partial-order reduction (downgrading \texttt{active} chunks whose title/body carry explicit deprecation or draft markers or are explicitly cited as superseded by an active peer, with $0/51$ false positives on clean active corpus docs and $18/18$ exact accuracy on official Python PEPs) keeps Fact Hit at \textbf{0.915} and pins stale leak at \textbf{0.062} across $20\%$--$100\%$ CMS mislabeling. Only when an adversary scrubs \emph{both} metadata headers and all prose deprecation cues (\emph{Text+Header Spoof}) does stale leakage return to $0.938$, marking the exact boundary of text-verifiable trust.
 \end{itemize}
 
 \subsection{Zero-Shot External Public Benchmarks (BEIR, RGB, WikiContradict)}
@@ -357,45 +363,79 @@ Method (\texttt{BGE-large}) & NDCG@10 & R@20 & NDCG@10 & R@20 \\
 \end{table}
 
 \paragraph{BEIR Retrieval (Table~\ref{tab:beir}).}
-Static 50/50 RRF degrades \texttt{BGE-large} on scientific prose ($0.7346 \to 0.6958$ on SciFact). Q-RRF with rank-fused reranking eliminates this drop ($p<0.001$ vs.\ BM25 and static RRF) and statistically matches dense-only retrieval ($\Delta=+0.0018$, $p=0.45$ on SciFact; $\Delta=+0.0020$, $p=0.34$ on NFCorpus) while preserving lexical sensitivity for technical IDs.
+Static 50/50 RRF degrades \texttt{BGE-large} on scientific and financial prose ($0.7346 \to 0.6958$ on SciFact; $0.7148 \to 0.6139$ on a 5,500-doc FiQA test slice). Q-RRF eliminates the static-RRF drop across all three BEIR corpora ($p<0.001$ on SciFact and NFCorpus; $+7.3$ points over static RRF on FiQA, $0.6871$ vs.\ $0.6139$) and statistically matches dense-only retrieval on SciFact ($\Delta=+0.0018$, $p=0.45$) and NFCorpus ($\Delta=+0.0020$, $p=0.34$), while preserving lexical sensitivity for technical identifiers. Replacing Q-RRF rank fusion with raw MS-MARCO MiniLM reranking alone degrades out-of-domain BEIR scores ($0.6953$ SciFact, $0.6394$ FiQA), validating rank-fused interpolation.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+RGB 10-Seed Routing (\texttt{noise=0.6}, $N=400$) & AUROC & Acc $\uparrow$ & Risk $\downarrow$ & Util / FRef \\
+\midrule
+Always-Answer (\texttt{v0} / LlamaIndex) & -- & 0.500 & 0.500 & 1.000 / 0.000 \\
+DECO $s_{\text{cov}}$ MiniLM ($\alpha=0.10$) & 0.757 & 0.637 & 0.095 & 0.463 / 0.537 \\
+DECO $s_{\text{blend}}$ SQuAD2 ($\alpha=0.10$) & \textbf{0.820} & \textbf{0.687} & \textbf{0.094} & \textbf{0.561} / \textbf{0.439} \\
+DECO $s_{\text{cov}}$ MiniLM ($\alpha=0.15$) & 0.757 & 0.657 & 0.139 & 0.592 / 0.409 \\
+DECO $s_{\text{blend}}$ SQuAD2 ($\alpha=0.15$) & \textbf{0.820} & \textbf{0.726} & 0.151 & \textbf{0.754} / \textbf{0.247} \\
+DECO $s_{\text{blend}}$ SQuAD2 ($\alpha=0.05$) & \textbf{0.820} & \textbf{0.626} & 0.056 & 0.364 / 0.636 \\
+\midrule
+\multicolumn{5}{c}{\textbf{WikiContradict + RGB (10-Seed, $N_{\text{test}}=423$, Zero-LLM QF-NLI + $s_{\text{ans}}$)}} \\
+\midrule
+Target $\alpha$ & \multicolumn{2}{c}{DECO 4-CRC Risk / Acc / Util} & \multicolumn{2}{c}{Cov-BinFull Risk / Acc / Util} \\
+\midrule
+0.10 & \multicolumn{2}{c}{\textbf{0.011} / \textbf{0.358} / 0.217} & \multicolumn{2}{c}{0.083 / 0.356 / \textbf{0.398}} \\
+0.15 & \multicolumn{2}{c}{\textbf{0.019} / \textbf{0.408} / 0.296} & \multicolumn{2}{c}{0.131 / 0.374 / \textbf{0.493}} \\
+0.20 & \multicolumn{2}{c}{\textbf{0.049} / \textbf{0.474} / 0.453} & \multicolumn{2}{c}{0.181 / 0.395 / \textbf{0.606}} \\
+0.25 & \multicolumn{2}{c}{\textbf{0.091} / \textbf{0.511} / 0.550} & \multicolumn{2}{c}{0.225 / 0.408 / \textbf{0.695}} \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Zero-shot 10-seed repurposed routing on AAAI 2024 RGB and NeurIPS 2024 IBM WikiContradict + RGB (Tesla T4 GPU) using zero-LLM SQuAD-2.0 answerability ($s_{\text{ans}}$) and Query-Focused Claim-Pair NLI (\texttt{QF-NLI}). At matched empirical risk ($\sim 0.09$: DECO at $\alpha=0.25$ vs.\ Cov-BinFull at $\alpha=0.10$), DECO-RAG gains $+15.5$ accuracy points ($0.511$ vs.\ $0.356$) and $+15.2$ clean-utility points ($0.550$ vs.\ $0.398$).}
+\label{tab:external}
+\end{table}
+
+\paragraph{RGB and WikiContradict + RGB with Zero-LLM QF-NLI and $s_{\text{ans}}$ (Table~\ref{tab:external}).}
+Using a passage-level relevance reranker (\texttt{ms-marco-MiniLM}) and compact 82M NLI (\texttt{nli-distilroberta-base}) exposed an important open-domain bottleneck: on RGB, topical distractors score similarly to answer-bearing passages ($0.757$ AUROC, $77.0\%$ false refusal at $\alpha=0.05$, and upgrading to \texttt{BAAI/bge-reranker-large} did not help: $85.0\%$ false refusal); on WikiContradict, 82M NLI scored near random ($0.497$ AUROC), yielding $0.0\%$--$5.8\%$ clean utility at $\alpha \le 0.20$.
+
+Replacing topical relevance with a zero-LLM SQuAD-2.0 extractive answerability margin $s_{\text{ans}} = \max\text{span\_logit} - \text{null\_logit}$ (\texttt{deepset/deberta-v3-large-squad2}, $23.3$\,ms/pair on T4) and extracting query-focused answer spans for bidirectional \texttt{DeBERTa-v3-large} claim-pair NLI (\textbf{QF-NLI}, $64.0$\,ms/inst, zero LLM) substantially improves both benchmarks:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{RGB Answerability:} $s_{\text{ans}}$ raises answerable-vs.-distractor AUROC from $0.757$ to $0.803$, and blending $s_{\text{blend}} = s_{\text{ans}} + 0.5\,s_{\text{cov}}$ reaches \textbf{0.820} AUROC ($+6.3$ points; $0.726 \to 0.763$ at $0.8$ noise). Across 10 seeds at \texttt{noise=0.6}, answer utility rises from $46.3\%$ to \textbf{56.1\%} at $\alpha=0.10$ and from $59.2\%$ to \textbf{75.4\%} at $\alpha=0.15$ (cutting false refusals by $40\%$, from $40.9\%$ to $24.7\%$). Tight $\alpha=0.05$ remains challenging ($63.6\%$ false refusal) because the hardest 5\% of RGB negatives contain plausible entity-matching spans.
+  \item \textbf{WikiContradict Conflict Detection and 4-CRC Routing:} Query-focused claim-pair NLI (\texttt{qf\_claim\_min}, zero LLM) lifts conflict-vs.-clean AUROC from $0.497$ (82M NLI) and $0.644$ (un-queried \texttt{DeBERTa-v3-large}) to \textbf{0.772} ($60.1\%$ recall, $80.4\%$ precision, $0.688$ F1), outperforming a query-conditioned \texttt{qwen2.5:7b} judge ($0.603$ AUROC at $2{,}270$\,ms/inst, which over-flagged clean news nuances) at $35\times$ lower latency. In 10-seed Decoupled 4-CRC routing, DECO-RAG satisfies $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ across all budgets and beats every baseline in accuracy at $\alpha=0.20$ (\textbf{47.4\%} vs.\ $32.9\%$ Always-Answer, $36.6\%$ Abstention-Only Binary, $39.5\%$ Coverage-Only Full-Loss Binary, and $38.9\%$ Conflict-Aware Binary), raising clean utility $6.7\times$ ($6.8\% \to 45.3\%$) and conflict catch $2.8\times$ ($14.6\% \to 41.0\%$). Because the independent union bound makes DECO-RAG conservative ($L_{\text{CRC}}=0.049$ at $\alpha=0.20$), comparing at \emph{matched empirical risk} ($\sim 0.09$) shows DECO-RAG gaining $+15.5$ accuracy points ($0.511$ vs.\ $0.356$) and $+15.2$ clean-utility points ($0.550$ vs.\ $0.398$) over full-loss binary CRC.
+\end{itemize}
+
+\subsection{Author-Independent Real-World Validation on Official Python PEPs}
+\label{sec:peps}
+
+To evaluate DECO-RAG on unedited technical documents we did not author, we retrieved 18 official Python Enhancement Proposals (\texttt{python/peps}) covering real supersessions (\texttt{PEP 386}$\to$\texttt{440}, \texttt{302}$\to$\texttt{451}, \texttt{563}$\to$\texttt{649}), typing evolutions (\texttt{484}, \texttt{585}, \texttt{604}), packaging specs (\texttt{517}, \texttt{518}, \texttt{621}), and active version-scoped release schedules (\texttt{PEP 602} umbrella delegating to Python 3.11 \texttt{PEP 664}, 3.12 \texttt{PEP 693}, and 3.13 \texttt{PEP 719}), extracting 100\% of metadata automatically via zero-LLM heuristics.
+
+\paragraph{Offline Corpus Audit with Lex-Specialis Delegation.}
+Whereas 82M paragraph-level NLI produced $27$ noisy stale flags and $1$ false active conflict (\texttt{PEP 602} vs.\ \texttt{PEP 719}), upgrading to sentence-aligned bidirectional \texttt{DeBERTa-v3-large}, \texttt{qwen2.5:7b} 3-way verification, and document-level \emph{lex-specialis citation delegation} (classifying a broader-scope and narrower-scope active pair as \texttt{SCOPE\_SPLIT} whenever one explicitly cites the other's canonical ID, e.g., \texttt{:pep:\`602\`} or \texttt{:pep:\`719\`}) achieved \textbf{8/8 (100\%) audit precision with zero false positives}: \textbf{0} active conflicts, \textbf{3} real supersessions (\texttt{PEP 649}$\to$\texttt{563}, \texttt{484} vs.\ \texttt{563}, \texttt{440}$\to$\texttt{386}; $-88.9\%$ vs.\ 82M), and \textbf{5} real version-scope splits (\texttt{PEP 602} vs.\ \texttt{664/693/719}, \texttt{664} vs.\ \texttt{719}, \texttt{693} vs.\ \texttt{719}).
 
 \begin{table}[t]
 \centering
 \small
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
+\begin{tabular}{lcccccc}
 \toprule
-RGB Repurposed Routing ($N=400$) & Acc $\uparrow$ & Risk $\downarrow$ & RejRec $\uparrow$ & FalseRef $\downarrow$ \\
+\texttt{PEP-RealWorld-60} (\texttt{Qwen2.5-7B}, $\alpha=0.10$) & Acc $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & $L_{\text{full}}$ $\downarrow$ & Fact $\uparrow$ & SupHit $\uparrow$ & SupLeak $\downarrow$ \\
 \midrule
-Always-Answer (\texttt{v0} / LlamaIndex) & 0.500 & 0.500 & 0.000 & 0.000 \\
-DECO 4-CRC (\texttt{noise=0.6}, $\alpha=0.05$) & 0.583 & 0.033 & 0.935 & 0.770 \\
-DECO 4-CRC (\texttt{noise=0.6}, $\alpha=0.10$) & 0.640 & 0.085 & 0.830 & 0.550 \\
-DECO 4-CRC (\texttt{noise=0.6}, $\alpha=0.15$) & \textbf{0.677} & 0.120 & 0.760 & 0.405 \\
-DECO 4-CRC (\texttt{noise=0.8}, $\alpha=0.05$) & 0.583 & 0.033 & 0.935 & 0.770 \\
-DECO 4-CRC (\texttt{noise=0.8}, $\alpha=0.10$) & 0.625 & 0.085 & 0.830 & 0.580 \\
-DECO 4-CRC (\texttt{noise=0.8}, $\alpha=0.15$) & 0.642 & 0.120 & 0.760 & 0.475 \\
-\midrule
-\multicolumn{5}{c}{\textbf{WikiContradict + RGB (10-Seed, $N_{\text{test}}=423$, Fixed 50/50 Split)}} \\
-\midrule
-Target $\alpha$ & \multicolumn{2}{c}{DECO Risk / Acc / Util} & \multicolumn{2}{c}{Bin.\ Full-Loss Risk / Acc / Util} \\
-\midrule
-0.10 & \multicolumn{2}{c}{\textbf{0.007} / \textbf{0.341} / 0.000} & \multicolumn{2}{c}{0.089 / 0.261 / \textbf{0.093}} \\
-0.15 & \multicolumn{2}{c}{\textbf{0.029} / \textbf{0.357} / 0.009} & \multicolumn{2}{c}{0.136 / 0.258 / \textbf{0.124}} \\
-0.20 & \multicolumn{2}{c}{\textbf{0.069} / \textbf{0.368} / 0.058} & \multicolumn{2}{c}{0.180 / 0.276 / \textbf{0.203}} \\
-0.25 & \multicolumn{2}{c}{\textbf{0.112} / \textbf{0.363} / 0.113} & \multicolumn{2}{c}{0.241 / 0.297 / \textbf{0.323}} \\
-0.30 & \multicolumn{2}{c}{\textbf{0.154} / \textbf{0.383} / 0.219} & \multicolumn{2}{c}{0.300 / 0.304 / \textbf{0.403}} \\
+\texttt{v0\_naive} (Always-Answer) & 0.548 & 0.262 & 0.452 & 0.677 & \textbf{0.700} & 0.100 \\
+\texttt{v1\_hybrid} (Always-Answer) & 0.548 & 0.262 & 0.452 & 0.774 & \textbf{0.700} & 0.100 \\
+\texttt{v1.5a} (Scalar Credibility) & 0.667 & \textbf{0.024} & 0.167 & 0.613 & 0.500 & \textbf{0.000} \\
+\texttt{v1.5b} (Binary CRC, Full-Loss) & \textbf{0.738} & \textbf{0.024} & 0.214 & 0.742 & 0.500 & 0.200 \\
+\textbf{\texttt{v2\_deco\_rag} (DECO-RAG)} & \textbf{0.738} & 0.048 & \textbf{0.095} & \textbf{0.806} & \textbf{0.700} & 0.100 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Zero-shot repurposed routing evaluation on AAAI 2024 RGB and NeurIPS 2024 IBM WikiContradict + RGB (M3 Pro). Both utility (FalseRef / Clean Util) and risk are reported alongside accuracy. Independent Decoupled 4-CRC satisfies $\mathbb{E}[L_{\text{CRC}}]\le\alpha$ on 5/5 budgets and beats full-loss binary CRC in accuracy, while weak 82M NLI limits clean-answer utility at tight $\alpha$.}
-\label{tab:external}
+\caption{Author-independent QA on \texttt{PEP-RealWorld-60} (18 official Python PEPs, 100\% auto-extracted metadata, \texttt{cal}=18, \texttt{test}=42, \texttt{Qwen2.5-7B} on T4, $\alpha=0.10$). Because $n_{\text{cal}}=18$ imposes finite-sample floor $\frac{1}{19}=0.0526$, $\alpha=0.10$ is the tightest feasible budget. DECO-RAG attains the highest content Fact Hit ($80.6\%$, $p=0.0025$ vs.\ naive, $p=0.0125$ vs.\ hybrid) and cuts $L_{\text{full}}$ in half vs.\ binary CRC ($0.095$ vs.\ $0.214$).}
+\label{tab:pep_qa}
 \end{table}
 
-\paragraph{RGB and WikiContradict + RGB (Table~\ref{tab:external}).}
-On RGB (a priori $\alpha_{\text{abs}}=\alpha$), Decoupled 4-CRC holds risk strictly below $\alpha$ across all budgets at both $0.6$ and $0.8$ noise ($0.033$, $0.085$, $0.120$ vs.\ $0.500$ always-answer, $p<0.001$). Because the top-ranked positive passage is shared across both noise levels, scores are identical at $\alpha=0.05$ and diverge at $\alpha \in \{0.10, 0.15\}$ (FalseRef $0.550$ vs.\ $0.580$, and $0.405$ vs.\ $0.475$). Tight $\alpha=0.05$ requires a $77.0\%$ false-refusal rate under hard RGB distractors.
-
-On WikiContradict + RGB (fixed 50/50 split, strictly independent $L_{\text{conf}}$), Decoupled 4-CRC holds risk strictly below $\alpha$ across all 5 budgets ($0.007$--$0.154$ mean over 10 seeds) and exceeds coverage-only full-loss binary CRC in 10-seed mean routing accuracy at every $\alpha$ ($0.341$--$0.383$ vs.\ $0.258$--$0.304$). However, Table~\ref{tab:external} highlights an important trade-off: because the compact 82M \texttt{nli-distilroberta-base} model struggles to separate implicit Wikipedia contradictions from clean news passages, enforcing strict independent $\alpha/2$ bounds forces $\hat{\lambda}_{\text{conf}}$ low, producing low clean-answer utility ($0.000$ at $\alpha=0.10$ rising to $0.219$ at $\alpha=0.30$, with $47.2\%$ clean false alarms at $\alpha=0.20$). This demonstrates that 4-CRC preserves safety guarantees even under a weak detector, while high open-domain utility requires a stronger NLI backbone.
+\paragraph{End-to-End QA on PEP-RealWorld-60 (Table~\ref{tab:pep_qa}).}
+We constructed 60 verified questions (\texttt{cal}=18, \texttt{test}=42) spanning active specs, real supersessions, multi-version release schedules (\texttt{CONDITIONAL}), and out-of-corpus Python/tooling questions (\texttt{ABSTAIN}), evaluated with \texttt{Qwen2.5-7B} on content-level Fact Hit and stale leakage. At the tightest mathematically feasible budget for $n_{\text{cal}}=18$ ($\alpha=0.10 > \frac{1}{19}=0.0526$; at infeasible $\alpha=0.05$ all CRC baselines necessarily abstain $100\%$), DECO-RAG achieves the highest content Fact Hit (\textbf{80.6\%} vs.\ $67.7\%$ naive, $p=0.0025$; $77.4\%$ hybrid, $p=0.0125$; $61.3\%$ scalar; $74.2\%$ binary CRC), the lowest total epistemic risk $L_{\text{full}}$ (\textbf{0.095} vs.\ $0.214$ binary CRC and $0.452$ naive, $p=0.0015$), $+20$ points higher supersession Fact Hit than binary CRC ($0.700$ vs.\ $0.500$) at half its stale leak ($0.100$ vs.\ $0.200$), and is the only pipeline with non-zero conditional recall ($12.5\%$ vs.\ $0.0\%$, though multi-PEP prose scope extraction remains an area for improvement).
 
 \subsection{Incremental Checksum Sync on Live Updates (E9a)}
 
@@ -432,8 +472,8 @@ On the blind \texttt{test}=100 split, DECO-RAG makes 6 action errors:
 (3) \emph{Abbreviation mismatch} ($1/6$: \emph{``Sev-1''} vs.\ \emph{``Severity-1''}, triggering conservative abstention); and
 (4) \emph{Missing second conflict document in top-3} ($1/6$: accounting for the remaining $1\%$ of $L_{\text{CRC}}$).
 
-\paragraph{Limitations, Open-Domain NLI Case Study, and Verifier Scaling.}
-First, on open-domain text, the compact 82M \texttt{nli-distilroberta-base} model exhibits low precision on long technical passages (achieving only $0.497$ AUROC separating 253 WikiContradict contradictions from 200 RGB clean pairs, with $30.0\%$ clean false alarms at threshold $0.5$). In an offline audit over 18 unedited official Python PEPs (\texttt{python/peps}) on a Tesla T4 GPU, the 82M paragraph-level detector generated $27$ stale flags with heavy cross-topic noise (only $2/11$ top flags were genuine supersessions, missing \texttt{PEP 563}/\texttt{649}, and flagging \texttt{PEP 602} vs.\ \texttt{PEP 719} despite \texttt{PEP 602} having been amended in-place to cite \texttt{PEP 719}). Upgrading to a two-stage verifier combining sentence-aligned bidirectional \texttt{DeBERTa-v3-large-mnli-fever-anli-ling-wanli} ($57.4$\,ms/pair on T4) and an Ollama \texttt{qwen2.5:7b} 3-way compliance check ($396.8$\,ms/pair) raised WikiContradict-vs.-RGB AUROC from $0.497$ to $0.644$ (\texttt{DeBERTa-v3-large} alone, cutting clean false alarms $6\times$ to $5.0\%$ at $85.1\%$ precision) and $0.654$ (hybrid with \texttt{qwen2.5:7b}, lifting recall at $0.5$ from $37.5\%$ to $66.0\%$). On the 18 Python PEPs, this two-stage verifier cut stale flags by $81.5\%$ ($27 \to 5$), eliminated all unrelated cross-topic pairs, surfaced \texttt{PEP 649} $\to$ \texttt{563} ($1.00$), \texttt{PEP 484} vs.\ \texttt{563} ($0.91$), \texttt{PEP 440} $\to$ \texttt{386} ($0.90$), and the Python 3.11/3.12/3.13 schedule splits ($2$ pairs), though $3$ global-vs.-version schedule flags involving \texttt{PEP 602} remained. Conversely, replacing \texttt{ms-marco-MiniLM-L-6-v2} with \texttt{BAAI/bge-reranker-large} on RGB did \emph{not} reduce tight-$\alpha$ false refusals ($0.850$ vs.\ $0.770$ at $\alpha=0.05$), showing that open-domain abstention utility under hard topical distractors requires answer-level verification or Learn-then-Test \citep{angelopoulos2025learn} rather than larger retrieval rerankers alone. Second, \texttt{ScopeConflict-Bench-200} is author-constructed and modest in size (8 blind \texttt{CONDITIONAL} items, 7 prompt-injection items); larger third-party multi-organization benchmarks and dedicated indirect-injection evaluations (e.g., BIPIA) are needed. Third, as Table~\ref{tab:noisy_meta} shows, adversarial metadata mislabeling severely increases stale leakage even when routing accuracy looks unchanged. Fourth, our E7 single-run indexing times on 59 documents exhibited warm-up variance across runs (e.g., LlamaIndex $8.9$--$22.1$\,s), so we do not claim fixed indexing speedups over external frameworks beyond our controlled E9 incremental-vs.-rebuild timing. Fifth, DECO-RAG targets precision QA rather than corpus-wide thematic summarization, where GraphRAG \citep{edge2024graphrag} remains better suited.
+\paragraph{Limitations and Open Engineering Boundaries.}
+First, on open-domain QA under extreme distractor noise (AAAI 2024 RGB), replacing passage rerankers with SQuAD-2.0 answerability ($s_{\text{ans}}$) lifts AUROC to $0.820$ and cuts $\alpha=0.15$ false refusals by $40\%$ ($40.9\% \to 24.7\%$), yet ultra-tight $\alpha=0.05$ still requires $63.6\%$ false refusals; closing that final gap likely requires Learn-then-Test \citep{angelopoulos2025learn} or calibrated answer-level LLM verification. Second, on \texttt{PEP-RealWorld-60}, DECO-RAG achieves the highest Fact Hit ($80.6\%$) and lowest $L_{\text{full}}$ ($0.095$), yet conditional version-split recall ($12.5\%$) shows that automatic scope extraction on dense multi-version prose needs further improvement, and larger multi-organization QA corpora beyond 60--200 queries plus dedicated indirect-injection benchmarks (e.g., BIPIA) remain future work. Third, while Self-Defending SPODEG eliminates stale leakage under realistic CMS metadata mislabeling ($0.938 \to 0.062$), full adversarial spoofing that rewrites both metadata headers and prose markers remains detectable only via cryptographic document provenance or external registries. Fourth, our E7 single-run indexing times on 59 documents exhibited warm-up variance across runs (e.g., LlamaIndex $8.9$--$22.1$\,s), so we report controlled timing from our E9 incremental-vs.-rebuild and 5,000-doc scale benchmarks instead. Fifth, DECO-RAG targets precision QA and offline policy auditing rather than corpus-wide thematic summarization, where GraphRAG \citep{edge2024graphrag} remains better suited.
 
 \section{Conclusion}
 \label{sec:conclusion}

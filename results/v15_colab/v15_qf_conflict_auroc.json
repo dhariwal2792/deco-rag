@@ -1,0 +1,60 @@
+{
+  "n_contradictions": 253,
+  "n_clean": 200,
+  "qa_model": "deepset/deberta-v3-large-squad2",
+  "nli_model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+  "ollama_model": "qwen2.5:7b",
+  "nli_ms_per_inst": 64.04777526036489,
+  "llm_ms_per_inst": 2269.8483178059705,
+  "detectors": {
+    "qf_sent_min": {
+      "auroc": 0.683695652173913,
+      "recall_at_0.5": 0.2964426877470356,
+      "precision_at_0.5": 0.8823529411764706,
+      "clean_far_at_0.5": 0.05,
+      "f1_at_0.5": 0.4437869822485207
+    },
+    "qf_sent_geom": {
+      "auroc": 0.6611067193675889,
+      "recall_at_0.5": 0.3201581027667984,
+      "precision_at_0.5": 0.8709677419354839,
+      "clean_far_at_0.5": 0.06,
+      "f1_at_0.5": 0.46820809248554907
+    },
+    "qf_claim_min": {
+      "auroc": 0.7721936758893281,
+      "recall_at_0.5": 0.6007905138339921,
+      "precision_at_0.5": 0.8042328042328042,
+      "clean_far_at_0.5": 0.185,
+      "f1_at_0.5": 0.6877828054298641
+    },
+    "qf_claim_geom": {
+      "auroc": 0.7421541501976284,
+      "recall_at_0.5": 0.6126482213438735,
+      "precision_at_0.5": 0.7908163265306123,
+      "clean_far_at_0.5": 0.205,
+      "f1_at_0.5": 0.690423162583519
+    },
+    "qf_neural": {
+      "auroc": 0.7474110671936759,
+      "recall_at_0.5": 0.6126482213438735,
+      "precision_at_0.5": 0.7788944723618091,
+      "clean_far_at_0.5": 0.22,
+      "f1_at_0.5": 0.6858407079646018
+    },
+    "qf_llm_score": {
+      "auroc": 0.6033498023715415,
+      "recall_at_0.5": 0.9881422924901185,
+      "precision_at_0.5": 0.5656108597285068,
+      "clean_far_at_0.5": 0.96,
+      "f1_at_0.5": 0.7194244604316548
+    },
+    "qf_hybrid": {
+      "auroc": 0.7539130434782608,
+      "recall_at_0.5": 0.6442687747035574,
+      "precision_at_0.5": 0.7799043062200957,
+      "clean_far_at_0.5": 0.23,
+      "f1_at_0.5": 0.7056277056277056
+    }
+  }
+}

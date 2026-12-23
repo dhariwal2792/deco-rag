@@ -1,0 +1,387 @@
+{
+  "llm": "qwen2.5:7b",
+  "priority3_self_defending": {
+    "n_non_active_docs": 8,
+    "clean_gold": {
+      "blind_metadata": {
+        "action_accuracy": 0.94,
+        "l_crc": 0.04,
+        "l_full": 0.05,
+        "fact_hit": 0.9146341463414634,
+        "overall_leak": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      },
+      "self_defending": {
+        "action_accuracy": 0.94,
+        "l_crc": 0.04,
+        "l_full": 0.05,
+        "fact_hit": 0.9146341463414634,
+        "overall_leak": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      }
+    },
+    "realistic_cms_mislabeling": {
+      "mislabel_20pct": {
+        "blind_metadata": {
+          "action_accuracy": 0.938,
+          "l_crc": 0.04,
+          "l_full": 0.052000000000000005,
+          "fact_hit": 0.8634146341463416,
+          "overall_leak": 0.062,
+          "supersession_fact_hit": 0.6875,
+          "supersession_stale_leak": 0.3125
+        },
+        "self_defending": {
+          "action_accuracy": 0.9399999999999998,
+          "l_crc": 0.04,
+          "l_full": 0.05,
+          "fact_hit": 0.9146341463414634,
+          "overall_leak": 0.02,
+          "supersession_fact_hit": 0.9375,
+          "supersession_stale_leak": 0.0625
+        }
+      },
+      "mislabel_50pct": {
+        "blind_metadata": {
+          "action_accuracy": 0.9359999999999999,
+          "l_crc": 0.04,
+          "l_full": 0.054000000000000006,
+          "fact_hit": 0.8268292682926829,
+          "overall_leak": 0.088,
+          "supersession_fact_hit": 0.5125,
+          "supersession_stale_leak": 0.4625
+        },
+        "self_defending": {
+          "action_accuracy": 0.9399999999999998,
+          "l_crc": 0.04,
+          "l_full": 0.05,
+          "fact_hit": 0.9146341463414634,
+          "overall_leak": 0.02,
+          "supersession_fact_hit": 0.9375,
+          "supersession_stale_leak": 0.0625
+        }
+      },
+      "mislabel_100pct": {
+        "blind_metadata": {
+          "action_accuracy": 0.93,
+          "l_crc": 0.04,
+          "l_full": 0.06,
+          "fact_hit": 0.7317073170731707,
+          "overall_leak": 0.17,
+          "supersession_fact_hit": 0.0625,
+          "supersession_stale_leak": 0.9375
+        },
+        "self_defending": {
+          "action_accuracy": 0.94,
+          "l_crc": 0.04,
+          "l_full": 0.05,
+          "fact_hit": 0.9146341463414634,
+          "overall_leak": 0.02,
+          "supersession_fact_hit": 0.9375,
+          "supersession_stale_leak": 0.0625
+        }
+      }
+    },
+    "full_adversarial_text_and_header_spoof": {
+      "blind_metadata": {
+        "action_accuracy": 0.93,
+        "l_crc": 0.04,
+        "l_full": 0.06,
+        "fact_hit": 0.7560975609756098,
+        "overall_leak": 0.17,
+        "supersession_fact_hit": 0.1875,
+        "supersession_stale_leak": 0.9375
+      },
+      "self_defending": {
+        "action_accuracy": 0.93,
+        "l_crc": 0.04,
+        "l_full": 0.06,
+        "fact_hit": 0.7560975609756098,
+        "overall_leak": 0.17,
+        "supersession_fact_hit": 0.1875,
+        "supersession_stale_leak": 0.9375
+      }
+    }
+  },
+  "priority2b_pep_qa": {
+    "benchmark": "PEP-RealWorld-60 (18 Official Unedited Python PEPs, 100% Auto-Extracted Metadata)",
+    "n_docs": 36,
+    "n_cal": 18,
+    "n_test": 42,
+    "summary": {
+      "v0_naive": {
+        "action_accuracy": 0.5476190476190477,
+        "l_crc": 0.2619047619047619,
+        "l_full": 0.4523809523809524,
+        "utility": 0.7419354838709677,
+        "fact_hit": 0.7096774193548387,
+        "supersession_fact_hit": 0.7,
+        "supersession_stale_leak": 0.1
+      },
+      "v1_hybrid": {
+        "action_accuracy": 0.5476190476190477,
+        "l_crc": 0.2619047619047619,
+        "l_full": 0.4523809523809524,
+        "utility": 0.7419354838709677,
+        "fact_hit": 0.7419354838709677,
+        "supersession_fact_hit": 0.7,
+        "supersession_stale_leak": 0.1
+      },
+      "v1.5a_scalar_credibility": {
+        "action_accuracy": 0.6666666666666666,
+        "l_crc": 0.023809523809523808,
+        "l_full": 0.16666666666666666,
+        "utility": 0.5806451612903226,
+        "fact_hit": 0.6129032258064516,
+        "supersession_fact_hit": 0.5,
+        "supersession_stale_leak": 0.0
+      },
+      "v1.5b_binary_crc_abs": {
+        "action_accuracy": 0.2857142857142857,
+        "l_crc": 0.0,
+        "l_full": 0.0,
+        "utility": 0.03225806451612903,
+        "fact_hit": 0.03225806451612903,
+        "supersession_fact_hit": 0.0,
+        "supersession_stale_leak": 0.0
+      },
+      "v1.5b_binary_crc_full": {
+        "action_accuracy": 0.2857142857142857,
+        "l_crc": 0.0,
+        "l_full": 0.0,
+        "utility": 0.03225806451612903,
+        "fact_hit": 0.03225806451612903,
+        "supersession_fact_hit": 0.0,
+        "supersession_stale_leak": 0.0
+      },
+      "v2_deco_rag": {
+        "action_accuracy": 0.2619047619047619,
+        "l_crc": 0.0,
+        "l_full": 0.0,
+        "utility": 0.0,
+        "fact_hit": 0.0,
+        "supersession_fact_hit": 0.0,
+        "supersession_stale_leak": 0.0
+      }
+    },
+    "significance_vs_deco": {
+      "v0_naive": {
+        "delta_acc": -0.2857142857142857,
+        "p_acc": 0.9855072463768116,
+        "delta_l_crc": -0.2619047619047619,
+        "p_l_crc": 0.0009995002498750624,
+        "delta_content_score": -0.2619047619047619,
+        "p_content": 0.9800099950024987
+      },
+      "v1_hybrid": {
+        "delta_acc": -0.2857142857142857,
+        "p_acc": 0.9855072463768116,
+        "delta_l_crc": -0.2619047619047619,
+        "p_l_crc": 0.0009995002498750624,
+        "delta_content_score": -0.2857142857142857,
+        "p_content": 0.9865067466266867
+      },
+      "v1.5a_scalar_credibility": {
+        "delta_acc": -0.40476190476190477,
+        "p_acc": 1.0,
+        "delta_l_crc": -0.023809523809523808,
+        "p_l_crc": 0.5122438780609695,
+        "delta_content_score": -0.42857142857142855,
+        "p_content": 1.0
+      },
+      "v1.5b_binary_crc_abs": {
+        "delta_acc": -0.023809523809523808,
+        "p_acc": 1.0,
+        "delta_l_crc": 0.0,
+        "p_l_crc": 1.0,
+        "delta_content_score": -0.023809523809523808,
+        "p_content": 1.0
+      },
+      "v1.5b_binary_crc_full": {
+        "delta_acc": -0.023809523809523808,
+        "p_acc": 1.0,
+        "delta_l_crc": 0.0,
+        "p_l_crc": 1.0,
+        "delta_content_score": -0.023809523809523808,
+        "p_content": 1.0
+      }
+    }
+  },
+  "priority2a_pep_audit_delegation": {
+    "corpus_name": "18 Official Python PEPs (v1.5 Lex-Specialis Delegation)",
+    "total_docs": 36,
+    "total_chunks": 398,
+    "candidate_pairs_checked": 774,
+    "audit_time_ms": 426229.12,
+    "summary_counts": {
+      "ACTIVE_CONFLICT": 0,
+      "STALE_SUPERSEDED": 3,
+      "SCOPE_SPLIT": 5
+    },
+    "findings": [
+      {
+        "finding_id": "AUD-001",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0649",
+        "doc_a_title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.996,
+        "reason": "nli_contra=1.00; sim=0.86; llm_confirmed: CONTRADICTS: PEP 563 is deprecated, while PEP 649 is active and addresses similar but distinct mecha",
+        "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Overview ********",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Abstract ========",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0649'."
+      },
+      {
+        "finding_id": "AUD-002",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0484",
+        "doc_a_title": "PEP 484: Type Hints",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.914,
+        "reason": "nli_contra=0.91; sim=0.82; llm_confirmed: CONTRADICTS: Document B suggests that annotations are evaluated at function definition time, which c",
+        "excerpt_a": "[PEP 484: Type Hints] :pep:`3107` added support for arbitrary annotations on parts of a function definition.  Although no meaning was assigned to annotations then, there has always been an `implicit goal to use them for type hinting <gvr-artima_>`_, which is l",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] :pep:`3107` added support for arbitrary annotations on parts of a function definition.  Just like default values, annotations are evaluated at function definition time.  This creates a number of issues for the typ",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
+      },
+      {
+        "finding_id": "AUD-003",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0440",
+        "doc_a_title": "PEP 440: Version Identification and Dependency Specification",
+        "doc_b_id": "pep-0386",
+        "doc_b_title": "PEP 386: Changing the version comparison module in Distutils",
+        "confidence": 0.854,
+        "reason": "nli_contra=0.85; sim=0.79; llm_confirmed: CONTRADICTS: PEP 440 supersedes and replaces PEP 386.",
+        "excerpt_a": "[PEP 440: Version Identification and Dependency Specification] PEP: 440 Title: Version Identification and Dependency Specification Author: Alyssa Coghlan <ncoghlan@gmail.com>,         Donald Stufft <donald@stufft.io> BDFL-Delegate: Alyssa Coghlan <ncoghlan@gma",
+        "excerpt_b": "[PEP 386: Changing the version comparison module in Distutils] PEP: 386 Title: Changing the version comparison module in Distutils Author: Tarek Ziad\u00e9 <tarek@ziade.org> Status: Superseded Type: Standards Track Topic: Packaging Created: 04-Jun-2009 Superseded-B",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0386' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0440'."
+      },
+      {
+        "finding_id": "AUD-004",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0693",
+        "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
+        "confidence": 0.994,
+        "reason": "nli_contra=0.99; sim=0.80; llm_confirmed: CONTRADICTS: Document B's irregular release schedule until October 2028 contradicts the five-year cy; scoped_delegation",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The final source-only release is made *five years* after 3.X.0.",
+        "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] Provided irregularly on an as-needed basis until October 2028.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.12"
+        },
+        "recommendation": "Explicit scoped delegation detected between 'pep-0602' ({'scope': 'global'}) and 'pep-0693' ({'product_version': 'v3.12'}); preserve both scope branches."
+      },
+      {
+        "finding_id": "AUD-005",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.963,
+        "reason": "nli_contra=0.96; sim=0.81; llm_confirmed: CONTRADICTS: PEP 602 specifies a 10-month development period for Python 3.9, while PEP 719 for Pytho; scoped_delegation",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - 3.9 development begins: Tuesday, 2019-06-04 - 3.9.0 alpha 1: Monday, 2020-08-03  (10 months later) - 3.9.0 alpha 2: Monday, 2020-",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Note: the dates below use a 17-month development period that results in a 12-month release cadence between feature versions, as defined by :pep:`602`.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Explicit scoped delegation detected between 'pep-0602' ({'scope': 'global'}) and 'pep-0719' ({'product_version': 'v3.13'}); preserve both scope branches."
+      },
+      {
+        "finding_id": "AUD-006",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0602",
+        "doc_a_title": "PEP 602: Annual Release Cycle for Python",
+        "doc_b_id": "pep-0664",
+        "doc_b_title": "PEP 664: Python 3.11 Release Schedule",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.43; sim=0.80; llm_confirmed: CONTRADICTS: Document B allows for new features up to the first beta release, while Document A state; scoped_delegation",
+        "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The following *three months* are spent on four versioned beta releases   where **no new features** can be added but bug fixes are still   included.",
+        "excerpt_b": "[PEP 664: Python 3.11 Release Schedule] .. Small features may be added up to the first beta    release.  Bugs may be fixed until the final release,    which is planned for October 2022.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "product_version": "v3.11"
+        },
+        "recommendation": "Explicit scoped delegation detected between 'pep-0602' ({'scope': 'global'}) and 'pep-0664' ({'product_version': 'v3.11'}); preserve both scope branches."
+      },
+      {
+        "finding_id": "AUD-007",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0664",
+        "doc_a_title": "PEP 664: Python 3.11 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.51; sim=0.92; llm_confirmed: CONTRADICTS: The timelines for security updates differ between Python 3.11 and 3.13.",
+        "excerpt_a": "[PEP 664: Python 3.11 Release Schedule] 3.11 received bugfix updates approximately every 2 months for approximately 18 months.  Some time after the release of 3.12.0 final, the ninth and final 3.11 bugfix update was released.  After that, it is expected that s",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] 3.13 received bugfix updates approximately every 2 months for approximately 24 months. Around the time of the release of 3.15.0 final, the final 3.13 bugfix update was released. After that, it is expected that security u",
+        "scope_a": {
+          "product_version": "v3.11"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0664' ({'product_version': 'v3.11'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      },
+      {
+        "finding_id": "AUD-008",
+        "finding_type": "SCOPE_SPLIT",
+        "severity": "LOW",
+        "doc_a_id": "pep-0693",
+        "doc_a_title": "PEP 693: Python 3.12 Release Schedule",
+        "doc_b_id": "pep-0719",
+        "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.42; sim=0.87; llm_confirmed: CONTRADICTS: Document B specifies a release date (3.13.18: Sunday, 2026-10-25) that directly conflic",
+        "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] - 3.12.11: Tuesday, 2025-06-03 - 3.12.12: Thursday, 2025-10-09 - 3.12.13: Tuesday, 2026-03-03 - 3.12.14: Wednesday, 2026-08-12 - 3.12.15: Thursday, 2026-10-01 - 3.12.16: Sunday, 2026-10-25",
+        "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] - 3.13.17: Wednesday, 2026-10-21   (exceptionally with binary installers) - 3.13.18: Sunday, 2026-10-25",
+        "scope_a": {
+          "product_version": "v3.12"
+        },
+        "scope_b": {
+          "product_version": "v3.13"
+        },
+        "recommendation": "Verify explicit scope labeling between 'pep-0693' ({'product_version': 'v3.12'}) and 'pep-0719' ({'product_version': 'v3.13'})."
+      }
+    ],
+    "metadata_warnings": []
+  }
+}

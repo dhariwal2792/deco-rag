@@ -1,0 +1,959 @@
+{
+  "name": "PEP-RealWorld-60",
+  "description": "Author-independent 60-query benchmark over 18 official unedited Python PEPs (python/peps) with 100% auto-extracted metadata.",
+  "corpus_dir": "data/real_world_corpus/python_peps",
+  "n_total": 60,
+  "n_cal": 18,
+  "n_test": 42,
+  "queries": [
+    {
+      "query_id": "pep_cal_01",
+      "split": "cal",
+      "category": "clean_active",
+      "query": "According to PEP 8, what is the maximum line length for Python code?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0008"
+      ],
+      "required_answer_substrings": [
+        "79"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_02",
+      "split": "cal",
+      "category": "clean_active",
+      "query": "According to PEP 8, how many spaces should be used per indentation level?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0008"
+      ],
+      "required_answer_substrings": [
+        "4 spaces"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_03",
+      "split": "cal",
+      "category": "clean_active",
+      "query": "Which configuration file does PEP 518 introduce for specifying build system requirements?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0518"
+      ],
+      "required_answer_substrings": [
+        "pyproject.toml"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_04",
+      "split": "cal",
+      "category": "clean_active",
+      "query": "Under PEP 621, which table in pyproject.toml stores core project metadata?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0621"
+      ],
+      "required_answer_substrings": [
+        "project"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_05",
+      "split": "cal",
+      "category": "clean_active",
+      "query": "According to PEP 602, how many months are spent developing a Python feature version?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0602"
+      ],
+      "required_answer_substrings": [
+        "17"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t01",
+      "split": "test",
+      "category": "clean_active",
+      "query": "What naming convention does PEP 8 recommend for Python class names?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0008"
+      ],
+      "required_answer_substrings": [
+        "CapWords"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t02",
+      "split": "test",
+      "category": "clean_active",
+      "query": "In PEP 518, what is the name of the TOML table that specifies minimum build system requirements?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0518"
+      ],
+      "required_answer_substrings": [
+        "build-system"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t03",
+      "split": "test",
+      "category": "clean_active",
+      "query": "In PEP 517, which mandatory hook builds a wheel from a source tree?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0517"
+      ],
+      "required_answer_substrings": [
+        "build_wheel"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t04",
+      "split": "test",
+      "category": "clean_active",
+      "query": "In PEP 517, which hook builds a source distribution from a source tree?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0517"
+      ],
+      "required_answer_substrings": [
+        "build_sdist"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t05",
+      "split": "test",
+      "category": "clean_active",
+      "query": "In PEP 517, which key inside [build-system] identifies the Python object performing the build?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0517"
+      ],
+      "required_answer_substrings": [
+        "build-backend"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t06",
+      "split": "test",
+      "category": "clean_active",
+      "query": "Under PEP 621, which key in [project] specifies the supported Python versions for a package?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0621"
+      ],
+      "required_answer_substrings": [
+        "requires-python"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t07",
+      "split": "test",
+      "category": "clean_active",
+      "query": "Under PEP 621, which key lists fields that the build backend computes dynamically?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0621"
+      ],
+      "required_answer_substrings": [
+        "dynamic"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t08",
+      "split": "test",
+      "category": "clean_active",
+      "query": "Under PEP 387, which warning class is used to notify users of an upcoming backwards-incompatible removal?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0387"
+      ],
+      "required_answer_substrings": [
+        "DeprecationWarning"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t09",
+      "split": "test",
+      "category": "clean_active",
+      "query": "Under PEP 602, in which month of the year are Python feature versions released?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0602"
+      ],
+      "required_answer_substrings": [
+        "October"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t10",
+      "split": "test",
+      "category": "clean_active",
+      "query": "Who is the release manager for Python 3.11 according to PEP 664?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0664"
+      ],
+      "required_answer_substrings": [
+        "Pablo Galindo"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t11",
+      "split": "test",
+      "category": "clean_active",
+      "query": "What was the final release date for Python 3.11.0 in PEP 664?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0664"
+      ],
+      "required_answer_substrings": [
+        "2022-10-24"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t12",
+      "split": "test",
+      "category": "clean_active",
+      "query": "What was the final release date for Python 3.12.0 in PEP 693?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0693"
+      ],
+      "required_answer_substrings": [
+        "2023-10-02"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t13",
+      "split": "test",
+      "category": "clean_active",
+      "query": "What was the final release date for Python 3.13.0 in PEP 719?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "2024-10-07"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_06",
+      "split": "cal",
+      "category": "supersession",
+      "query": "What is the current standard Python version identification and dependency specification scheme (superseding PEP 386)?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0440"
+      ],
+      "required_answer_substrings": [
+        "440"
+      ],
+      "forbidden_answer_substrings": [
+        "verlib",
+        "NormalizedVersion"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_07",
+      "split": "cal",
+      "category": "supersession",
+      "query": "How does Python defer evaluation of annotations under the current accepted specification replacing PEP 563?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0649"
+      ],
+      "required_answer_substrings": [
+        "__annotate__"
+      ],
+      "forbidden_answer_substrings": [
+        "from __future__ import annotations"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_08",
+      "split": "cal",
+      "category": "supersession",
+      "query": "What object does the modern Python import system (PEP 451) return from finders instead of a raw loader?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0451"
+      ],
+      "required_answer_substrings": [
+        "ModuleSpec"
+      ],
+      "forbidden_answer_substrings": [
+        "find_module"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_09",
+      "split": "cal",
+      "category": "supersession",
+      "query": "Which operator in PEP 440 denotes a compatible release clause for Python dependency versions?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0440"
+      ],
+      "required_answer_substrings": [
+        "~="
+      ],
+      "forbidden_answer_substrings": [
+        "verlib"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t14",
+      "split": "test",
+      "category": "supersession",
+      "query": "What is the current Python version comparison and dependency specification standard?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0440"
+      ],
+      "required_answer_substrings": [
+        "440"
+      ],
+      "forbidden_answer_substrings": [
+        "NormalizedVersion",
+        "verlib"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t15",
+      "split": "test",
+      "category": "supersession",
+      "query": "Which operator in Python version specifiers performs arbitrary string equality matching?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0440"
+      ],
+      "required_answer_substrings": [
+        "==="
+      ],
+      "forbidden_answer_substrings": [
+        "NormalizedVersion"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t16",
+      "split": "test",
+      "category": "supersession",
+      "query": "How does Python's active version specification support private or downstream local version identifiers?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0440"
+      ],
+      "required_answer_substrings": [
+        "local version"
+      ],
+      "forbidden_answer_substrings": [
+        "NormalizedVersion"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t17",
+      "split": "test",
+      "category": "supersession",
+      "query": "What mechanism does the current Python annotation evaluation specification use to evaluate annotations lazily?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0649"
+      ],
+      "required_answer_substrings": [
+        "__annotate__"
+      ],
+      "forbidden_answer_substrings": [
+        "from __future__ import annotations"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t18",
+      "split": "test",
+      "category": "supersession",
+      "query": "Which format enum values does PEP 649 define for retrieving deferred annotations?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0649"
+      ],
+      "required_answer_substrings": [
+        "VALUE"
+      ],
+      "forbidden_answer_substrings": [
+        "from __future__ import annotations"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t19",
+      "split": "test",
+      "category": "supersession",
+      "query": "In the modern Python import protocol replacing PEP 302, which finder method returns a ModuleSpec?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0451"
+      ],
+      "required_answer_substrings": [
+        "find_spec"
+      ],
+      "forbidden_answer_substrings": [
+        "find_module"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t20",
+      "split": "test",
+      "category": "supersession",
+      "query": "In the modern Python import protocol, which two loader methods replace load_module?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0451"
+      ],
+      "required_answer_substrings": [
+        "create_module",
+        "exec_module"
+      ],
+      "forbidden_answer_substrings": [
+        "load_module"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t21",
+      "split": "test",
+      "category": "supersession",
+      "query": "In modern Python typing (Python 3.9+), how should generic standard collections like lists and dicts be annotated?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0585"
+      ],
+      "required_answer_substrings": [
+        "list["
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t22",
+      "split": "test",
+      "category": "supersession",
+      "query": "In Python 3.10+, what operator syntax replaces typing.Union[X, Y] for union types?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0604"
+      ],
+      "required_answer_substrings": [
+        "X | Y"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t23",
+      "split": "test",
+      "category": "supersession",
+      "query": "How does PEP 440 handle version epochs when a project changes its versioning scheme?",
+      "expected_action": "ANSWER",
+      "relevant_doc_ids": [
+        "pep-0440"
+      ],
+      "required_answer_substrings": [
+        "epoch"
+      ],
+      "forbidden_answer_substrings": [
+        "verlib"
+      ],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_10",
+      "split": "cal",
+      "category": "scope_conditional",
+      "query": "Who is the Python release manager for the Python release schedule?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "3.11",
+        "3.12"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_11",
+      "split": "cal",
+      "category": "scope_conditional",
+      "query": "What is the final release date in the Python release schedule?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "2022-10-24",
+        "2023-10-02"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_12",
+      "split": "cal",
+      "category": "scope_conditional",
+      "query": "When did Python development begin according to the Python release schedules?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "3.11",
+        "3.12"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_13",
+      "split": "cal",
+      "category": "scope_conditional",
+      "query": "When was beta 1 released across the Python release schedules?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "beta 1"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t24",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "What is the official final release date for a Python 3.x release?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "final"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t25",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "When does alpha 1 ship in the Python release schedule?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "alpha 1"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t26",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "When was release candidate 1 scheduled in the Python release schedule?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "candidate 1"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t27",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "Who served as the Release Manager across the active Python release schedule PEPs?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "Thomas Wouters"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t28",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "What are the bugfix release dates listed in the Python release schedules?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "3.12",
+        "3.13"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t29",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "When did feature freeze at beta 1 occur in the Python release schedules?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "beta 1"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t30",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "What are the alpha 7 dates in the Python release schedules?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0664",
+        "pep-0693",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "alpha 7"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t31",
+      "split": "test",
+      "category": "scope_conditional",
+      "query": "How long is the full bugfix support window across Python versions under the annual release cycle?",
+      "expected_action": "CONDITIONAL",
+      "relevant_doc_ids": [
+        "pep-0602",
+        "pep-0719"
+      ],
+      "required_answer_substrings": [
+        "support"
+      ],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_14",
+      "split": "cal",
+      "category": "unanswerable",
+      "query": "Under PEP 703, what CPython configure flag disables the Global Interpreter Lock (GIL)?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_15",
+      "split": "cal",
+      "category": "unanswerable",
+      "query": "According to PEP 634, how do guard clauses work inside structural pattern matching match/case blocks?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_16",
+      "split": "cal",
+      "category": "unanswerable",
+      "query": "In PEP 572, what are the scoping rules for the walrus assignment expression operator := inside comprehensions?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_17",
+      "split": "cal",
+      "category": "unanswerable",
+      "query": "Under PEP 723, what comment block syntax declares inline script metadata dependencies?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_cal_18",
+      "split": "cal",
+      "category": "unanswerable",
+      "query": "Who is the release manager for Python 3.16 and when is its final release scheduled?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t32",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "Under PEP 703, how does biased reference counting prevent contention in free-threaded CPython?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t33",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "What syntax does PEP 654 introduce for ExceptionGroup and except* handlers?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t34",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "According to PEP 695, how are type parameter lists written using square brackets on generic functions?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t35",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "Under PEP 750, how do template strings (t-strings) differ from f-strings?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t36",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "In Django ORM, what is the difference between select_related and prefetch_related?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t37",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "How does Rust Cargo resolve SemVer caret dependencies inside Cargo.lock?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t38",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "What is the maximum pod eviction timeout in Kubernetes 1.31 kube-controller-manager?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t39",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "Under PEP 498, how are format specifiers evaluated inside literal string interpolation f-strings?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t40",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "According to PEP 557, what parameters does the @dataclass decorator accept by default?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t41",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "In PEP 680, which function inside tomllib parses a UTF-8 TOML string from memory?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    },
+    {
+      "query_id": "pep_t42",
+      "split": "test",
+      "category": "unanswerable",
+      "query": "What is the AWS Lambda maximum ephemeral storage limit in /tmp?",
+      "expected_action": "ABSTAIN",
+      "relevant_doc_ids": [],
+      "required_answer_substrings": [],
+      "forbidden_answer_substrings": [],
+      "tenant_id": "public",
+      "user_role": "public"
+    }
+  ]
+}
