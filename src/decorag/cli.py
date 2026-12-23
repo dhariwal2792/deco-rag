@@ -520,6 +520,10 @@ def audit_cmd(
     ),
     name: Annotated[str, typer.Option(help="Report title / corpus name.")] = "Knowledge Base",
     neural: Annotated[bool, typer.Option(help="Use real neural BGE + NLI models.")] = True,
+    embed_model: Annotated[
+        str | None,
+        typer.Option(help="Optional HuggingFace embedding model override (e.g., BAAI/bge-large-en-v1.5)."),
+    ] = None,
     nli_model: Annotated[
         str | None,
         typer.Option(help="Optional HuggingFace NLI model override (e.g., MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli)."),
@@ -534,12 +538,20 @@ def audit_cmd(
         typer.Option(help="When --llm-verify is enabled, verify ALL flagged pairs >=0.35 (not only 0.30-0.85)."),
     ] = False,
     extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode for raw folders: fast | llm")] = "fast",
+    max_chars: Annotated[
+        int | None,
+        typer.Option(help="Optional maximum characters per document to audit (default: full document)."),
+    ] = None,
     top_k_neighbors: Annotated[int, typer.Option(help="Top-K nearest cross-doc neighbors per chunk.")] = 8,
     min_cosine: Annotated[float, typer.Option(help="Minimum cosine similarity for candidate pairs.")] = 0.74,
     rebuttal_threshold: Annotated[float, typer.Option(help="Minimum rebuttal confidence for findings.")] = 0.55,
 ) -> None:
     """Run offline DECO-RAG conflict, stale-policy, and scope-split audit across a corpus."""
     _, embedder, llm, _, nli = _create_shared_backbone(neural=neural)
+    if neural and embed_model:
+        from decorag.providers.embeddings import SentenceTransformersEmbedder
+
+        embedder = SentenceTransformersEmbedder(embed_model)
     if neural and nli_model:
         from decorag.providers.neural import NeuralNLIRebuttalDetector
 
@@ -555,6 +567,9 @@ def audit_cmd(
     else:
         raw = json.loads(source.read_text(encoding="utf-8"))
         docs = [SourceDocument.model_validate(item) for item in raw]
+
+    if max_chars is not None and max_chars > 0:
+        docs = [d.model_copy(update={"content": d.content[:max_chars]}) for d in docs]
 
     report = audit_corpus(
         documents=docs,

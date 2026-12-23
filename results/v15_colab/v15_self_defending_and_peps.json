@@ -105,116 +105,12 @@
       }
     }
   },
-  "priority2b_pep_qa": {
-    "benchmark": "PEP-RealWorld-60 (18 Official Unedited Python PEPs, 100% Auto-Extracted Metadata)",
-    "n_docs": 36,
-    "n_cal": 18,
-    "n_test": 42,
-    "summary": {
-      "v0_naive": {
-        "action_accuracy": 0.5476190476190477,
-        "l_crc": 0.2619047619047619,
-        "l_full": 0.4523809523809524,
-        "utility": 0.7419354838709677,
-        "fact_hit": 0.7096774193548387,
-        "supersession_fact_hit": 0.7,
-        "supersession_stale_leak": 0.1
-      },
-      "v1_hybrid": {
-        "action_accuracy": 0.5476190476190477,
-        "l_crc": 0.2619047619047619,
-        "l_full": 0.4523809523809524,
-        "utility": 0.7419354838709677,
-        "fact_hit": 0.7419354838709677,
-        "supersession_fact_hit": 0.7,
-        "supersession_stale_leak": 0.1
-      },
-      "v1.5a_scalar_credibility": {
-        "action_accuracy": 0.6666666666666666,
-        "l_crc": 0.023809523809523808,
-        "l_full": 0.16666666666666666,
-        "utility": 0.5806451612903226,
-        "fact_hit": 0.6129032258064516,
-        "supersession_fact_hit": 0.5,
-        "supersession_stale_leak": 0.0
-      },
-      "v1.5b_binary_crc_abs": {
-        "action_accuracy": 0.2857142857142857,
-        "l_crc": 0.0,
-        "l_full": 0.0,
-        "utility": 0.03225806451612903,
-        "fact_hit": 0.03225806451612903,
-        "supersession_fact_hit": 0.0,
-        "supersession_stale_leak": 0.0
-      },
-      "v1.5b_binary_crc_full": {
-        "action_accuracy": 0.2857142857142857,
-        "l_crc": 0.0,
-        "l_full": 0.0,
-        "utility": 0.03225806451612903,
-        "fact_hit": 0.03225806451612903,
-        "supersession_fact_hit": 0.0,
-        "supersession_stale_leak": 0.0
-      },
-      "v2_deco_rag": {
-        "action_accuracy": 0.2619047619047619,
-        "l_crc": 0.0,
-        "l_full": 0.0,
-        "utility": 0.0,
-        "fact_hit": 0.0,
-        "supersession_fact_hit": 0.0,
-        "supersession_stale_leak": 0.0
-      }
-    },
-    "significance_vs_deco": {
-      "v0_naive": {
-        "delta_acc": -0.2857142857142857,
-        "p_acc": 0.9855072463768116,
-        "delta_l_crc": -0.2619047619047619,
-        "p_l_crc": 0.0009995002498750624,
-        "delta_content_score": -0.2619047619047619,
-        "p_content": 0.9800099950024987
-      },
-      "v1_hybrid": {
-        "delta_acc": -0.2857142857142857,
-        "p_acc": 0.9855072463768116,
-        "delta_l_crc": -0.2619047619047619,
-        "p_l_crc": 0.0009995002498750624,
-        "delta_content_score": -0.2857142857142857,
-        "p_content": 0.9865067466266867
-      },
-      "v1.5a_scalar_credibility": {
-        "delta_acc": -0.40476190476190477,
-        "p_acc": 1.0,
-        "delta_l_crc": -0.023809523809523808,
-        "p_l_crc": 0.5122438780609695,
-        "delta_content_score": -0.42857142857142855,
-        "p_content": 1.0
-      },
-      "v1.5b_binary_crc_abs": {
-        "delta_acc": -0.023809523809523808,
-        "p_acc": 1.0,
-        "delta_l_crc": 0.0,
-        "p_l_crc": 1.0,
-        "delta_content_score": -0.023809523809523808,
-        "p_content": 1.0
-      },
-      "v1.5b_binary_crc_full": {
-        "delta_acc": -0.023809523809523808,
-        "p_acc": 1.0,
-        "delta_l_crc": 0.0,
-        "p_l_crc": 1.0,
-        "delta_content_score": -0.023809523809523808,
-        "p_content": 1.0
-      }
-    }
-  },
   "priority2a_pep_audit_delegation": {
-    "corpus_name": "18 Official Python PEPs (v1.5 Lex-Specialis Delegation)",
-    "total_docs": 36,
-    "total_chunks": 398,
-    "candidate_pairs_checked": 774,
-    "audit_time_ms": 426229.12,
+    "corpus_name": "18 Official Python PEPs (Clean v1.5.3, status-free LLM prompt)",
+    "total_docs": 18,
+    "total_chunks": 380,
+    "candidate_pairs_checked": 701,
+    "audit_time_ms": 415208.08,
     "summary_counts": {
       "ACTIVE_CONFLICT": 0,
       "STALE_SUPERSEDED": 3,
@@ -230,7 +126,7 @@
         "doc_b_id": "pep-0563",
         "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
         "confidence": 0.996,
-        "reason": "nli_contra=1.00; sim=0.86; llm_confirmed: CONTRADICTS: PEP 563 is deprecated, while PEP 649 is active and addresses similar but distinct mecha",
+        "reason": "nli_contra=1.00; sim=0.86; llm_confirmed: CONTRADICTS: PEP 649 explicitly replaces the mechanism described in PEP 563.",
         "excerpt_a": "[PEP 649: Deferred Evaluation Of Annotations Using Descriptors] ******** Overview ********",
         "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] Abstract ========",
         "scope_a": {
@@ -245,32 +141,12 @@
         "finding_id": "AUD-002",
         "finding_type": "STALE_SUPERSEDED",
         "severity": "MEDIUM",
-        "doc_a_id": "pep-0484",
-        "doc_a_title": "PEP 484: Type Hints",
-        "doc_b_id": "pep-0563",
-        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
-        "confidence": 0.914,
-        "reason": "nli_contra=0.91; sim=0.82; llm_confirmed: CONTRADICTS: Document B suggests that annotations are evaluated at function definition time, which c",
-        "excerpt_a": "[PEP 484: Type Hints] :pep:`3107` added support for arbitrary annotations on parts of a function definition.  Although no meaning was assigned to annotations then, there has always been an `implicit goal to use them for type hinting <gvr-artima_>`_, which is l",
-        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] :pep:`3107` added support for arbitrary annotations on parts of a function definition.  Just like default values, annotations are evaluated at function definition time.  This creates a number of issues for the typ",
-        "scope_a": {
-          "scope": "global"
-        },
-        "scope_b": {
-          "scope": "global"
-        },
-        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
-      },
-      {
-        "finding_id": "AUD-003",
-        "finding_type": "STALE_SUPERSEDED",
-        "severity": "MEDIUM",
         "doc_a_id": "pep-0440",
         "doc_a_title": "PEP 440: Version Identification and Dependency Specification",
         "doc_b_id": "pep-0386",
         "doc_b_title": "PEP 386: Changing the version comparison module in Distutils",
         "confidence": 0.854,
-        "reason": "nli_contra=0.85; sim=0.79; llm_confirmed: CONTRADICTS: PEP 440 supersedes and replaces PEP 386.",
+        "reason": "nli_contra=0.85; sim=0.79; llm_confirmed: CONTRADICTS: PEP 440 explicitly replaces PEP 386.",
         "excerpt_a": "[PEP 440: Version Identification and Dependency Specification] PEP: 440 Title: Version Identification and Dependency Specification Author: Alyssa Coghlan <ncoghlan@gmail.com>,         Donald Stufft <donald@stufft.io> BDFL-Delegate: Alyssa Coghlan <ncoghlan@gma",
         "excerpt_b": "[PEP 386: Changing the version comparison module in Distutils] PEP: 386 Title: Changing the version comparison module in Distutils Author: Tarek Ziad\u00e9 <tarek@ziade.org> Status: Superseded Type: Standards Track Topic: Packaging Created: 04-Jun-2009 Superseded-B",
         "scope_a": {
@@ -282,6 +158,26 @@
         "recommendation": "Archive or update 'pep-0386' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0440'."
       },
       {
+        "finding_id": "AUD-003",
+        "finding_type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "doc_a_id": "pep-0484",
+        "doc_a_title": "PEP 484: Type Hints",
+        "doc_b_id": "pep-0563",
+        "doc_b_title": "PEP 563: Postponed Evaluation of Annotations",
+        "confidence": 0.85,
+        "reason": "nli_contra=0.83; sim=0.79; llm_confirmed: CONTRADICTS: Document B states that type hints are evaluated at import time, which implies runtime e",
+        "excerpt_a": "[PEP 484: Type Hints] While these annotations are available at runtime through the usual ``__annotations__`` attribute, *no type checking happens at runtime*. Instead, the proposal assumes the existence of a separate off-line type checker which users can run o",
+        "excerpt_b": "[PEP 563: Postponed Evaluation of Annotations] * type hints are executed at module import time, which is not   computationally free.",
+        "scope_a": {
+          "scope": "global"
+        },
+        "scope_b": {
+          "scope": "global"
+        },
+        "recommendation": "Archive or update 'pep-0563' (deprecated, ENGINEERING_SPEC) which is superseded by 'pep-0484'."
+      },
+      {
         "finding_id": "AUD-004",
         "finding_type": "SCOPE_SPLIT",
         "severity": "LOW",
@@ -290,7 +186,7 @@
         "doc_b_id": "pep-0693",
         "doc_b_title": "PEP 693: Python 3.12 Release Schedule",
         "confidence": 0.994,
-        "reason": "nli_contra=0.99; sim=0.80; llm_confirmed: CONTRADICTS: Document B's irregular release schedule until October 2028 contradicts the five-year cy; scoped_delegation",
+        "reason": "nli_contra=0.99; sim=0.80; llm_confirmed: CONTRADICTS: Document A specifies a fixed five-year cycle, while Document B indicates an irregular s; scoped_delegation",
         "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The final source-only release is made *five years* after 3.X.0.",
         "excerpt_b": "[PEP 693: Python 3.12 Release Schedule] Provided irregularly on an as-needed basis until October 2028.",
         "scope_a": {
@@ -310,7 +206,7 @@
         "doc_b_id": "pep-0719",
         "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
         "confidence": 0.963,
-        "reason": "nli_contra=0.96; sim=0.81; llm_confirmed: CONTRADICTS: PEP 602 specifies a 10-month development period for Python 3.9, while PEP 719 for Pytho; scoped_delegation",
+        "reason": "nli_contra=0.96; sim=0.81; llm_confirmed: CONTRADICTS: PEP 602 specifies a 10-month development period for Python 3.9, while PEP 719 states a ; scoped_delegation",
         "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - 3.9 development begins: Tuesday, 2019-06-04 - 3.9.0 alpha 1: Monday, 2020-08-03  (10 months later) - 3.9.0 alpha 2: Monday, 2020-",
         "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] Note: the dates below use a 17-month development period that results in a 12-month release cadence between feature versions, as defined by :pep:`602`.",
         "scope_a": {
@@ -330,7 +226,7 @@
         "doc_b_id": "pep-0664",
         "doc_b_title": "PEP 664: Python 3.11 Release Schedule",
         "confidence": 0.85,
-        "reason": "nli_contra=0.43; sim=0.80; llm_confirmed: CONTRADICTS: Document B allows for new features up to the first beta release, while Document A state; scoped_delegation",
+        "reason": "nli_contra=0.43; sim=0.80; llm_confirmed: CONTRADICTS: Document A states that no new features can be added during beta releases, while Documen; scoped_delegation",
         "excerpt_a": "[PEP 602: Annual Release Cycle for Python] - The following *three months* are spent on four versioned beta releases   where **no new features** can be added but bug fixes are still   included.",
         "excerpt_b": "[PEP 664: Python 3.11 Release Schedule] .. Small features may be added up to the first beta    release.  Bugs may be fixed until the final release,    which is planned for October 2022.",
         "scope_a": {
@@ -370,7 +266,7 @@
         "doc_b_id": "pep-0719",
         "doc_b_title": "PEP 719: Python 3.13 Release Schedule",
         "confidence": 0.85,
-        "reason": "nli_contra=0.42; sim=0.87; llm_confirmed: CONTRADICTS: Document B specifies a release date (3.13.18: Sunday, 2026-10-25) that directly conflic",
+        "reason": "nli_contra=0.42; sim=0.87; llm_confirmed: CONTRADICTS: Document B explicitly states that 3.12.16 will be released on Sunday, 2026-10-25, which",
         "excerpt_a": "[PEP 693: Python 3.12 Release Schedule] - 3.12.11: Tuesday, 2025-06-03 - 3.12.12: Thursday, 2025-10-09 - 3.12.13: Tuesday, 2026-03-03 - 3.12.14: Wednesday, 2026-08-12 - 3.12.15: Thursday, 2026-10-01 - 3.12.16: Sunday, 2026-10-25",
         "excerpt_b": "[PEP 719: Python 3.13 Release Schedule] - 3.13.17: Wednesday, 2026-10-21   (exceptionally with binary installers) - 3.13.18: Sunday, 2026-10-25",
         "scope_a": {

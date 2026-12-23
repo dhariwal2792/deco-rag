@@ -86,7 +86,7 @@ flowchart LR
 - **5,000-Doc Templated Latency Stress Test (`5,029` chunks, T4 GPU):** Adding `4,941` templated active background policies (no added conflicts) preserves **`94.0%` Action Acc**, **`0.030` `L_CRC`**, **`95.5%` Utility**, and **`0.967` NDCG@10** at **`215.6 ms` p50** (`303.2 ms` p95, `+6.6 ms` over `v1_hybrid`).
 - **18 Official Python PEPs — Offline Audit & Exploratory `PEP-RealWorld-60` QA:**
   - *Offline Audit with Lex-Specialis Citation Delegation (first `3,500` chars/PEP):* **`0`** false active conflicts, **`-88.9%`** stale flags (`27 -> 3`), **`2/2`** supersession recall, and **`2/3 (66.7%)`** supersession precision (`PEP 649->563`, `440->386`; `484 vs 563` is a false positive), plus `5` LOW-severity informational version-scope splits. *(Caveats: delegation rule tuned on the same 18 PEPs; PEPs include explicit `Status`/`Replaces` headers.)*
-  - *Exploratory QA (`PEP-RealWorld-60`, 60 author-written questions over external PEPs, `Qwen2.5-7B`, `test=42`):* At `alpha=0.10`, DECO-RAG reaches `0.806` Fact Hit (`25/31` vs. Hybrid `24/31`, Naive `21/31`), ties Binary CRC in accuracy (`0.738`, `L_CRC = 0.048` vs. `0.024`, `L_full = 0.095` vs. `0.214`); at `alpha=0.15`, Binary CRC outperforms DECO-RAG (`0.738` vs. `0.690` acc, `0.238` vs. `0.286` `L_full`, equal `0.774` Fact Hit).
+  - *Exploratory QA (`PEP-RealWorld-60`, 60 author-written questions over 18 external PEPs, `n_docs=18`, `Qwen2.5-7B`, `test=42`):* At `alpha=0.10`, DECO-RAG reaches `0.806` Fact Hit (`25/31` vs. Hybrid `23/31 = 0.742`, Naive `22/31 = 0.710`), ties Binary CRC in accuracy (`0.738`, `L_CRC = 0.048` vs. `0.024`, `L_full = 0.095` vs. `0.214`); at `alpha=0.15`, Binary CRC outperforms DECO-RAG (`0.738` vs. `0.690` acc, `0.238` vs. `0.286` `L_full`, equal `0.774` Fact Hit).
 - **NeurIPS 2024 IBM WikiContradict + RGB (`N = 603`, Zero-LLM `QF-NLI` + `s_ans`):** Best of 7 zero-LLM detectors (`qf_claim_min`, `~111 ms/pair` incl. 2 SQuAD passes) reaches **`0.772` AUROC** (`60.1%` recall, `80.4%` precision, `18.5%` clean FAR). In 10-seed routing using composite `qf_neural` (`0.747` AUROC, `22.0%` clean FAR), DECO-RAG holds `E[L_CRC] <= alpha` (`0.049` at `alpha=0.20`, `47.4%` acc, `45.3%` clean utility, `33.6%` clean escalation rate), while Conflict-Aware Binary CRC shares the exact same `L_CRC` and clean utility (`0.091 / 0.550` at `alpha=0.25`).
 - **AAAI 2024 RGB (`noise = 0.6, 0.8`, Zero-LLM SQuAD-2.0 `s_ans`):** `s_ans` + `s_blend` raises AUROC `0.757 -> 0.820` (`+6.3` pts) and 10-seed `alpha=0.15` answer utility `59.2% -> 75.4%` (`-40%` false refusals; 10-seed risk `0.151`, SE `0.010`), while ultra-tight `alpha=0.05` remains at `63.6%` false refusals (`0.0565` risk, SE `0.0055`).
 - **BEIR SciFact, NFCorpus & FiQA (`BAAI/bge-large-en-v1.5`):** Eliminates static-RRF degradation on SciFact/NFCorpus (`p < 0.001`, matching dense `0.7364` vs. `0.7346` and `0.3714` vs. `0.3694`) and narrows the drop on FiQA (`+7.3` over static RRF: `0.6871` vs. `0.6139`, dense `0.7148`).
@@ -94,12 +94,12 @@ flowchart LR
 
 ---
 
-## Production Use Cases
+## Target Use Cases
 
-- **Legal, Compliance & HR Policy Copilots:** Automatically supersede outdated policy drafts, keep EU/US regional branches distinct, and escalate genuine policy contradictions instead of guessing.
-- **Finance & Billing Support:** Lossless table-row retrieval for fee schedules, SLA credit tiers, and strict RBAC/tenant isolation.
-- **Hardware / SaaS Technical Support:** Exact SKU, firmware version (`v3.2` vs. `v3.12`), and error-code lookup without dense embedding drift.
-- **Healthcare SOP & Regulated Knowledge Bases:** Finite-sample conformal abstention guarantees (`E[L] <= alpha`) for audit-ready AI safety.
+- **Legal, Compliance & HR Policy Copilots (Governed Corpora):** Prune superseded policy drafts when lifecycle metadata is maintained, keep EU/US regional branches distinct, and escalate equal-authority contradictions for human review.
+- **Finance & Billing Support:** Lossless table-row retrieval for fee schedules, SLA credit tiers, and pre-retrieval RBAC/tenant isolation.
+- **Hardware / SaaS Technical Support:** Exact SKU, firmware version (`v3.2` vs. `v3.12`), and error-code lookup via query-adaptive lexical-dense fusion (`Q-RRF`).
+- **Offline Policy & Knowledge-Base Triage:** Audit versioned document folders offline to surface stale superseded specs and version-scope splits for human line-by-line review (with calibrated conformal abstention bounds when exchangeable labeled calibration data is available).
 
 ---
 
@@ -119,7 +119,7 @@ uv run python scripts/validate_real_world_corpus.py
 ```
 
 **v1.5 Precision Verifier & Lex-Specialis Delegation Results (Colab Tesla T4 GPU):**
-- **18 Official Unedited Python PEPs (`python/peps`, first `3,500` chars/PEP):** Upgrading from paragraph-level 82M `nli-distilroberta-base` (`27` stale flags + `1` false active conflict) to sentence-aligned bidirectional **`DeBERTa-v3-large`** + **`qwen2.5:7b` 3-way verifier** + **document-level lex-specialis citation delegation** eliminated all false active conflicts (`0`), cut stale flags **`-88.9%`** (`27 -> 3`), and achieved **`2/2` supersession recall and `2/3` (`66.7%`) supersession precision** (`PEP 649->563`, `440->386`; `484 vs 563` is a false positive), plus `5` LOW-severity informational version-scope splits (`PEP 602` vs. `3.11 / 3.12 / 3.13`). Exposed in CLI via `--nli-model`, `--nli-aggregation`, `--top-k-neighbors`, and `--verify-all-llm`.
+- **18 Official Unedited Python PEPs (`python/peps`, `n_docs=18`, first `3,500` chars/PEP, status-free LLM prompt):** Upgrading from paragraph-level 82M `nli-distilroberta-base` (`27` stale flags + `1` false active conflict) to sentence-aligned bidirectional **`DeBERTa-v3-large`** + status-free **`qwen2.5:7b` 3-way verifier** + **document-level lex-specialis citation delegation** eliminated all false active conflicts (`0`), cut stale flags **`-88.9%`** (`27 -> 3`), and achieved **`2/2` supersession recall and `2/3` (`66.7%`) supersession precision** (both true supersessions ranked top-2: `PEP 649->563`, `440->386`; `484 vs 563` is a false positive), plus `5` LOW-severity informational version-scope splits (`PEP 602` vs. `3.11 / 3.12 / 3.13`). Exposed in CLI via `--embed-model`, `--nli-model`, `--nli-aggregation`, `--max-chars`, `--top-k-neighbors`, and `--verify-all-llm`.
 - **IBM WikiContradict vs. RGB Clean Pairs (`253` vs. `200`):** Upgrading from `82M DistilRoBERTa` (`AUROC = 0.497`) to zero-LLM **Query-Focused Claim-Pair NLI** (`qf_claim_min`, SQuAD-2.0 answer-span localization + bidirectional `DeBERTa-v3-large`, `64 ms/pair`) raised AUROC to **`0.772`** (`60.1%` recall, `80.4%` precision, `0.688` F1 — beating `qwen2.5:7b`'s `0.603` AUROC at `35x` lower latency).
 - **AAAI 2024 RGB Answerability (`s_ans`):** Replacing topical reranking (`s_cov`, `0.757` AUROC; `BGE-reranker-large` did not reduce tight-alpha refusals) with zero-LLM SQuAD-2.0 answerability (`deepset/deberta-v3-large-squad2`, `23.3 ms/pair`) + `s_blend` lifted AUROC to **`0.820`** (`+6.3` pts) and raised `alpha = 0.15` answer utility from `59.2% -> 75.4%` (`-40%` false refusals).
 
