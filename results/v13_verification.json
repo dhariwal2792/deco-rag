@@ -1,0 +1,176 @@
+{
+  "patched_deco_test": {
+    "count": 100.0,
+    "ndcg_at_10": 0.9818066471818232,
+    "recall_at_5": 0.9878048780487805,
+    "recall_at_10": 0.9878048780487805,
+    "recall_at_20": 0.9878048780487805,
+    "mrr": 0.9817073170731707,
+    "action_accuracy": 0.94,
+    "epistemic_risk": 0.05,
+    "selective_utility": 0.9696969696969697,
+    "required_fact_hit_rate": 0.9146341463414634,
+    "forbidden_leak_rate": 0.02,
+    "latency_p50_ms": 71.28020847449079,
+    "latency_p95_ms": 94.96540449617896,
+    "total_cost_usd": 0.0
+  },
+  "e3_conflict_aware": {
+    "0.05": {
+      "deco_l_crc": 0.05150000000000001,
+      "deco_l_crc_std": 0.028508770580296865,
+      "deco_acc": 0.9285,
+      "deco_util": 0.9700691225104043,
+      "conflict_aware_bin_l_crc": 0.05150000000000001,
+      "conflict_aware_bin_l_full": 0.1285,
+      "conflict_aware_bin_acc": 0.721,
+      "conflict_aware_bin_util_exact": 0.8657055868131074,
+      "conflict_aware_bin_util_answered": 0.9820704338299443,
+      "cov_only_bin_full_l_crc": 0.046,
+      "cov_only_bin_full_acc": 0.3785000000000001,
+      "cov_only_bin_full_util": 0.31165252396134663
+    },
+    "0.10": {
+      "deco_l_crc": 0.0925,
+      "deco_l_crc_std": 0.049079017920084754,
+      "deco_acc": 0.8915,
+      "deco_util": 0.9758277592984529,
+      "conflict_aware_bin_l_crc": 0.0925,
+      "conflict_aware_bin_l_full": 0.1695,
+      "conflict_aware_bin_acc": 0.724,
+      "conflict_aware_bin_util_exact": 0.8714642236011558,
+      "conflict_aware_bin_util_answered": 0.9878290706179929,
+      "cov_only_bin_full_l_crc": 0.09,
+      "cov_only_bin_full_acc": 0.5279999999999999,
+      "cov_only_bin_full_util": 0.5384365109797076
+    },
+    "0.15": {
+      "deco_l_crc": 0.141,
+      "deco_l_crc_std": 0.06081940479813989,
+      "deco_acc": 0.843,
+      "deco_util": 0.9758277592984529,
+      "conflict_aware_bin_l_crc": 0.141,
+      "conflict_aware_bin_l_full": 0.21800000000000003,
+      "conflict_aware_bin_acc": 0.724,
+      "conflict_aware_bin_util_exact": 0.8714642236011558,
+      "conflict_aware_bin_util_answered": 0.9878290706179929,
+      "cov_only_bin_full_l_crc": 0.15199999999999997,
+      "cov_only_bin_full_acc": 0.6505,
+      "cov_only_bin_full_util": 0.7417264553680533
+    },
+    "0.20": {
+      "deco_l_crc": 0.1735,
+      "deco_l_crc_std": 0.04962610200287748,
+      "deco_acc": 0.8105,
+      "deco_util": 0.9758277592984529,
+      "conflict_aware_bin_l_crc": 0.1735,
+      "conflict_aware_bin_l_full": 0.25050000000000006,
+      "conflict_aware_bin_acc": 0.724,
+      "conflict_aware_bin_util_exact": 0.8714642236011558,
+      "conflict_aware_bin_util_answered": 0.9878290706179929,
+      "cov_only_bin_full_l_crc": 0.2015,
+      "cov_only_bin_full_acc": 0.6835,
+      "cov_only_bin_full_util": 0.838550886631257
+    },
+    "0.25": {
+      "deco_l_crc": 0.19299999999999998,
+      "deco_l_crc_std": 0.06132699242584785,
+      "deco_acc": 0.7915000000000001,
+      "deco_util": 0.9766610926317861,
+      "conflict_aware_bin_l_crc": 0.19299999999999998,
+      "conflict_aware_bin_l_full": 0.26999999999999996,
+      "conflict_aware_bin_acc": 0.716,
+      "conflict_aware_bin_util_exact": 0.8722975569344891,
+      "conflict_aware_bin_util_answered": 0.9886624039513261,
+      "cov_only_bin_full_l_crc": 0.24699999999999997,
+      "cov_only_bin_full_acc": 0.6719999999999999,
+      "cov_only_bin_full_util": 0.8777672406347232
+    }
+  },
+  "metadata_content": {
+    "dropped_metadata": [
+      {
+        "drop_rate": 0.0,
+        "action_accuracy": 0.94,
+        "l_crc_risk": 0.04,
+        "l_full_risk": 0.05,
+        "fact_hit": 0.9146341463414634,
+        "leak_rate": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      },
+      {
+        "drop_rate": 0.2,
+        "action_accuracy": 0.924,
+        "l_crc_risk": 0.04,
+        "l_full_risk": 0.062,
+        "fact_hit": 0.9,
+        "leak_rate": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      },
+      {
+        "drop_rate": 0.4,
+        "action_accuracy": 0.906,
+        "l_crc_risk": 0.034,
+        "l_full_risk": 0.05600000000000001,
+        "fact_hit": 0.9,
+        "leak_rate": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      },
+      {
+        "drop_rate": 0.6,
+        "action_accuracy": 0.884,
+        "l_crc_risk": 0.034,
+        "l_full_risk": 0.06999999999999999,
+        "fact_hit": 0.8804878048780488,
+        "leak_rate": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      },
+      {
+        "drop_rate": 1.0,
+        "action_accuracy": 0.87,
+        "l_crc_risk": 0.03,
+        "l_full_risk": 0.06,
+        "fact_hit": 0.8780487804878049,
+        "leak_rate": 0.02,
+        "supersession_fact_hit": 0.9375,
+        "supersession_stale_leak": 0.0625
+      }
+    ],
+    "adversarial_mislabeled_newer_legal": [
+      {
+        "flip_rate": 0.2,
+        "action_accuracy": 0.938,
+        "l_crc_risk": 0.04,
+        "l_full_risk": 0.052000000000000005,
+        "fact_hit": 0.8634146341463416,
+        "leak_rate": 0.062,
+        "supersession_fact_hit": 0.6875,
+        "supersession_stale_leak": 0.3125
+      },
+      {
+        "flip_rate": 0.5,
+        "action_accuracy": 0.9359999999999999,
+        "l_crc_risk": 0.04,
+        "l_full_risk": 0.054000000000000006,
+        "fact_hit": 0.8268292682926829,
+        "leak_rate": 0.088,
+        "supersession_fact_hit": 0.5125,
+        "supersession_stale_leak": 0.4625
+      },
+      {
+        "flip_rate": 1.0,
+        "action_accuracy": 0.93,
+        "l_crc_risk": 0.04,
+        "l_full_risk": 0.06,
+        "fact_hit": 0.7317073170731707,
+        "leak_rate": 0.17,
+        "supersession_fact_hit": 0.0625,
+        "supersession_stale_leak": 0.9375
+      }
+    ]
+  }
+}

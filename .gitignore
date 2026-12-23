@@ -13,6 +13,15 @@ build/
 .env
 .DS_Store
 results/*.json
+!results/beir_nfcorpus.json
+!results/beir_scifact.json
+!results/e9_mutation_and_errors.json
+!results/external_rgb_wikicontradict.json
+!results/phase2_e3_e4_e5.json
+!results/real_world_validation.json
+!results/reviewer_security_and_audit_v1_1.json
+!results/v13_verification.json
+!results/v15_nodates_check.json
 results/*.tex
 results/bench200*/
 results/phase2_tmp/

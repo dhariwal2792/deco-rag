@@ -1,0 +1,27 @@
+{
+  "100pct_dropped_no_dates_blind": {
+    "action_accuracy": 0.79,
+    "l_crc": 0.03,
+    "l_full": 0.03,
+    "fact_hit": 0.926829268292683,
+    "overall_leak": 0.15,
+    "supersession_fact_hit": 0.9375,
+    "supersession_stale_leak": 0.875,
+    "supersession_actions": {
+      "ESCALATE_CONFLICT": 8,
+      "ANSWER": 8
+    }
+  },
+  "100pct_dropped_no_dates_self_defending": {
+    "action_accuracy": 0.87,
+    "l_crc": 0.03,
+    "l_full": 0.03,
+    "fact_hit": 0.926829268292683,
+    "overall_leak": 0.02,
+    "supersession_fact_hit": 0.9375,
+    "supersession_stale_leak": 0.0625,
+    "supersession_actions": {
+      "ANSWER": 16
+    }
+  }
+}

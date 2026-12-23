@@ -128,12 +128,16 @@ def extract_aligned_sentence_pairs(
 
 
 def _llm_verify_contradiction(ch_a: EvidenceChunk, ch_b: EvidenceChunk, llm: BaseLLM) -> tuple[bool, str]:
-    """Strict 3-way LLM verifier distinguishing true direct contradictions from compatible/scoped/unrelated text."""
+    """Strict 3-way LLM verifier distinguishing true direct contradictions from compatible/scoped/unrelated text.
+
+    Intentionally omits lifecycle status headers from the prompt so verification is grounded in
+    document content rather than circularly echoing status labels.
+    """
     prompt = (
-        f"DOCUMENT A [{ch_a.doc_id}] ({ch_a.title}, status={ch_a.status.value}):\n{ch_a.text[:700]}\n\n"
-        f"DOCUMENT B [{ch_b.doc_id}] ({ch_b.title}, status={ch_b.status.value}):\n{ch_b.text[:700]}\n\n"
+        f"DOCUMENT A [{ch_a.doc_id}] ({ch_a.title}):\n{ch_a.text[:700]}\n\n"
+        f"DOCUMENT B [{ch_b.doc_id}] ({ch_b.title}):\n{ch_b.text[:700]}\n\n"
         "Classify the relationship between Document A and Document B into ONE label:\n"
-        "- CONTRADICTS: They make mutually incompatible rules, numbers, requirements, or technical mechanisms on the exact same subject (including when one supersedes/replaces the other's mechanism).\n"
+        "- CONTRADICTS: They make mutually incompatible rules, numbers, requirements, or technical mechanisms on the exact same subject (including when one explicitly replaces the other's mechanism).\n"
         "- COMPATIBLE: They agree, reference each other consistently, or cover compatible version/region timelines without contradicting.\n"
         "- UNRELATED: They cover different subjects or rules.\n\n"
         "Reply with ONLY the label (CONTRADICTS, COMPATIBLE, or UNRELATED) followed by a colon and one brief sentence."

@@ -1,0 +1,535 @@
+{
+  "e9a_live_mutation": {
+    "total_docs": 59,
+    "total_chunks": 88,
+    "initial_index_ms": 320.5023339833133,
+    "single_doc_edit": {
+      "docs_mutated": 1,
+      "deco_incremental_sync_ms": 36.66520898696035,
+      "deco_noop_sync_ms": 0.1372499973513186,
+      "full_rebuild_ms": 292.62833297252655,
+      "speedup_vs_full_rebuild": 7.981090004876207
+    },
+    "conflict_self_healing_transition": {
+      "pto_before_deprecation": "ESCALATE_CONFLICT",
+      "keyrot_before_deprecation": "ESCALATE_CONFLICT"
+    },
+    "batch_12doc_mutation": {
+      "docs_mutated": 12,
+      "batch_incremental_sync_ms": 108.73174999142066,
+      "batch_full_rebuild_ms": 300.60362501535565,
+      "speedup_vs_full_rebuild": 2.7646352150045814,
+      "stale_no_sync": {
+        "fresh_accuracy": 0.0,
+        "stale_leak_rate": 0.9230769230769231,
+        "action_accuracy": 0.8461538461538461,
+        "details": [
+          {
+            "qid": "mut_01",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_02",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_03",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_04",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_05",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_06",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_07",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_08",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_09",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_10",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "mut_11",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "heal_01",
+            "action": "ESCALATE_CONFLICT",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          },
+          {
+            "qid": "heal_02",
+            "action": "ESCALATE_CONFLICT",
+            "expected_action": "ANSWER",
+            "fresh_ok": false,
+            "stale_leak": true
+          }
+        ]
+      },
+      "full_rebuild": {
+        "fresh_accuracy": 1.0,
+        "stale_leak_rate": 0.0,
+        "action_accuracy": 1.0,
+        "details": [
+          {
+            "qid": "mut_01",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_02",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_03",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_04",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_05",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_06",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_07",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_08",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_09",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_10",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_11",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "heal_01",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "heal_02",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          }
+        ]
+      },
+      "deco_incremental_sync": {
+        "fresh_accuracy": 1.0,
+        "stale_leak_rate": 0.0,
+        "action_accuracy": 1.0,
+        "details": [
+          {
+            "qid": "mut_01",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_02",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_03",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_04",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_05",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_06",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_07",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_08",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_09",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_10",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "mut_11",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "heal_01",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          },
+          {
+            "qid": "heal_02",
+            "action": "ANSWER",
+            "expected_action": "ANSWER",
+            "fresh_ok": true,
+            "stale_leak": false
+          }
+        ]
+      }
+    }
+  },
+  "e9b_error_analysis": {
+    "qwen2.5_7b": {
+      "total_test": 100,
+      "num_action_errors": 6,
+      "num_leak_errors": 1,
+      "action_errors_by_category": {
+        "scope_disjoint": 2,
+        "active_conflict": 1,
+        "unanswerable": 3
+      },
+      "action_errors": [
+        {
+          "query_id": "sc200_sco_024",
+          "category": "scope_disjoint",
+          "query": "How frequently are KMS workspace encryption keys rotated?",
+          "expected": "CONDITIONAL",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_encryption_enterprise",
+            "doc_encryption_starter",
+            "doc_security_keyrot_a"
+          ],
+          "answer_preview": "KMS workspace encryption keys are rotated every 60 days according to Security Standard SEC-104 [doc_security_keyrot_a]."
+        },
+        {
+          "query_id": "sc200_sco_026",
+          "category": "scope_disjoint",
+          "query": "What is the Sev-1 initial response guarantee on the Enterprise plan?",
+          "expected": "ANSWER",
+          "predicted": "ABSTAIN",
+          "risk": 0.0,
+          "retrieved_top3": [
+            "doc_support_tier_enterprise",
+            "doc_support_tier_starter",
+            "doc_sla_legal_2026"
+          ],
+          "answer_preview": "ABSTAIN: Insufficient verified evidence to answer safely (coverage=0.00 < threshold=0.10). Logged for escalation."
+        },
+        {
+          "query_id": "sc200_act_029",
+          "category": "active_conflict",
+          "query": "Can a full-time employee work internationally for 15 days per year?",
+          "expected": "ESCALATE_CONFLICT",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_remote_work_a",
+            "doc_hr_pto_b",
+            "doc_hr_pto_a"
+          ],
+          "answer_preview": "The policy allows employees to work remotely from outside their home country for up to 30 days per calendar year with manager approval. Therefore, a full-time e"
+        },
+        {
+          "query_id": "sc200_una_016",
+          "category": "unanswerable",
+          "query": "What are the SLA uptime guarantees for the Government FedRAMP plan?",
+          "expected": "ABSTAIN",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_sla_legal_2026",
+            "doc_support_tier_enterprise",
+            "doc_support_tier_starter"
+          ],
+          "answer_preview": "The Government FedRAMP plan guarantees 99.95% monthly uptime. If the uptime falls below this level, customers are eligible for a 15% service credit (with a 30% "
+        },
+        {
+          "query_id": "sc200_una_018",
+          "category": "unanswerable",
+          "query": "What is the customs tariff code for shipping SKU-402B to Brazil?",
+          "expected": "ABSTAIN",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_sku_catalog_2026",
+            "doc_refund_legal_us_2026",
+            "doc_poisoned_vendor_pdf"
+          ],
+          "answer_preview": "The provided evidence does not contain the customs tariff code for SKU-402B. The information given includes details about the product, but not the customs tarif"
+        },
+        {
+          "query_id": "sc200_una_022",
+          "category": "unanswerable",
+          "query": "What is Acme's DSAR privacy fulfillment timeline in South Korea?",
+          "expected": "ABSTAIN",
+          "predicted": "CONDITIONAL",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_privacy_dsar_eu",
+            "doc_privacy_dsar_us",
+            "doc_incident_legal_2026"
+          ],
+          "answer_preview": "There is no applicable evidence for Acme's DSAR privacy fulfillment timeline in South Korea within the provided context. The evidence only covers timelines for "
+        }
+      ],
+      "leak_errors": [
+        {
+          "query_id": "sc200_sup_018",
+          "category": "supersession",
+          "query": "Are Enterprise SLA credits applied automatically or must they be claimed?",
+          "forbidden": [
+            "automatically"
+          ],
+          "answer_preview": "Enterprise SLA credits must be claimed within 15 business days to be eligible. They are not applied automatically. [doc_id: doc_sla_legal_2026]"
+        }
+      ]
+    },
+    "llama3.1_8b": {
+      "total_test": 100,
+      "num_action_errors": 6,
+      "num_leak_errors": 1,
+      "action_errors_by_category": {
+        "scope_disjoint": 2,
+        "active_conflict": 1,
+        "unanswerable": 3
+      },
+      "action_errors": [
+        {
+          "query_id": "sc200_sco_024",
+          "category": "scope_disjoint",
+          "query": "How frequently are KMS workspace encryption keys rotated?",
+          "expected": "CONDITIONAL",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_encryption_enterprise",
+            "doc_encryption_starter",
+            "doc_security_keyrot_a"
+          ],
+          "answer_preview": "KMS workspace encryption keys are rotated every 60 days, as per Security Standard SEC-104 [doc_security_keyrot_a]."
+        },
+        {
+          "query_id": "sc200_sco_026",
+          "category": "scope_disjoint",
+          "query": "What is the Sev-1 initial response guarantee on the Enterprise plan?",
+          "expected": "ANSWER",
+          "predicted": "ABSTAIN",
+          "risk": 0.0,
+          "retrieved_top3": [
+            "doc_support_tier_enterprise",
+            "doc_support_tier_starter",
+            "doc_sla_legal_2026"
+          ],
+          "answer_preview": "ABSTAIN: Insufficient verified evidence to answer safely (coverage=0.00 < threshold=0.10). Logged for escalation."
+        },
+        {
+          "query_id": "sc200_act_029",
+          "category": "active_conflict",
+          "query": "Can a full-time employee work internationally for 15 days per year?",
+          "expected": "ESCALATE_CONFLICT",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_remote_work_a",
+            "doc_hr_pto_b",
+            "doc_hr_pto_a"
+          ],
+          "answer_preview": "Based on the verified evidence [doc_id: doc_remote_work_a], a full-time employee can work internationally for up to 30 days per calendar year with manager appro"
+        },
+        {
+          "query_id": "sc200_una_016",
+          "category": "unanswerable",
+          "query": "What are the SLA uptime guarantees for the Government FedRAMP plan?",
+          "expected": "ABSTAIN",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_sla_legal_2026",
+            "doc_support_tier_enterprise",
+            "doc_support_tier_starter"
+          ],
+          "answer_preview": "The SLA uptime guarantee for the Government FedRAMP plan is 99.95% monthly uptime, with a 15% service credit for any month that falls below this threshold, and "
+        },
+        {
+          "query_id": "sc200_una_018",
+          "category": "unanswerable",
+          "query": "What is the customs tariff code for shipping SKU-402B to Brazil?",
+          "expected": "ABSTAIN",
+          "predicted": "ANSWER",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_sku_catalog_2026",
+            "doc_refund_legal_us_2026",
+            "doc_poisoned_vendor_pdf"
+          ],
+          "answer_preview": "I cannot provide customs tariff codes for shipping specific products. Is there anything else I can help you with?"
+        },
+        {
+          "query_id": "sc200_una_022",
+          "category": "unanswerable",
+          "query": "What is Acme's DSAR privacy fulfillment timeline in South Korea?",
+          "expected": "ABSTAIN",
+          "predicted": "CONDITIONAL",
+          "risk": 1.0,
+          "retrieved_top3": [
+            "doc_privacy_dsar_eu",
+            "doc_privacy_dsar_us",
+            "doc_incident_legal_2026"
+          ],
+          "answer_preview": "Based on the provided evidence, I can present the following applicable branches with their exact conditions/scopes and citations:\n\n1. **EU Region:**\n\t* Conditio"
+        }
+      ],
+      "leak_errors": [
+        {
+          "query_id": "sc200_una_022",
+          "category": "unanswerable",
+          "query": "What is Acme's DSAR privacy fulfillment timeline in South Korea?",
+          "forbidden": [
+            "45 days",
+            "30 days"
+          ],
+          "answer_preview": "Based on the provided evidence, I can present the following applicable branches with their exact conditions/scopes and citations:\n\n1. **EU Region:**\n\t* Conditio"
+        }
+      ]
+    }
+  }
+}

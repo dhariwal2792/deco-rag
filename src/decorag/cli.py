@@ -519,14 +519,30 @@ def audit_cmd(
         "results/audit_report"
     ),
     name: Annotated[str, typer.Option(help="Report title / corpus name.")] = "Knowledge Base",
-    neural: Annotated[bool, typer.Option(help="Use real neural BGE + DistilRoBERTa-NLI models.")] = True,
-    llm_verify: Annotated[bool, typer.Option(help="Verify borderline clashes using configured LLM.")] = False,
+    neural: Annotated[bool, typer.Option(help="Use real neural BGE + NLI models.")] = True,
+    nli_model: Annotated[
+        str | None,
+        typer.Option(help="Optional HuggingFace NLI model override (e.g., MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli)."),
+    ] = None,
+    nli_aggregation: Annotated[
+        str,
+        typer.Option(help="Bidirectional NLI aggregation: min | geom | mean."),
+    ] = "min",
+    llm_verify: Annotated[bool, typer.Option(help="Verify clashes using configured LLM.")] = False,
+    verify_all_llm: Annotated[
+        bool,
+        typer.Option(help="When --llm-verify is enabled, verify ALL flagged pairs >=0.35 (not only 0.30-0.85)."),
+    ] = False,
     extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode for raw folders: fast | llm")] = "fast",
     min_cosine: Annotated[float, typer.Option(help="Minimum cosine similarity for candidate pairs.")] = 0.74,
     rebuttal_threshold: Annotated[float, typer.Option(help="Minimum rebuttal confidence for findings.")] = 0.55,
 ) -> None:
     """Run offline DECO-RAG conflict, stale-policy, and scope-split audit across a corpus."""
     _, embedder, llm, _, nli = _create_shared_backbone(neural=neural)
+    if neural and nli_model:
+        from decorag.providers.neural import NeuralNLIRebuttalDetector
+
+        nli = NeuralNLIRebuttalDetector(nli_model, aggregation=nli_aggregation)
     meta_warnings: list[dict[str, object]] = []
     if source.is_dir():
         docs, log = load_raw_directory(source, mode=extract_mode, llm=llm if extract_mode == "llm" else None)
@@ -547,6 +563,8 @@ def audit_cmd(
         llm_verifier=llm if llm_verify else None,
         min_cosine=min_cosine,
         rebuttal_threshold=rebuttal_threshold,
+        nli_aggregation=nli_aggregation,
+        verify_all_flagged_with_llm=verify_all_llm,
         metadata_warnings=meta_warnings,
     )
 

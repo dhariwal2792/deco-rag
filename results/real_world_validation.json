@@ -1,0 +1,335 @@
+{
+  "python_peps_audit": {
+    "n_peps": 18,
+    "auto_status_extraction_accuracy": 1.0,
+    "extraction_rows": [
+      {
+        "doc_id": "pep-0008",
+        "title": "PEP 8: Style Guide for Python Code",
+        "official_pep_status": "Active",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "OFFICIAL_POLICY",
+        "extracted_date": "2013-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0302",
+        "title": "PEP 302: New Import Hooks",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2025-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0386",
+        "title": "PEP 386: Changing the version comparison module in Distutils",
+        "official_pep_status": "Superseded",
+        "extracted_status": "deprecated",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2025-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0387",
+        "title": "PEP 387: Backwards Compatibility Policy",
+        "official_pep_status": "Active",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "OFFICIAL_POLICY",
+        "extracted_date": "2022-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0440",
+        "title": "PEP 440: Version Identification and Dependency Specification",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2014-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0451",
+        "title": "PEP 451: A ModuleSpec Type for the Import System",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2013-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0484",
+        "title": "PEP 484: Type Hints",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2015-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0517",
+        "title": "PEP 517: A build-system independent format for source trees",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2017-01-01",
+        "extracted_scope": {
+          "region": "UK"
+        }
+      },
+      {
+        "doc_id": "pep-0518",
+        "title": "PEP 518: Specifying Minimum Build System Requirements for Python Projects",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2016-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0563",
+        "title": "PEP 563: Postponed Evaluation of Annotations",
+        "official_pep_status": "Superseded",
+        "extracted_status": "deprecated",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2017-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0585",
+        "title": "PEP 585: Type Hinting Generics In Standard Collections",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2019-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0602",
+        "title": "PEP 602: Annual Release Cycle for Python",
+        "official_pep_status": "Active",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2023-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0604",
+        "title": "PEP 604: Allow writing union types as ``X | Y``",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2020-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0621",
+        "title": "PEP 621: Storing project metadata in pyproject.toml",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2025-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0649",
+        "title": "PEP 649: Deferred Evaluation Of Annotations Using Descriptors",
+        "official_pep_status": "Final",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2021-01-01",
+        "extracted_scope": {}
+      },
+      {
+        "doc_id": "pep-0664",
+        "title": "PEP 664: Python 3.11 Release Schedule",
+        "official_pep_status": "Active",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2022-01-01",
+        "extracted_scope": {
+          "product_version": "v3.11"
+        }
+      },
+      {
+        "doc_id": "pep-0693",
+        "title": "PEP 693: Python 3.12 Release Schedule",
+        "official_pep_status": "Active",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2022-01-01",
+        "extracted_scope": {
+          "product_version": "v3.12"
+        }
+      },
+      {
+        "doc_id": "pep-0719",
+        "title": "PEP 719: Python 3.13 Release Schedule",
+        "official_pep_status": "Active",
+        "extracted_status": "active",
+        "status_match": true,
+        "extracted_authority": "ENGINEERING_SPEC",
+        "extracted_date": "2023-01-01",
+        "extracted_scope": {
+          "product_version": "v3.13"
+        }
+      }
+    ],
+    "audit_summary": {
+      "ACTIVE_CONFLICT": 1,
+      "STALE_SUPERSEDED": 33,
+      "SCOPE_SPLIT": 3
+    },
+    "audit_time_ms": 19875.80108299153,
+    "top_findings": [
+      {
+        "id": "AUD-001",
+        "type": "ACTIVE_CONFLICT",
+        "severity": "HIGH",
+        "pair": "pep-0602 vs pep-0719",
+        "score": 0.973,
+        "reason": "nli_contra=0.97; sim=0.86"
+      },
+      {
+        "id": "AUD-002",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0387 vs pep-0440",
+        "score": 0.99,
+        "reason": "nli_contra=0.99; sim=0.81"
+      },
+      {
+        "id": "AUD-003",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0302 vs pep-0451",
+        "score": 0.989,
+        "reason": "nli_contra=0.99; sim=0.80"
+      },
+      {
+        "id": "AUD-004",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0387 vs pep-0302",
+        "score": 0.984,
+        "reason": "nli_contra=0.98; sim=0.78"
+      },
+      {
+        "id": "AUD-005",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0440 vs pep-0451",
+        "score": 0.984,
+        "reason": "nli_contra=0.98; sim=0.79"
+      },
+      {
+        "id": "AUD-006",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0649 vs pep-0440",
+        "score": 0.98,
+        "reason": "nli_contra=0.98; sim=0.78"
+      },
+      {
+        "id": "AUD-007",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0387 vs pep-0008",
+        "score": 0.979,
+        "reason": "nli_contra=0.98; sim=0.80"
+      },
+      {
+        "id": "AUD-008",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0518 vs pep-0451",
+        "score": 0.979,
+        "reason": "nli_contra=0.98; sim=0.79"
+      },
+      {
+        "id": "AUD-009",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0440 vs pep-0386",
+        "score": 0.978,
+        "reason": "nli_contra=0.98; sim=0.78"
+      },
+      {
+        "id": "AUD-010",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0585 vs pep-0451",
+        "score": 0.976,
+        "reason": "nli_contra=0.98; sim=0.78"
+      },
+      {
+        "id": "AUD-011",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0621 vs pep-0440",
+        "score": 0.976,
+        "reason": "nli_contra=0.98; sim=0.80"
+      },
+      {
+        "id": "AUD-012",
+        "type": "STALE_SUPERSEDED",
+        "severity": "MEDIUM",
+        "pair": "pep-0008 vs pep-0602",
+        "score": 0.975,
+        "reason": "nli_contra=0.98; sim=0.78"
+      }
+    ]
+  },
+  "metadata_stress": {
+    "gold_metadata": {
+      "action_accuracy": 0.94,
+      "l_crc_risk": 0.04,
+      "l_full_risk": 0.05,
+      "selective_utility": 0.9696969696969697
+    },
+    "auto_extracted_metadata": {
+      "action_accuracy": 0.94,
+      "l_crc_risk": 0.04,
+      "l_full_risk": 0.04,
+      "selective_utility": 0.9696969696969697,
+      "status_extract_acc": 0.9661016949152542,
+      "authority_extract_acc": 0.6440677966101694,
+      "scope_extract_acc": 0.7796610169491526
+    },
+    "adversarial_mislabeled_metadata": {
+      "flip_20pct_stale_to_active_legal": {
+        "n_flipped_docs": 2,
+        "action_accuracy_mean": 0.9399999999999998,
+        "action_accuracy_std": 1.1102230246251565e-16,
+        "l_crc_risk_mean": 0.04,
+        "l_full_risk_mean": 0.05,
+        "selective_utility_mean": 0.9696969696969697
+      },
+      "flip_50pct_stale_to_active_legal": {
+        "n_flipped_docs": 4,
+        "action_accuracy_mean": 0.9399999999999998,
+        "action_accuracy_std": 1.1102230246251565e-16,
+        "l_crc_risk_mean": 0.04,
+        "l_full_risk_mean": 0.05,
+        "selective_utility_mean": 0.9696969696969697
+      }
+    }
+  }
+}
