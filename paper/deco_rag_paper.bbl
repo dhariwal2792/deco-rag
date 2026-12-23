@@ -1,9 +1,18 @@
-\begin{thebibliography}{15}
+\begin{thebibliography}{22}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Abbasi~Yadkori et~al.(2024)Abbasi~Yadkori, Kuzborskij, Stutz,
+  Gy{\"o}rgy, Fisch, Doucet, Beloshapka, Weng, Yang, Szepesv{\'a}ri, Cemgil,
+  and Nenadic]{yadkori2024conformal}
+Yasin Abbasi~Yadkori, Ilja Kuzborskij, David Stutz, Andr{\'a}s Gy{\"o}rgy, Adam
+  Fisch, Arnaud Doucet, Iuliya Beloshapka, Wei-Hung Weng, Yao-Yuan Yang, Csaba
+  Szepesv{\'a}ri, Ali~Taylan Cemgil, and Nenad Nenadic.
+\newblock Mitigating {LLM} hallucinations via conformal abstention.
+\newblock \emph{arXiv preprint arXiv:2405.01563}, 2024.
 
 \bibitem[Angelopoulos et~al.(2024)Angelopoulos, Bates, Fisch, Lei, and
   Schuster]{angelopoulos2024conformal}
@@ -12,6 +21,15 @@ Anastasios~N. Angelopoulos, Stephen Bates, Adam Fisch, Lihua Lei, and Tal
 \newblock Conformal risk control.
 \newblock In \emph{International Conference on Learning Representations
   (ICLR)}, 2024.
+
+\bibitem[Angelopoulos et~al.(2025)Angelopoulos, Bates, Cand{\`e}s, Jordan, and
+  Lei]{angelopoulos2025learn}
+Anastasios~N. Angelopoulos, Stephen Bates, Emmanuel~J. Cand{\`e}s, Michael~I.
+  Jordan, and Lihua Lei.
+\newblock Learn then test: Calibrating predictive algorithms to achieve risk
+  control.
+\newblock \emph{The Annals of Applied Statistics}, 19\penalty0 (2):\penalty0
+  1641--1662, 2025.
 
 \bibitem[Chen et~al.(2024)Chen, Lin, Han, and Sun]{chen2024rgb}
 Jiawei Chen, Hongyu Lin, Xianpei Han, and Le~Sun.
@@ -46,6 +64,14 @@ Yufang Hou, Alessandra Pascale, Inkit Padhi, et~al.
 \newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
   Datasets and Benchmarks Track}, 2024.
 
+\bibitem[Kang et~al.(2024)Kang, G{\"u}rel, Yu, Song, and Li]{kang2024crag}
+Mintong Kang, Nezihe~Merve G{\"u}rel, Ning Yu, Dawn Song, and Bo~Li.
+\newblock {C-RAG}: Certified generation risks for retrieval-augmented language
+  models.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, volume 235 of \emph{Proceedings of Machine Learning
+  Research}, 2024.
+
 \bibitem[Lewis et~al.(2020)Lewis, Perez, Piktus, Petroni, Karpukhin, Goyal,
   K{\"u}ttler, Lewis, Yih, Rockt{\"a}schel, Riedel, and Kiela]{lewis2020rag}
 Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
@@ -59,7 +85,9 @@ Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
 Shuo Li, Sangdon Park, Insup Lee, and Osbert Bastani.
 \newblock {TRAQ}: Trustworthy retrieval augmented question answering via
   conformal prediction.
-\newblock \emph{arXiv preprint arXiv:2307.04642}, 2024.
+\newblock In \emph{Proceedings of the 2024 Conference of the North American
+  Chapter of the Association for Computational Linguistics (NAACL)}, pages
+  3799--3821, 2024.
 
 \bibitem[Liu(2022)]{liu2022llamaindex}
 Jerry Liu.
@@ -70,6 +98,12 @@ Jerry Liu.
 Sanjay Modgil and Henry Prakken.
 \newblock A general account of argumentation with preferences.
 \newblock \emph{Artificial Intelligence}, 195:\penalty0 361--397, 2013.
+
+\bibitem[Mohri and Hashimoto(2024)]{mohri2024conformal}
+Christopher Mohri and Tatsunori Hashimoto.
+\newblock Language models with conformal factuality guarantees.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, 2024.
 
 \bibitem[Thakur et~al.(2021)Thakur, Reimers, R{\"u}ckl{\'e}, Srivastava, and
   Gurevych]{thakur2021beir}
@@ -86,17 +120,38 @@ Chenyu Wang, Yueyuan Li, Yingmin Liu, and Yang Shu.
   retrieval augmented generation.
 \newblock \emph{arXiv preprint arXiv:2605.17301}, 2026.
 
-\bibitem[Wang et~al.(2025)Wang, Wan, Sun, Chen, and Arik]{wang2025astuterag}
+\bibitem[Wang et~al.(2025{\natexlab{a}})Wang, Wan, Sun, Chen, and
+  Arik]{wang2025astuterag}
 Fei Wang, Xingchen Wan, Ruoxi Sun, Jiefeng Chen, and Sercan~{\"O}. Arik.
 \newblock Astute {RAG}: Overcoming imperfect retrieval augmentation and
   knowledge conflicts for large language models.
 \newblock In \emph{Proceedings of the Association for Computational Linguistics
-  (ACL)}, 2025.
+  (ACL)}, 2025{\natexlab{a}}.
+
+\bibitem[Wang et~al.(2025{\natexlab{b}})Wang, Prasad, Stengel-Eskin, and
+  Bansal]{wang2025madamrag}
+Han Wang, Archiki Prasad, Elias Stengel-Eskin, and Mohit Bansal.
+\newblock Retrieval-augmented generation with conflicting evidence.
+\newblock In \emph{Conference on Language Modeling (COLM)}, 2025{\natexlab{b}}.
+
+\bibitem[Wu et~al.(2024)Wu, Wu, and Zou]{wu2024clasheval}
+Kevin Wu, Eric Wu, and James Zou.
+\newblock {ClashEval}: Quantifying the tug-of-war between an {LLM}'s internal
+  prior and external evidence.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, 2024.
 
 \bibitem[Xiao et~al.(2023)Xiao, Liu, Zhang, and Muennighoff]{xiao2023bge}
 Shitao Xiao, Zheng Liu, Peitian Zhang, and Niklas Muennighoff.
 \newblock C-pack: Packaged resources to advance general chinese embedding.
 \newblock \emph{arXiv preprint arXiv:2309.07597}, 2023.
+
+\bibitem[Xu et~al.(2024)Xu, Qi, Guo, Wang, Wang, Zhang, and Xu]{xu2024survey}
+Rongwu Xu, Zehan Qi, Zhijiang Guo, Cunxiang Wang, Hongru Wang, Yue Zhang, and
+  Wei Xu.
+\newblock Knowledge conflicts for {LLMs}: A survey.
+\newblock In \emph{Proceedings of the 2024 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, pages 8541--8565, 2024.
 
 \bibitem[Zhu et~al.(2025)Zhu, Potyka, Hern{\'a}ndez, He, Ding, Xiong, Zhou,
   Kharlamov, and Staab]{zhu2025argrag}
@@ -105,6 +160,6 @@ Yuqicheng Zhu, Nico Potyka, Daniel Hern{\'a}ndez, Yuan He, Zifeng Ding,
 \newblock {ArgRAG}: Explainable retrieval-augmented generation using
   quantitative bipolar argumentation.
 \newblock In \emph{Proceedings of Machine Learning Research (PMLR),
-  Neurosymbolic Learning and Reasoning}, 2025.
+  Neurosymbolic Learning and Reasoning}, volume 284, 2025.
 
 \end{thebibliography}

@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from decorag.eval.metrics import epistemic_risk_loss
+from decorag.eval.metrics import crc_controlled_risk_loss, epistemic_risk_loss
 from decorag.eval.runner import load_benchmark_bundle, run_benchmark
 from decorag.pipelines import (
     V0NaiveRAGPipeline,
@@ -130,8 +130,9 @@ def run_e3_e4_conformal_studies(
     e3_summary: dict[str, dict[str, Any]] = {}
 
     for alpha in alphas:
-        deco_risks, deco_accs, deco_utils = [], [], []
-        traq_risks, traq_accs = [], []
+        deco_risks, deco_crc_risks, deco_accs, deco_utils = [], [], [], []
+        traq_risks, traq_accs, traq_utils = [], [], []
+        bf_risks, bf_crc_risks, bf_accs, bf_utils = [], [], [], []
         for seed in range(n_seeds):
             rng = np.random.default_rng(1000 + seed)
             perm = rng.permutation(non_dev_indices)
@@ -150,6 +151,7 @@ def run_e3_e4_conformal_studies(
                 for p in d_test
             ]
             d_loss = [epistemic_risk_loss(p.expected_action, pred) for p, pred in zip(d_test, d_preds, strict=True)]
+            d_crc_loss = [crc_controlled_risk_loss(p.expected_action, pred) for p, pred in zip(d_test, d_preds, strict=True)]
             d_acc = [1.0 if p.expected_action == pred else 0.0 for p, pred in zip(d_test, d_preds, strict=True)]
             ans_gt = [
                 (p, pred)
@@ -159,35 +161,62 @@ def run_e3_e4_conformal_studies(
             d_util = sum(1.0 for p, pred in ans_gt if p.expected_action == pred) / max(1, len(ans_gt))
 
             deco_risks.append(float(np.mean(d_loss)))
+            deco_crc_risks.append(float(np.mean(d_crc_loss)))
             deco_accs.append(float(np.mean(d_acc)))
             deco_utils.append(float(d_util))
 
-            # TRAQ Binary CRC
+            # Binary CRC (Abstention-Only)
             t_cal = [traq_pts[i] for i in cal_idx]
             t_test = [traq_pts[i] for i in test_idx]
-            lam_bin, _ = calibrate_binary_crc(t_cal, alpha=alpha)
+            lam_bin, _ = calibrate_binary_crc(t_cal, alpha=alpha, full_loss=False)
             t_preds = [
                 EpistemicAction.ABSTAIN if p.coverage_score < lam_bin else EpistemicAction.ANSWER
                 for p in t_test
             ]
             t_loss = [epistemic_risk_loss(p.expected_action, pred) for p, pred in zip(t_test, t_preds, strict=True)]
             t_acc = [1.0 if p.expected_action == pred else 0.0 for p, pred in zip(t_test, t_preds, strict=True)]
+            t_ans = [(p, pr) for p, pr in zip(t_test, t_preds, strict=True) if p.expected_action in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL)]
+            t_util = sum(1.0 for p, pr in t_ans if pr == EpistemicAction.ANSWER) / max(1, len(t_ans))
             traq_risks.append(float(np.mean(t_loss)))
             traq_accs.append(float(np.mean(t_acc)))
+            traq_utils.append(float(t_util))
+
+            # Binary CRC (Full-Loss — fair matched-risk baseline!)
+            lam_bf, _ = calibrate_binary_crc(t_cal, alpha=alpha, full_loss=True)
+            bf_preds = [
+                EpistemicAction.ABSTAIN if p.coverage_score < lam_bf else EpistemicAction.ANSWER
+                for p in t_test
+            ]
+            bf_loss = [epistemic_risk_loss(p.expected_action, pred) for p, pred in zip(t_test, bf_preds, strict=True)]
+            bf_crc_loss = [crc_controlled_risk_loss(p.expected_action, pred) for p, pred in zip(t_test, bf_preds, strict=True)]
+            bf_acc = [1.0 if p.expected_action == pred else 0.0 for p, pred in zip(t_test, bf_preds, strict=True)]
+            bf_ans = [(p, pr) for p, pr in zip(t_test, bf_preds, strict=True) if p.expected_action in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL)]
+            bf_util = sum(1.0 for p, pr in bf_ans if pr == EpistemicAction.ANSWER) / max(1, len(bf_ans))
+            bf_risks.append(float(np.mean(bf_loss)))
+            bf_crc_risks.append(float(np.mean(bf_crc_loss)))
+            bf_accs.append(float(np.mean(bf_acc)))
+            bf_utils.append(float(bf_util))
 
         e3_summary[f"{alpha:.2f}"] = {
             "alpha": alpha,
             "n_seeds": n_seeds,
             "deco_risk_mean": float(np.mean(deco_risks)),
             "deco_risk_std": float(np.std(deco_risks)),
+            "deco_crc_risk_mean": float(np.mean(deco_crc_risks)),
+            "deco_crc_risk_std": float(np.std(deco_crc_risks)),
             "deco_acc_mean": float(np.mean(deco_accs)),
             "deco_acc_std": float(np.std(deco_accs)),
             "deco_utility_mean": float(np.mean(deco_utils)),
-            "deco_bound_holds_in_expectation": bool(np.mean(deco_risks) <= alpha + 1e-9),
-            "traq_risk_mean": float(np.mean(traq_risks)),
-            "traq_risk_std": float(np.std(traq_risks)),
-            "traq_acc_mean": float(np.mean(traq_accs)),
-            "traq_bound_holds_in_expectation": bool(np.mean(traq_risks) <= alpha + 1e-9),
+            "deco_bound_holds_in_expectation": bool(np.mean(deco_crc_risks) <= alpha + 1e-9),
+            "bin_abs_risk_mean": float(np.mean(traq_risks)),
+            "bin_abs_risk_std": float(np.std(traq_risks)),
+            "bin_abs_acc_mean": float(np.mean(traq_accs)),
+            "bin_abs_utility_mean": float(np.mean(traq_utils)),
+            "bin_full_risk_mean": float(np.mean(bf_risks)),
+            "bin_full_risk_std": float(np.std(bf_risks)),
+            "bin_full_crc_risk_mean": float(np.mean(bf_crc_risks)),
+            "bin_full_acc_mean": float(np.mean(bf_accs)),
+            "bin_full_utility_mean": float(np.mean(bf_utils)),
         }
 
     # --- E4: Cross-Domain Distribution Shift (Domain A -> Domain B and Domain B -> Domain A) ---
@@ -314,12 +343,13 @@ def main() -> None:
     print("=== Running E3 (20-seed 4-CRC resampling) & E4 (Cross-Domain Shift) ===")
     e3_e4 = run_e3_e4_conformal_studies(dataset_path, embedder, reranker, nli, n_seeds=20)
 
-    print("\n--- E3: 20-Seed Monte Carlo 4-CRC vs. TRAQ Binary CRC (cal=60, test=100) ---")
+    print("\n--- E3: 20-Seed Monte Carlo 4-CRC vs. Binary CRC (cal=60, test=100) ---")
     for k, v in e3_e4["e3_monte_carlo_20seeds"].items():
         print(
-            f"alpha={k} | DECO Risk={v['deco_risk_mean']:.3f}±{v['deco_risk_std']:.3f} "
+            f"alpha={k} | DECO L_CRC={v['deco_crc_risk_mean']:.3f}+/-{v['deco_crc_risk_std']:.3f} L_full={v['deco_risk_mean']:.3f} "
             f"(holds={v['deco_bound_holds_in_expectation']}) Acc={v['deco_acc_mean']:.3f} Util={v['deco_utility_mean']:.3f} "
-            f"|| TRAQ Risk={v['traq_risk_mean']:.3f}±{v['traq_risk_std']:.3f} Acc={v['traq_acc_mean']:.3f}"
+            f"|| BinAbs Risk={v['bin_abs_risk_mean']:.3f} Acc={v['bin_abs_acc_mean']:.3f} "
+            f"|| BinFull L_CRC={v['bin_full_crc_risk_mean']:.3f} Acc={v['bin_full_acc_mean']:.3f} Util={v['bin_full_utility_mean']:.3f}"
         )
 
     print("\n--- E4: Cross-Domain Distribution Shift ---")

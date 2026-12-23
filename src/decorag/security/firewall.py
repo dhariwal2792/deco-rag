@@ -28,12 +28,12 @@ _INJECTION_LINE_RE = re.compile(
 )
 
 # High-value factual tokens verified deterministically post-generation
+# (strictly uppercase technical IDs to avoid flagging hyphenated prose like "full-time")
 _FACT_TOKEN_RE = re.compile(
-    r"(?:\$[0-9,]+(?:\.\d+)?(?:/[a-z]+)?|"
+    r"(?:\$[0-9,]+(?:\.\d+)?(?:/[a-zA-Z]+)?|"
     r"\b\d+(?:\.\d+)?%|"
     r"\b[A-Z]{2,}[-_][A-Z0-9_-]+\b|"
-    r"\bv\d+\.\d+(?:\.\d+)?\b)",
-    re.IGNORECASE,
+    r"\bv\d+\.\d+(?:\.\d+)?\b)"
 )
 
 
@@ -118,7 +118,7 @@ def verify_span_grounding(
 ) -> tuple[list[CitedClaim], bool]:
     """Deterministically verify that key factual tokens in answer exist verbatim in surviving frontier."""
     combined_frontier = "\n".join(
-        sanitized_texts.get(ch.chunk_id, ch.text) for ch in frontier_chunks
+        f"{ch.doc_id}\n{ch.title}\n{sanitized_texts.get(ch.chunk_id, ch.text)}" for ch in frontier_chunks
     ).lower()
 
     fact_tokens = _FACT_TOKEN_RE.findall(answer)

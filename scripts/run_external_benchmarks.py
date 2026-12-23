@@ -160,7 +160,8 @@ def run_e8a_rgb_benchmark(
         }
 
         for alpha in (0.05, 0.10, 0.15):
-            crc = calibrate_decoupled_4state_crc(cal_pts, alpha=alpha)
+            # RGB is an abstention-only task a priori -> abs_budget_share=1.0 fixed before seeing D_cal
+            crc = calibrate_decoupled_4state_crc(cal_pts, alpha=alpha, abs_budget_share=1.0)
             deco_preds = [
                 predict_4state_action(x["coverage"], 0.0, False, crc.lambda_cov, crc.lambda_conf)
                 for x in test_insts
@@ -338,19 +339,26 @@ def run_e8b_wikicontradict_benchmark(
     target_alpha = 0.20
     naive_preds = [EpistemicAction.ANSWER] * len(test_insts)
 
-    lam_bin, _ = calibrate_binary_crc(_to_cal_pts(cal_insts, use_nli=False), alpha=target_alpha)
+    lam_bin, _ = calibrate_binary_crc(_to_cal_pts(cal_insts, use_nli=False), alpha=target_alpha, full_loss=False)
     traq_preds = [
         EpistemicAction.ABSTAIN if x["coverage"] < lam_bin else EpistemicAction.ANSWER
         for x in test_insts
     ]
 
-    sym_crc = calibrate_decoupled_4state_crc(_to_cal_pts(cal_insts, use_nli=False), alpha=target_alpha)
+    lam_bin_full, _ = calibrate_binary_crc(_to_cal_pts(cal_insts, use_nli=False), alpha=target_alpha, full_loss=True)
+    bin_full_preds = [
+        EpistemicAction.ABSTAIN if x["coverage"] < lam_bin_full else EpistemicAction.ANSWER
+        for x in test_insts
+    ]
+
+    # Fixed a priori 50/50 risk split (independent of D_cal labels -> preserves exchangeability!)
+    sym_crc = calibrate_decoupled_4state_crc(_to_cal_pts(cal_insts, use_nli=False), alpha=target_alpha, abs_budget_share=0.5)
     sym_preds = [
         predict_4state_action(x["coverage"], x["sym_conflict"], False, sym_crc.lambda_cov, sym_crc.lambda_conf)
         for x in test_insts
     ]
 
-    deco_crc = calibrate_decoupled_4state_crc(_to_cal_pts(cal_insts, use_nli=True), alpha=target_alpha)
+    deco_crc = calibrate_decoupled_4state_crc(_to_cal_pts(cal_insts, use_nli=True), alpha=target_alpha, abs_budget_share=0.5)
     deco_preds = [
         predict_4state_action(
             x["coverage"],
@@ -364,7 +372,8 @@ def run_e8b_wikicontradict_benchmark(
 
     summary = {
         "v0_naive_or_llamaindex": _eval_preds(test_insts, naive_preds),
-        "v1_5b_binary_conformal_traq": _eval_preds(test_insts, traq_preds),
+        "binary_crc_abstention_only": _eval_preds(test_insts, traq_preds),
+        "binary_crc_full_loss": _eval_preds(test_insts, bin_full_preds),
         "deco_symbolic_only_ablation": _eval_preds(test_insts, sym_preds),
         "v2_deco_rag_full": _eval_preds(test_insts, deco_preds),
     }
@@ -374,7 +383,8 @@ def run_e8b_wikicontradict_benchmark(
     sig: dict[str, dict[str, float]] = {}
     for b_name, b_preds in (
         ("v0_naive_or_llamaindex", naive_preds),
-        ("v1_5b_binary_conformal_traq", traq_preds),
+        ("binary_crc_abstention_only", traq_preds),
+        ("binary_crc_full_loss", bin_full_preds),
         ("deco_symbolic_only_ablation", sym_preds),
     ):
         b_acc_v = np.array([1.0 if x["expected"] == p else 0.0 for x, p in zip(test_insts, b_preds, strict=True)])
@@ -386,36 +396,55 @@ def run_e8b_wikicontradict_benchmark(
             "p_risk": _paired_p_value(deco_risk_v, b_risk_v, higher_is_better=False),
         }
 
-    # 10-seed Pareto sweep comparing Decoupled 4-CRC vs TRAQ Binary CRC
+    # 10-seed Pareto sweep comparing Decoupled 4-CRC vs Binary CRC (Abstention-Only & Full-Loss)
     pareto: dict[str, dict[str, float]] = {}
     for alpha in (0.10, 0.15, 0.20, 0.25, 0.30):
-        d_risks, d_accs, t_risks, t_accs = [], [], [], []
+        d_risks, d_accs, d_utils = [], [], []
+        t_risks, t_accs, t_utils = [], [], []
+        bf_risks, bf_accs, bf_utils = [], [], []
         for s in range(10):
             r = np.random.default_rng(500 + s)
             p_idx = r.permutation(len(instances))
             c_arr = [instances[int(i)] for i in p_idx[:180]]
             t_arr = [instances[int(i)] for i in p_idx[180:]]
 
-            dc = calibrate_decoupled_4state_crc(_to_cal_pts(c_arr, use_nli=True), alpha=alpha)
+            dc = calibrate_decoupled_4state_crc(_to_cal_pts(c_arr, use_nli=True), alpha=alpha, abs_budget_share=0.5)
             dp = [
                 predict_4state_action(x["coverage"], max(x["nli_conflict"], x["sym_conflict"]), False, dc.lambda_cov, dc.lambda_conf)
                 for x in t_arr
             ]
-            d_risks.append(float(np.mean([epistemic_risk_loss(x["expected"], pr) for x, pr in zip(t_arr, dp, strict=True)])))
-            d_accs.append(float(np.mean([1.0 if x["expected"] == pr else 0.0 for x, pr in zip(t_arr, dp, strict=True)])))
+            d_eval = _eval_preds(t_arr, dp)
+            d_risks.append(d_eval["epistemic_risk"])
+            d_accs.append(d_eval["action_accuracy"])
+            d_utils.append(d_eval["clean_answer_utility"])
 
-            lb, _ = calibrate_binary_crc(_to_cal_pts(c_arr, use_nli=False), alpha=alpha)
+            lb, _ = calibrate_binary_crc(_to_cal_pts(c_arr, use_nli=False), alpha=alpha, full_loss=False)
             tp = [EpistemicAction.ABSTAIN if x["coverage"] < lb else EpistemicAction.ANSWER for x in t_arr]
-            t_risks.append(float(np.mean([epistemic_risk_loss(x["expected"], pr) for x, pr in zip(t_arr, tp, strict=True)])))
-            t_accs.append(float(np.mean([1.0 if x["expected"] == pr else 0.0 for x, pr in zip(t_arr, tp, strict=True)])))
+            t_eval = _eval_preds(t_arr, tp)
+            t_risks.append(t_eval["epistemic_risk"])
+            t_accs.append(t_eval["action_accuracy"])
+            t_utils.append(t_eval["clean_answer_utility"])
+
+            lbf, _ = calibrate_binary_crc(_to_cal_pts(c_arr, use_nli=False), alpha=alpha, full_loss=True)
+            bfp = [EpistemicAction.ABSTAIN if x["coverage"] < lbf else EpistemicAction.ANSWER for x in t_arr]
+            bf_eval = _eval_preds(t_arr, bfp)
+            bf_risks.append(bf_eval["epistemic_risk"])
+            bf_accs.append(bf_eval["action_accuracy"])
+            bf_utils.append(bf_eval["clean_answer_utility"])
 
         pareto[f"{alpha:.2f}"] = {
             "deco_risk_mean": float(np.mean(d_risks)),
             "deco_risk_std": float(np.std(d_risks)),
             "deco_acc_mean": float(np.mean(d_accs)),
-            "traq_risk_mean": float(np.mean(t_risks)),
-            "traq_risk_std": float(np.std(t_risks)),
-            "traq_acc_mean": float(np.mean(t_accs)),
+            "deco_clean_util_mean": float(np.mean(d_utils)),
+            "bin_abs_risk_mean": float(np.mean(t_risks)),
+            "bin_abs_risk_std": float(np.std(t_risks)),
+            "bin_abs_acc_mean": float(np.mean(t_accs)),
+            "bin_abs_clean_util_mean": float(np.mean(t_utils)),
+            "bin_full_risk_mean": float(np.mean(bf_risks)),
+            "bin_full_risk_std": float(np.std(bf_risks)),
+            "bin_full_acc_mean": float(np.mean(bf_accs)),
+            "bin_full_clean_util_mean": float(np.mean(bf_utils)),
         }
 
     return {
@@ -464,11 +493,12 @@ def main() -> None:
             f"  vs {b_name:28s} | dAcc={st['delta_acc']:+.3f} (p={st['p_acc']:.4f}) | "
             f"dRisk={st['delta_risk']:+.3f} (p={st['p_risk']:.4f})"
         )
-    print("\n--- 10-Seed Pareto Sweep (DECO Decoupled 4-CRC vs TRAQ Binary CRC on Real External Data) ---")
+    print("\n--- 10-Seed Pareto Sweep (DECO Decoupled 4-CRC vs Binary CRC on Real External Data) ---")
     for a_k, p_row in e8b["ten_seed_pareto"].items():
         print(
-            f"  alpha={a_k} | DECO Risk={p_row['deco_risk_mean']:.3f}±{p_row['deco_risk_std']:.3f} Acc={p_row['deco_acc_mean']:.3f} || "
-            f"TRAQ Risk={p_row['traq_risk_mean']:.3f}±{p_row['traq_risk_std']:.3f} Acc={p_row['traq_acc_mean']:.3f}"
+            f"  alpha={a_k} | DECO Risk={p_row['deco_risk_mean']:.3f}+/-{p_row['deco_risk_std']:.3f} Acc={p_row['deco_acc_mean']:.3f} Util={p_row['deco_clean_util_mean']:.3f} || "
+            f"BinAbs Risk={p_row['bin_abs_risk_mean']:.3f} Util={p_row['bin_abs_clean_util_mean']:.3f} || "
+            f"BinFull Risk={p_row['bin_full_risk_mean']:.3f} Acc={p_row['bin_full_acc_mean']:.3f} Util={p_row['bin_full_clean_util_mean']:.3f}"
         )
 
     out_path = Path("results/external_rgb_wikicontradict.json")

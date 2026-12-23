@@ -168,7 +168,7 @@ class V15aScalarConflictPipeline(BaseRAGPipeline):
 
 
 class V15bBinaryConformalPipeline(BaseRAGPipeline):
-    """v1.5b TRAQ-style baseline: Binary {ANSWER, ABSTAIN} Conformal Risk Control calibrated on D_cal."""
+    """v1.5b baseline: Binary {ANSWER, ABSTAIN} Conformal Risk Control calibrated on D_cal."""
 
     def __init__(
         self,
@@ -177,13 +177,17 @@ class V15bBinaryConformalPipeline(BaseRAGPipeline):
         store: MemoryVectorStore,
         alpha: float = 0.10,
         neural_reranker: object | None = None,
+        *,
+        full_loss: bool = False,
+        name: str | None = None,
     ) -> None:
-        self.name = "v1_5b_binary_conformal"
+        self.name = name or ("v1_5b_binary_full_loss" if full_loss else "v1_5b_binary_conformal")
         self._embedder = embedder
         self._llm = llm
         self._store = store
         self._alpha = alpha
         self._neural_reranker = neural_reranker
+        self._full_loss = full_loss
         self._lambda_cov: float = 0.55
         self._sync = ChecksumSyncTracker()
 
@@ -241,7 +245,7 @@ class V15bBinaryConformalPipeline(BaseRAGPipeline):
                     expected_action=bq.expected_action,
                 )
             )
-        lam, _ = calibrate_binary_crc(pts, alpha=self._alpha)
+        lam, _ = calibrate_binary_crc(pts, alpha=self._alpha, full_loss=self._full_loss)
         self._lambda_cov = lam
         return lam
 

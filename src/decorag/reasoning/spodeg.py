@@ -38,19 +38,11 @@ _CONSTRAINT_PATTERNS: dict[str, re.Pattern[str]] = {
     ),
 }
 
-# General policy polarity opposite pairs
+# Generic modal/boolean policy polarity opposite pair (zero benchmark-specific wording)
 _POLARITY_OPPOSITES: list[tuple[re.Pattern[str], re.Pattern[str]]] = [
     (
         re.compile(r"\b(?:mandatory|must\s+be|required)\b", re.IGNORECASE),
         re.compile(r"\b(?:do\s+not\s+require|disabled|optional|not\s+required)\b", re.IGNORECASE),
-    ),
-    (
-        re.compile(r"\bautomatically\b", re.IGNORECASE),
-        re.compile(r"\b(?:must\s+be\s+claimed|when\s+claimed)\b", re.IGNORECASE),
-    ),
-    (
-        re.compile(r"\bemail-only\b", re.IGNORECASE),
-        re.compile(r"\b24/7\b", re.IGNORECASE),
     ),
 ]
 
@@ -69,14 +61,19 @@ _SCOPE_SYNONYMS: dict[str, dict[str, list[str]]] = {
 
 
 def dominates(e_i: EvidenceChunk, e_j: EvidenceChunk) -> bool:
-    """Strict partial order e_i > e_j over (scope, status, authority, effective_date).
+    """Strict acyclic precedence relation e_i > e_j over (scope, status_rank, authority, effective_date).
 
-    Axioms:
-    - If scopes are disjoint (e.g., EU vs. US, v3.2 vs. v3.12), NEITHER dominates (incomparable).
-    - Active status strictly dominates draft or deprecated on compatible scopes.
-    - Among active chunks on compatible scopes, higher authority strictly dominates;
-      ties in authority are broken by strictly newer effective_date.
-    - Equal active tier, equal effective_date, compatible scope -> INCOMPARABLE (returns False).
+    Because status_rank(active)=1 > status_rank(non-active)=0 and (authority, effective_date)
+    strictly decreases along any equal-rank edge, the relation is irreflexive, asymmetric, and
+    acyclic; its transitive closure >+ is a strict partial order with a well-defined maximal
+    undominated frontier.
+
+    Rules:
+    - Disjoint scopes (e.g., EU vs. US, v3.2 vs. v3.12) are strictly incomparable.
+    - Active status strictly dominates draft or deprecated on non-disjoint scopes.
+    - Within the same lifecycle activity class (both active or both non-active) on nested
+      (comparable) scopes, higher authority strictly dominates, breaking ties by newer date.
+    - Equal activity class, equal authority, equal effective_date -> incomparable (returns False).
     """
     if e_i.chunk_id == e_j.chunk_id:
         return False
@@ -328,7 +325,7 @@ def run_spodeg(
                             reason=reason,
                         )
                     )
-                else:
+                elif ei.status == DocumentStatus.ACTIVE and ej.status == DocumentStatus.ACTIVE:
                     conflict_pairs.append((ei.chunk_id, ej.chunk_id, c_score))
                     edges.append(
                         GraphEdge(
@@ -357,7 +354,7 @@ def run_spodeg(
                             reason=reason,
                         )
                     )
-                else:
+                elif ei.status == DocumentStatus.ACTIVE and ej.status == DocumentStatus.ACTIVE:
                     conflict_pairs.append((ei.chunk_id, ej.chunk_id, c_score))
                     edges.append(
                         GraphEdge(

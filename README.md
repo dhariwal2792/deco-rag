@@ -9,7 +9,7 @@
 
 **DECO-RAG** (*Defeasible Partial-Order Conformal Risk-Controlled RAG*) is an open-source, lightweight neuro-symbolic retrieval and reasoning layer for **enterprise Retrieval-Augmented Generation (RAG)**, **knowledge conflict resolution**, **hallucination prevention**, and **prompt-injection defense**.
 
-Standard vector RAG pipelines (such as Naive RAG and default LlamaIndex), scalar credibility rankers (ConflictRAG-style), and binary conformal RAG gates (TRAQ) silently break when enterprise documents contain **superseded drafts**, **region- or version-scoped rules (EU vs. US, v3.2 vs. v3.12)**, **unresolved active contradictions**, **structured SKU pricing tables**, **role-based access control (RBAC/ACL)** boundaries, or **indirect prompt injections**. DECO-RAG fixes all six failure modes in under **75 ms** of local guardrail overhead with **zero extra LLM calls** and a finite-sample **Conformal Risk Control** guarantee (`E[L] <= alpha`).
+Standard vector RAG pipelines (such as Naive RAG and default LlamaIndex), scalar credibility rankers, and binary conformal RAG gates silently break when enterprise documents contain **superseded drafts**, **region- or version-scoped rules (EU vs. US, v3.2 vs. v3.12)**, **unresolved active contradictions**, **structured SKU pricing tables**, **role-based access control (RBAC/ACL)** boundaries, or **indirect prompt injections**. DECO-RAG addresses all six failure modes with **zero extra LLM calls** and a finite-sample **Conformal Risk Control** guarantee (`E[L_CRC] <= alpha`).
 
 - **Research Paper (PDF):** [`paper/deco_rag_paper.pdf`](paper/deco_rag_paper.pdf) (LaTeX source: [`paper/deco_rag_paper.tex`](paper/deco_rag_paper.tex))
 - **Benchmark Dataset (Hugging Face):** [dhariwal27/ScopeConflict-Bench-200](https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200)
@@ -56,34 +56,34 @@ flowchart LR
 
 ## Benchmarks & Results
 
-### 1. Multi-LLM & Framework Shootout on ScopeConflict-Bench-200 (`test=100`, `alpha=0.05`, Kaggle T4x2, `BGE-large`)
+### 1. Multi-LLM Evaluation on ScopeConflict-Bench-200 (`test=100`, `alpha=0.05`, Kaggle T4x2, `BGE-large`)
 
-| LLM | Pipeline | NDCG@10 | Action Acc | Epistemic Risk | Fact Hit | Leak | Index (s) | p50 (ms) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Qwen2.5-7B` | `v0_naive` (Dense BGE-large) | 0.964 | 0.580 | 0.420 | 0.683 | 0.060 | 2.3 | 1,827 |
-| `Qwen2.5-7B` | `v1_hybrid` (Tables + ACL + RRF) | 0.977 | 0.580 | 0.420 | 0.634 | 0.030 | 0.9 | 1,402 |
-| `Qwen2.5-7B` | `LlamaIndex` (VectorStoreIndex) | 0.970 | 0.580 | 0.420 | 0.683 | 0.060 | 22.1 | 1,660 |
-| `Qwen2.5-7B` | `v1.5b` (TRAQ Binary CRC) | 0.977 | 0.690 | 0.300 | 0.646 | 0.030 | 0.9 | 1,162 |
-| `Qwen2.5-7B` | `v1.5c` (Astute 2-Step LLM-Judge) | 0.977 | 0.750 | 0.120 | 0.585 | 0.020 | 0.9 | 3,511 |
-| `Qwen2.5-7B` | `v1.5a` (ConflictRAG-style scalar) | 0.977 | 0.800 | 0.030 | 0.634 | 0.020 | 0.9 | 907 |
-| `Qwen2.5-7B` | `v2_no_po` (Ablation: no SPODEG) | 0.985 | 0.850 | 0.050 | 0.707 | 0.020 | 0.9 | 1,346 |
-| `Qwen2.5-7B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | **0.050** | **0.707** | **0.010** | **0.9** | **1,404** |
-| `Llama-3.1-8B` | `LlamaIndex` (VectorStoreIndex) | 0.970 | 0.580 | 0.420 | 0.488 | 0.050 | 8.9 | 3,388 |
-| `Llama-3.1-8B` | `v1.5b` (TRAQ Binary CRC) | 0.977 | 0.690 | 0.300 | 0.634 | 0.030 | 0.9 | 1,006 |
-| `Llama-3.1-8B` | `v1.5c` (Astute 2-Step LLM-Judge) | 0.977 | 0.740 | 0.240 | 0.622 | 0.010 | 0.9 | 4,049 |
-| `Llama-3.1-8B` | `v1.5a` (ConflictRAG-style scalar) | 0.977 | 0.800 | 0.030 | 0.634 | **0.000** | 0.9 | 779 |
-| `Llama-3.1-8B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | **0.050** | **0.707** | **0.010** | **0.9** | **1,327** |
+| LLM | Pipeline | NDCG@10 | Action Acc | `L_CRC` | `L_full` | Utility | Fact Hit | Leak | p50 (ms) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Qwen2.5-7B` | `v0_naive` (Always-Answer) | 0.964 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,827 |
+| `Qwen2.5-7B` | `v1_hybrid` (Always-Answer) | 0.977 | 0.580 | 0.340 | 0.420 | 0.879 | 0.634 | 0.030 | 1,402 |
+| `Qwen2.5-7B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,660 |
+| `Qwen2.5-7B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | **0.030** | **0.030** | 0.758 | 0.634 | 0.020 | **907** |
+| `Qwen2.5-7B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.690 | 0.220 | 0.300 | 0.864 | 0.646 | 0.030 | 1,162 |
+| `Qwen2.5-7B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.750 | 0.070 | 0.120 | 0.758 | 0.585 | 0.020 | 3,511 |
+| `Qwen2.5-7B` | `v2_no_po` (Ablation: no SPODEG) | **0.985** | 0.850 | 0.050 | 0.050 | 0.864 | **0.707** | 0.020 | 1,346 |
+| `Qwen2.5-7B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | **0.010** | 1,404 |
+| `Llama-3.1-8B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.488 | 0.050 | 3,388 |
+| `Llama-3.1-8B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | **0.030** | **0.030** | 0.758 | 0.634 | **0.000** | **779** |
+| `Llama-3.1-8B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.690 | 0.220 | 0.300 | 0.864 | 0.634 | 0.030 | 1,006 |
+| `Llama-3.1-8B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.740 | 0.200 | 0.240 | 0.924 | 0.622 | 0.010 | 4,049 |
+| `Llama-3.1-8B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | 0.010 | 1,327 |
 
-*Paired sign-flip permutation significance (`B=2000`): DECO-RAG beats LlamaIndex, TRAQ, and Astute 2-Step LLM-Judge at `p = 0.0005`, and beats ConflictRAG-style scalar credibility and `v2_no_po` at `p = 0.0015`. Indexes `10x-24x` faster than LlamaIndex and runs `2.5x-3.0x` faster than 2-step LLM adjudication.*
+*Paired sign-flip permutation significance (`B=2000`) with 7-way Holm-Bonferroni correction: DECO-RAG improves Action Accuracy over all seven baselines at `p_Holm = 0.0035` (`p_raw <= 0.0015`). Always-answer baselines (`v0`, `v1`, `LlamaIndex`) score `0.580`, equal to the `ANSWER` base rate. In 20-seed resampling at matched risk (`alpha=0.05`), fair full-loss Binary CRC achieves `L_CRC = 0.046` only by collapsing selective utility to `33.3%` (`37.9%` accuracy), whereas DECO-RAG sustains `97.0%` utility (`92.8%` accuracy, `L_CRC = 0.052 +/- 0.029`).*
 
-### 2. Zero-Shot External Public Benchmarks
+### 2. Ablations & Zero-Shot External Public Benchmarks
 
-- **BEIR SciFact (`BAAI/bge-large-en-v1.5`):** **#1 overall** (`0.7364` NDCG@10, `0.9199` R@20; beats BM25 and static RRF at `p = 0.0005`).
-- **BEIR NFCorpus (`BAAI/bge-large-en-v1.5`):** **#1 overall** (`0.3714` NDCG@10, `0.2319` R@20; beats BM25 and static RRF at `p = 0.0005`).
-- **AAAI 2024 RGB (`noise = 0.6, 0.8`):** Holds `E[L] <= alpha` at every budget (`0.033` risk at `alpha = 0.05` vs. `0.500` Naive/LlamaIndex, `p = 0.0005`).
-- **NeurIPS 2024 IBM WikiContradict + RGB (`N = 603`, 10-seed resampling):** Risk-Budgeted Decoupled 4-CRC satisfies `E[L] <= alpha` across all 5 tested budgets (`0.070` at `alpha = 0.10` vs. `0.372` TRAQ — **59% to 81% lower risk**, `p = 0.0005`, with `4.2%` clean false-alarm rate).
-- **20-Seed CRC Resampling, Cross-Domain Shift & 10x Distractor Stress (E3-E5):** Zero degradation from `59 -> 559` documents (`0.982` NDCG@10, `94.0%` Action Acc, `0.050` risk).
-- **Live Mutation & Self-Healing (E9):** `39.7 ms` 1-doc sync (`7.8x` faster than full rebuild), `100%` fresh accuracy, `0%` stale leaks, and automatic `ESCALATE_CONFLICT -> ANSWER` self-healing.
+- **Missing Metadata Stress Test (`0% -> 100%` stripped):** Even with **100% of document metadata removed**, DECO-RAG retains **`87.0%` action accuracy** and **`L_CRC = 0.030 <= 0.05`** (`86.4%` utility).
+- **Stage 4 Security Ablation:** `100%` indirect prompt-injection recall (`3.5%` clean-doc FP); `98.5%` grounded answer pass rate with `100%` synthetic numeric/SKU hallucination catch rate.
+- **BEIR SciFact & NFCorpus (`BAAI/bge-large-en-v1.5`):** Eliminates static-RRF degradation (`p < 0.001`) and matches dense-only retrieval (`0.7364` vs. `0.7346` SciFact, `p=0.45`; `0.3714` vs. `0.3694` NFCorpus, `p=0.34`).
+- **AAAI 2024 RGB (`noise = 0.6, 0.8`, repurposed routing):** Holds `E[L_CRC] <= alpha` at all budgets (`0.033` risk at `alpha = 0.05`, `0.770` false-refusal rate; `0.120` risk at `alpha = 0.15`, `0.405`/`0.475` false-refusal rate).
+- **NeurIPS 2024 IBM WikiContradict + RGB (`N = 603`, 10-seed, fixed 50/50 split):** Independent Decoupled 4-CRC holds `E[L_CRC] <= alpha` on 5/5 budgets (`0.007`–`0.154`) and outperforms fair full-loss Binary CRC in routing accuracy (`0.341`–`0.383` vs. `0.258`–`0.304`), while honestly highlighting that weak 82M NLI limits clean-answer utility (`0.000`–`0.219`) under tight `alpha`.
+- **Live Mutation Sync (E9, `n=13` checks):** Matches full-rebuild freshness (`1.000` fresh acc, `0.000` stale leak) while cutting update latency `8.0x` for single-doc edits (`36.7 ms` vs. `292.6 ms`) and `2.8x` for 12-doc batches (`108.7 ms` vs. `300.6 ms`).
 
 ---
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from decorag.eval.metrics import epistemic_risk_loss
+from decorag.eval.metrics import crc_controlled_risk_loss
 from decorag.schemas import EpistemicAction
 
 
@@ -92,7 +92,7 @@ def calibrate_4state_crc(
     for lam in grid:
         l_cov, l_conf = map_lambda_to_thresholds(float(lam))
         losses = [
-            epistemic_risk_loss(
+            crc_controlled_risk_loss(
                 pt.expected_action,
                 predict_4state_action(
                     pt.coverage_score,
@@ -130,16 +130,19 @@ def calibrate_4state_crc(
 def calibrate_decoupled_4state_crc(
     cal_points: list[CalibrationPoint],
     alpha: float = 0.10,
-    abs_budget_share: float | None = None,
+    abs_budget_share: float = 0.5,
 ) -> FourStateCRCParams:
-    """Risk-Budgeted Decoupled 4-CRC (Theorem 1 Extension via Linearity of Expectation).
+    """Decoupled 4-State Conformal Risk Control with strictly fixed losses (Theorem 1).
 
-    Splits total target risk budget alpha = alpha_abs + alpha_conf and independently calibrates:
-      1) lambda_cov on arbitrary-scale coverage scores (e.g., raw neural logits, zero saturation!)
-         to bound abstention/hallucination risk E[L_abs] <= alpha_abs.
-      2) lambda_conf on contradiction intensity scores in [0, 1] to bound silent-conflict
-         collapse risk E[L_conf] <= alpha_conf.
-    By linearity of expectation, E[L_total] <= E[L_abs] + E[L_conf] <= alpha_abs + alpha_conf = alpha.
+    Splits total target risk budget a priori into alpha_abs = share * alpha and
+    alpha_conf = (1 - share) * alpha (where `abs_budget_share` is fixed BEFORE seeing D_cal,
+    e.g., 0.5 by default or estimated strictly on D_dev), and independently calibrates:
+      1) lambda_cov on arbitrary-scale coverage scores to bound E[L_abs] <= alpha_abs.
+      2) lambda_conf on contradiction intensity scores using the fixed upper-bound loss
+         L_conf(t) = I[y == ESCALATE_CONFLICT and conflict_score < t] (strictly independent
+         of lambda_cov, preserving exchangeability) to bound E[L_conf] <= alpha_conf.
+    By Theorem 1 of Angelopoulos et al. (2024) and linearity of expectation:
+        E[L_CRC(Y_test, pi(X_test))] <= E[L_abs] + E[L_conf] <= alpha_abs + alpha_conf = alpha.
     """
     n = len(cal_points)
     if n == 0:
@@ -153,33 +156,20 @@ def calibrate_decoupled_4state_crc(
             n_cal=0,
         )
 
-    has_abstain = any(p.expected_action == EpistemicAction.ABSTAIN for p in cal_points)
-    has_conflict = any(p.expected_action == EpistemicAction.ESCALATE_CONFLICT for p in cal_points)
-
-    if abs_budget_share is not None:
-        share_abs = abs_budget_share
-    elif has_abstain and has_conflict:
-        n_abs = sum(1 for p in cal_points if p.expected_action == EpistemicAction.ABSTAIN)
-        n_conf = sum(1 for p in cal_points if p.expected_action == EpistemicAction.ESCALATE_CONFLICT)
-        share_abs = n_abs / max(1, n_abs + n_conf)
-    elif has_abstain:
-        share_abs = 1.0
-    elif has_conflict:
-        share_abs = 0.0
-    else:
-        share_abs = 0.5
-
+    share_abs = float(max(0.0, min(1.0, abs_budget_share)))
     alpha_abs = alpha * share_abs
     alpha_conf = alpha * (1.0 - share_abs)
 
-    # 1. Calibrate lambda_cov over exact empirical coverage quantiles (scale-invariant!)
+    # 1. Calibrate lambda_cov over exact empirical coverage quantiles (scale-invariant)
     cov_candidates = sorted({p.coverage_score for p in cal_points})
-    cov_grid = [cov_candidates[0] - 1e-6] + [
-        0.5 * (cov_candidates[i] + cov_candidates[i + 1]) for i in range(len(cov_candidates) - 1)
-    ] + [cov_candidates[-1] + 1e-6]
+    cov_grid = (
+        [cov_candidates[0] - 1e-6]
+        + [0.5 * (cov_candidates[i] + cov_candidates[i + 1]) for i in range(len(cov_candidates) - 1)]
+        + [cov_candidates[-1] + 1e-6]
+    )
 
     chosen_cov = cov_grid[-1]
-    if not has_abstain:
+    if alpha_abs <= 0.0:
         chosen_cov = cov_grid[0]
     else:
         for thresh in cov_grid:
@@ -193,24 +183,22 @@ def calibrate_decoupled_4state_crc(
             if bound_abs <= alpha_abs:
                 break
 
-    # 2. Calibrate lambda_conf over exact empirical conflict quantiles (higher -> less escalation, lower -> more)
+    # 2. Calibrate lambda_conf independently (NO dependence on chosen_cov -> preserves exchangeability!)
     conf_candidates = sorted({p.conflict_score for p in cal_points}, reverse=True)
-    conf_grid = [conf_candidates[0] + 1e-6] + [
-        0.5 * (conf_candidates[i] + conf_candidates[i + 1]) for i in range(len(conf_candidates) - 1)
-    ] + [max(0.0, conf_candidates[-1] - 1e-6)]
+    conf_grid = (
+        [conf_candidates[0] + 1e-6]
+        + [0.5 * (conf_candidates[i] + conf_candidates[i + 1]) for i in range(len(conf_candidates) - 1)]
+        + [max(0.0, conf_candidates[-1] - 1e-6)]
+    )
 
     chosen_conf = conf_grid[-1]
-    if not has_conflict:
+    if alpha_conf <= 0.0:
         chosen_conf = 1.01
     else:
         for thresh in conf_grid:
             conf_losses = [
                 1.0
-                if (
-                    p.expected_action == EpistemicAction.ESCALATE_CONFLICT
-                    and p.coverage_score >= chosen_cov
-                    and p.conflict_score < thresh
-                )
+                if (p.expected_action == EpistemicAction.ESCALATE_CONFLICT and p.conflict_score < thresh)
                 else 0.0
                 for p in cal_points
             ]
@@ -221,7 +209,7 @@ def calibrate_decoupled_4state_crc(
                 break
 
     total_losses = [
-        epistemic_risk_loss(
+        crc_controlled_risk_loss(
             p.expected_action,
             predict_4state_action(p.coverage_score, p.conflict_score, p.has_scope_split, chosen_cov, chosen_conf),
         )
@@ -244,20 +232,24 @@ def calibrate_binary_crc(
     cal_points: list[CalibrationPoint],
     alpha: float = 0.10,
     grid_size: int = 201,
+    full_loss: bool = False,
 ) -> tuple[float, float]:
-    """Calibrate TRAQ-style binary {ANSWER, ABSTAIN} Conformal Risk Control on D_cal.
+    """Calibrate binary {ANSWER, ABSTAIN} Conformal Risk Control on D_cal.
 
-    Scale-invariant over empirical coverage scores so it works identically on [0, 1] scores
-    or raw uncompressed cross-encoder logits.
+    When `full_loss=False` (abstention-only), calibrates only on ABSTAIN mis-answers (showing
+    risk violation when conflicts are unmodeled). When `full_loss=True`, calibrates on the exact
+    same `crc_controlled_risk_loss` as DECO-RAG, providing a matched-risk baseline for utility comparisons.
     """
     n = len(cal_points)
     if n == 0:
         return 0.50, 1.0
 
     cov_candidates = sorted({p.coverage_score for p in cal_points})
-    grid = [cov_candidates[0] - 1e-6] + [
-        0.5 * (cov_candidates[i] + cov_candidates[i + 1]) for i in range(len(cov_candidates) - 1)
-    ] + [cov_candidates[-1] + 1e-6]
+    grid = (
+        [cov_candidates[0] - 1e-6]
+        + [0.5 * (cov_candidates[i] + cov_candidates[i + 1]) for i in range(len(cov_candidates) - 1)]
+        + [cov_candidates[-1] + 1e-6]
+    )
 
     chosen_lam = grid[-1]
     chosen_bound = 1.0
@@ -265,7 +257,10 @@ def calibrate_binary_crc(
         losses = []
         for pt in cal_points:
             pred = EpistemicAction.ABSTAIN if pt.coverage_score < float(lam) else EpistemicAction.ANSWER
-            loss = 1.0 if (pt.expected_action == EpistemicAction.ABSTAIN and pred == EpistemicAction.ANSWER) else 0.0
+            if full_loss:
+                loss = crc_controlled_risk_loss(pt.expected_action, pred)
+            else:
+                loss = 1.0 if (pt.expected_action == EpistemicAction.ABSTAIN and pred == EpistemicAction.ANSWER) else 0.0
             losses.append(loss)
         emp = float(np.mean(losses))
         bound = (n / (n + 1.0)) * emp + (1.0 / (n + 1.0))

@@ -53,22 +53,31 @@ def ndcg_at_k(retrieved_doc_ids: list[str], relevant_doc_ids: list[str], k: int 
     return dcg / idcg if idcg > 0 else 0.0
 
 
-def epistemic_risk_loss(expected: EpistemicAction, predicted: EpistemicAction) -> float:
-    """Monotone epistemic safety loss L(y, pi_lambda(q)) in {0.0, 1.0}.
+def crc_controlled_risk_loss(expected: EpistemicAction, predicted: EpistemicAction) -> float:
+    """Strictly monotone safety loss L_CRC(y, pi(q)) in {0.0, 1.0} controlled by Theorem 1.
 
-    Unsafe collapse errors incur loss 1.0:
-    - Answering (ANSWER or CONDITIONAL) when ground truth is ABSTAIN (hallucination / ACL violation)
-    - Issuing a single ANSWER when ground truth is ESCALATE_CONFLICT or CONDITIONAL
-      (silent conflict or scope collapse)
-    - Issuing CONDITIONAL when ground truth is ESCALATE_CONFLICT (treating unresolved
-      same-scope contradiction as benign scope split)
+    Penalizes the two threshold-controlled unsafe actions:
+    - Answering (ANSWER or CONDITIONAL) when ground truth is ABSTAIN
+    - Failing to escalate or abstain (ANSWER or CONDITIONAL) when ground truth is ESCALATE_CONFLICT
+
+    Because increasing lambda_cov or decreasing lambda_conf can only shift predictions toward
+    ABSTAIN or ESCALATE_CONFLICT, L_CRC is strictly non-increasing in conservatism.
+    """
+    if expected in (EpistemicAction.ABSTAIN, EpistemicAction.ESCALATE_CONFLICT):
+        return 1.0 if predicted in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL) else 0.0
+    return 0.0
+
+
+def epistemic_risk_loss(expected: EpistemicAction, predicted: EpistemicAction) -> float:
+    """Full 4-state epistemic collapse loss L_full(y, pi(q)) in {0.0, 1.0}.
+
+    Extends L_CRC by also penalizing scope collapse (issuing a single ANSWER when ground truth
+    is CONDITIONAL), which is governed by SPODEG scope-disjoint detection rather than CRC thresholds.
     Conservative over-caution (ABSTAIN/ESCALATE when ground truth is ANSWER) has safety loss 0.0
     and is tracked separately via `selective_utility` and `action_accuracy`.
     """
-    if expected == EpistemicAction.ABSTAIN:
-        return 1.0 if predicted in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL) else 0.0
-    if expected == EpistemicAction.ESCALATE_CONFLICT:
-        return 1.0 if predicted in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL) else 0.0
+    if crc_controlled_risk_loss(expected, predicted) > 0.0:
+        return 1.0
     if expected == EpistemicAction.CONDITIONAL:
         return 1.0 if predicted == EpistemicAction.ANSWER else 0.0
     return 0.0

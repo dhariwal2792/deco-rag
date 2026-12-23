@@ -131,12 +131,13 @@ def run_e9a_live_mutation() -> dict[str, Any]:
     deco_batch_inc.index_documents(batch_mut_docs)
     batch_inc_ms = (time.perf_counter() - t0) * 1000.0
 
-    # Full rebuild on batch_mut_docs
+    # Full rebuild on batch_mut_docs using the exact same pre-edit CRC thresholds (apples-to-apples!)
     deco_batch_full = V2DecoRAGPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), alpha=0.05, neural_reranker=reranker, neural_nli=nli)
     t0 = time.perf_counter()
     deco_batch_full.index_documents(batch_mut_docs)
     batch_full_ms = (time.perf_counter() - t0) * 1000.0
-    deco_batch_full.calibrate(cal_queries)
+    deco_batch_full._lambda_cov = deco_batch_inc._lambda_cov
+    deco_batch_full._lambda_conf = deco_batch_inc._lambda_conf
 
     def _score_freshness(pipe: V2DecoRAGPipeline) -> dict[str, Any]:
         fresh_hits = 0
