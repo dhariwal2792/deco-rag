@@ -1,3 +1,5 @@
+![DECO-RAG: Conflict-Safe Enterprise RAG](assets/social_preview.png)
+
 # DECO-RAG: Conflict-Safe Enterprise RAG with Partial-Order Reasoning & Conformal Risk Control
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](https://github.com/dhariwal2792/deco-rag/blob/main/paper/deco_rag_paper.pdf)
