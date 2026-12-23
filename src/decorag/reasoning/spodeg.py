@@ -25,17 +25,16 @@ from decorag.schemas import (
 
 # General numeric constraint extractors (dimension -> regex capturing numeric value)
 _CONSTRAINT_PATTERNS: dict[str, re.Pattern[str]] = {
-    "duration_days": re.compile(r"\b(?:(\d+(?:\.\d+)?)[-\s]+days?|day\s+(\d+))\b", re.IGNORECASE),
+    "duration_days": re.compile(
+        r"\b(?:(\d+(?:\.\d+)?)(?:[-\s]+(?:[a-z]+\s+){0,2})days?|day\s+(\d+))\b",
+        re.IGNORECASE,
+    ),
     "duration_hours": re.compile(r"\b(\d+(?:\.\d+)?)[-\s]+hours?\b", re.IGNORECASE),
     "money": re.compile(r"\$(\d+(?:,\d+)*(?:\.\d+)?)"),
     "percent": re.compile(r"\b(\d+(?:\.\d+)?)%"),
     "rate_rpm": re.compile(r"\b(\d+)\s+(?:[a-z]+\s+)?requests?\s+per\s+minute\b", re.IGNORECASE),
     "payload_kb": re.compile(r"\b(\d+)\s*kb\b", re.IGNORECASE),
     "char_len": re.compile(r"\b(\d+)\s+characters?\b", re.IGNORECASE),
-    "rollover_days": re.compile(
-        r"\b(?:maximum\s+of|up\s+to)\s+(\d+)\s+(?:unused\s+)?(?:pto\s+)?days?\b",
-        re.IGNORECASE,
-    ),
 }
 
 # Generic modal/boolean policy polarity opposite pair (zero benchmark-specific wording)
@@ -314,7 +313,11 @@ def run_spodeg(
                             reason=reason,
                         )
                     )
-                elif ei.scope.is_disjoint_from(ej.scope):
+                elif (
+                    ei.scope.is_disjoint_from(ej.scope)
+                    and ei.status == DocumentStatus.ACTIVE
+                    and ej.status == DocumentStatus.ACTIVE
+                ):
                     scope_pairs.append((ei.chunk_id, ej.chunk_id))
                     edges.append(
                         GraphEdge(

@@ -36,11 +36,11 @@
 
 \begin{abstract}
 Retrieval-Augmented Generation (RAG) systems often fail silently on enterprise corpora containing superseded drafts, region- or version-scoped policies (such as EU versus US rules or firmware \texttt{v3.2} versus \texttt{v3.12}), unresolved active contradictions, structured SKU tables, access-control boundaries, and indirect prompt injections.
-We identify two structural limitations in current conflict-handling and conformal RAG designs: (1) \emph{total-order collapse}, where scalar credibility or argument scoring collapses incomparable scoped policies or treats superseded drafts as active conflicts; and (2) \emph{binary conformal trade-offs}, where binary \{\texttt{ANSWER}, \texttt{ABSTAIN}\} conformal gates either violate risk bounds when calibrated solely on abstention or sacrifice selective utility when calibrated on the full conflict-and-abstention loss.
+We identify two structural limitations in current conflict-handling and conformal RAG designs: (1) \emph{total-order collapse}, where scalar credibility or argument scoring collapses incomparable scoped policies or treats superseded drafts as active conflicts; and (2) \emph{binary conformal action limitations}, where coverage-only binary \{\texttt{ANSWER}, \texttt{ABSTAIN}\} conformal gates either breach risk bounds or lose utility under conflict, and even a conflict-aware binary gate cannot distinguish active policy contradictions requiring human escalation from missing evidence or preserve scope-disjoint branches.
 
-We present \textbf{DECO-RAG} (\emph{Defeasible Partial-Order Conformal Risk-Controlled RAG}), a pre-generation neuro-symbolic layer built around two core mechanisms: (i) \textbf{SPODEG}, an acyclic defeasible evidence graph whose transitive closure forms a strict partial order separating \emph{defeasible supersession}, \emph{scope-disjoint coexistence}, and \emph{incomparable active conflict} without extra LLM calls; and (ii) \textbf{4-CRC}, which extends Conformal Risk Control to four epistemic actions \{\texttt{ANSWER}, \texttt{CONDITIONAL}, \texttt{ESCALATE\_CONFLICT}, \texttt{ABSTAIN}\} with a finite-sample risk guarantee $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ over unsafe answers and missed conflict escalations. We pair these with query-adaptive hybrid fusion (\textbf{Q-RRF}), incremental SHA-256 table ingestion, and a prompt-injection sanitizer with post-generation span checks.
+We present \textbf{DECO-RAG} (\emph{Defeasible Partial-Order Conformal Risk-Controlled RAG}), a pre-generation neuro-symbolic layer built around two core mechanisms: (i) \textbf{SPODEG}, an acyclic defeasible evidence graph whose transitive closure forms a strict partial order separating \emph{defeasible supersession}, \emph{scope-disjoint coexistence}, and \emph{incomparable active conflict} without extra LLM calls; and (ii) \textbf{4-CRC}, which extends Conformal Risk Control to four epistemic actions \{\texttt{ANSWER}, \texttt{CONDITIONAL}, \texttt{ESCALATE\_CONFLICT}, \texttt{ABSTAIN}\} with a finite-sample risk guarantee $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ over unsafe answers and missed conflict escalations. We pair these with query-adaptive hybrid fusion (\textbf{Q-RRF}), incremental SHA-256 table ingestion, and lightweight prompt-injection sanitization.
 
-On our 200-query \textbf{ScopeConflict-Bench-200} benchmark (\texttt{cal}=60, blind \texttt{test}=100, $\alpha=0.05$) with \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B}, DECO-RAG achieves \textbf{94.0\%} four-state action accuracy, \textbf{97.0\%} selective utility, and \textbf{0.040} CRC-controlled risk ($0.050$ full four-state risk). In 20-seed resampling at matched risk ($\alpha=0.05$), DECO-RAG retains $97.0\%$ selective utility ($92.8\%$ accuracy, $L_{\text{CRC}}=0.052\pm 0.029$) whereas fair full-loss binary CRC drops to $33.3\%$ utility ($37.9\%$ accuracy, $L_{\text{CRC}}=0.046$). Even with $100\%$ of document metadata stripped, DECO-RAG retains $87.0\%$ accuracy at $L_{\text{CRC}}=0.030$. On external public benchmarks, Q-RRF eliminates static-RRF degradation on \textbf{BEIR SciFact} and \textbf{NFCorpus} ($p<0.001$) while matching dense retrieval; on repurposed routing evaluations over \textbf{AAAI 2024 RGB} and \textbf{NeurIPS 2024 IBM WikiContradict}, decoupled 4-CRC maintains $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ across all tested budgets even under a compact 82M NLI detector, while exposing a clear risk-utility trade-off when NLI recall is limited.
+On our 200-query \textbf{ScopeConflict-Bench-200} benchmark (\texttt{cal}=60, blind \texttt{test}=100, $\alpha=0.05$) with \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B}, DECO-RAG achieves \textbf{94.0\%} four-state action accuracy, \textbf{97.0\%} selective utility, and \textbf{0.040} CRC-controlled risk ($0.050$ full four-state risk). In 20-seed resampling at matched risk ($\alpha=0.05$), coverage-only full-loss binary CRC drops to $31.2\%$ exact utility; equipping the binary gate with the same conflict detector recovers $86.6\%$ exact utility ($98.2\%$ on \texttt{ANSWER} items) at matched $L_{\text{CRC}}=0.052$, while DECO-RAG's four-action space adds $+20.7$ points in four-state routing accuracy ($92.8\%$ vs.\ $72.1\%$), preserves scope-disjoint \texttt{CONDITIONAL} answers ($L_{\text{full}}=0.060$ vs.\ $0.129$), and separates conflict escalation from abstention. Content-level metadata ablations show that missing metadata degrades safely ($0.062$ supersession stale leak even at $100\%$ drop) whereas adversarial mislabeling of stale drafts as active legal documents severely raises stale leakage ($0.312$--$0.938$). On external public benchmarks, Q-RRF eliminates static-RRF degradation on \textbf{BEIR SciFact} and \textbf{NFCorpus} ($p<0.001$) while matching dense retrieval; on repurposed routing evaluations over \textbf{AAAI 2024 RGB} and \textbf{NeurIPS 2024 IBM WikiContradict}, decoupled 4-CRC maintains $\mathbb{E}[L_{\text{CRC}}] \le \alpha$ across all tested budgets even under an 82M NLI detector, while exposing low clean-answer utility and low open-domain NLI precision (confirmed in a case study on 18 official Python PEPs).
 \end{abstract}
 
 \section{Introduction}
@@ -59,7 +59,7 @@ In our experiments with \texttt{Llama-3.1-8B} and \texttt{Qwen2.5-7B} on enterpr
 Recent conflict-aware and conformal RAG work addresses aspects of this problem \citep{xu2024survey,kang2024crag,li2024traq}, yet two structural limitations persist:
 \begin{enumerate}[leftmargin=*,nosep]
   \item \textbf{Total-Order Collapse:} Argumentation and credibility rankers such as ArgRAG \citep{zhu2025argrag} and ConflictRAG \citep{wang2026conflictrag} resolve disagreements through scalar scores. A total order conflates three distinct cases: active EU and US policies are \emph{incomparable} (both remain valid under their respective scopes), a 2026 signed legal contract \emph{defeasibly supersedes} a 2024 draft (not an active conflict), and two equal-authority active policies form an \emph{unresolved active conflict} requiring human escalation.
-  \item \textbf{Binary Conformal Risk-Utility Bottleneck:} Applying Conformal Risk Control (CRC) \citep{angelopoulos2024conformal} to a binary \{\texttt{ANSWER}, \texttt{ABSTAIN}\} gate leaves an unavoidable dilemma under inter-context conflict. If calibrated only on unanswerable abstention errors, the binary gate violates the target risk level $\alpha$ whenever high-scoring passages contradict each other. If calibrated fairly on the full conflict-and-abstention loss, it can satisfy $\alpha$ only by abstaining aggressively on clean answerable queries because it cannot route conflicts to escalation.
+  \item \textbf{Binary Conformal Action Limitations:} Applying Conformal Risk Control (CRC) \citep{angelopoulos2024conformal} to a binary \{\texttt{ANSWER}, \texttt{ABSTAIN}\} gate has two limitations under inter-context conflict. A coverage-only binary gate either violates $\alpha$ when calibrated solely on abstention or sacrifices selective utility when calibrated on the full loss. Even when equipped with a conflict detector (abstaining on conflicts), a binary gate still conflates \emph{missing evidence} (\texttt{ABSTAIN}) with \emph{active equal-authority policy contradictions requiring owner escalation} (\texttt{ESCALATE\_CONFLICT}) and collapses scope-disjoint rules (\texttt{CONDITIONAL}) into a single answer.
 \end{enumerate}
 
 We address both gaps with \textbf{DECO-RAG}. Our core contributions are:
@@ -116,11 +116,11 @@ For distinct candidates $e_i, e_j \in E_K(q)$, we write $e_i \succ e_j$ iff $\si
 (2) $r(s_i) = r(s_j)$, scopes are nested ($\sigma_i \supseteq \sigma_j$ or $\sigma_j \supseteq \sigma_i$), and $(a_i, \tau_i) >_{\text{lex}} (a_j, \tau_j)$.
 \end{definition}
 
-Note that $\succ$ itself need not be directly transitive across non-nested overlapping scopes (e.g., $\{\text{EU},\text{US}\} \supseteq \{\text{EU}\} \subseteq \{\text{EU},\text{APAC}\}$). However, $\succ$ is strictly acyclic, so its transitive closure yields a strict partial order:
+Note that $\succ$ itself need not be directly transitive across non-nested overlapping scopes (e.g., $\{\text{EU},\text{US}\} \supseteq \{\text{EU}\} \subseteq \{\text{EU},\text{APAC}\}$). Letting $\succ_{\text{reb}}$ denote $\succ$ restricted to rebutting pairs satisfying $c(e_i, e_j) \ge \tau_{\text{reb}}$, both $\succ$ and $\succ_{\text{reb}}$ are strictly acyclic, so their transitive closures yield strict partial orders:
 
 \begin{proposition}[Acyclicity, Partial-Order Closure, and Frontier Existence]
 \label{prop:po}
-On any finite candidate set $E_K(q)$, the relation $\succ$ is irreflexive, asymmetric, and acyclic. Consequently, its transitive closure $\succ^+$ is a strict partial order, and the maximal undominated frontier $\mathcal{F}(q) = \{e \in E_K(q) : \nexists e' \in E_K(q),\, e' \succ e\}$ is guaranteed to be non-empty whenever $E_K(q) \neq \emptyset$. Two chunks with disjoint scopes ($\sigma_i \cap \sigma_j = \emptyset$) or equal $(r(s), a, \tau)$ are incomparable under $\succ$. Pairwise reduction takes at most $O(K^2)$ checks ($K \le 10$).
+On any finite candidate set $E_K(q)$, both $\succ$ and its rebuttal restriction $\succ_{\text{reb}}$ are irreflexive, asymmetric, and acyclic. Consequently, $\succ_{\text{reb}}^+$ is a strict partial order, and the surviving undominated frontier $\mathcal{F}(q) = \{e \in E_K(q) : \nexists e' \in E_K(q),\, e' \succ_{\text{reb}} e\}$ is guaranteed to be non-empty whenever $E_K(q) \neq \emptyset$. Two chunks with disjoint scopes ($\sigma_i \cap \sigma_j = \emptyset$) or equal $(r(s), a, \tau)$ are incomparable under $\succ$. Pairwise reduction takes at most $O(K^2)$ checks ($K \le 10$).
 \end{proposition}
 
 \paragraph{Authority versus Lex Specialis.}
@@ -131,13 +131,13 @@ Explicit query scope bindings $\sigma(q)$ are matched against the corpus scope v
 \begin{equation}
   c(e_i, e_j) = \max\!\Big(p_{\text{NLI-contra}}(t_i, t_j),\; c_{\text{symbolic}}(t_i, t_j)\Big),
 \end{equation}
-combining a single batched pass of a local NLI cross-encoder with generic numeric/unit clash detectors (durations, currencies, percentages, rates, sizes, character limits) and one generic modal polarity check (\texttt{mandatory/required} vs.\ \texttt{optional/disabled/not required}), using no benchmark-specific wording.
+combining a single batched pass of a local NLI cross-encoder with generic numeric/unit regex extractors (durations in days/hours, currencies, percentages, request rates, payload sizes, character counts) and one generic modal polarity check (\texttt{mandatory/required} vs.\ \texttt{optional/disabled/not required}), using no domain- or benchmark-specific wording.
 
 \paragraph{Defeasible Reduction Operator.}
 For each cross-document pair with $c(e_i, e_j) \ge \tau_{\text{reb}}$ ($\tau_{\text{reb}}=0.55$, tuned on \texttt{dev}):
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Defeasible Supersession:} If $e_i \succ e_j$, prune $e_j$ from the frontier and log a \texttt{SUPERSEDES} edge.
-  \item \textbf{Scope-Disjoint Coexistence:} If incomparable and $\sigma_i \cap \sigma_j = \emptyset$, retain both in $\mathcal{P}_{\text{cond}}$.
+  \item \textbf{Defeasible Supersession:} If $e_i \succ_{\text{reb}} e_j$, prune $e_j$ from the frontier and log a \texttt{SUPERSEDES} edge.
+  \item \textbf{Scope-Disjoint Coexistence:} If incomparable, $\sigma_i \cap \sigma_j = \emptyset$, and both $e_i, e_j$ are active ($r(s_i)=r(s_j)=1$), retain both in $\mathcal{P}_{\text{cond}}$.
   \item \textbf{Incomparable Active Conflict:} If incomparable, $\sigma_i \cap \sigma_j \neq \emptyset$, and both $e_i, e_j$ are active ($r(s_i)=r(s_j)=1$), record $(e_i, e_j, c)$ in $\mathcal{P}_{\text{conf}}$.
 \end{enumerate}
 Pairs involving pruned chunks are removed from $\mathcal{P}_{\text{cond}}$ and $\mathcal{P}_{\text{conf}}$, leaving surviving frontier $\mathcal{F}(q)$ and conflict intensity $s_{\text{conf}}(q) = \max_{(i,j,c)\in\mathcal{P}_{\text{conf}}} c$ (or $0$ if empty).
@@ -232,7 +232,7 @@ LLM & Pipeline & NDCG@10 $\uparrow$ & Action Acc $\uparrow$ & $L_{\text{CRC}}$ $
  & \texttt{LlamaIndex} (Always-Answer) & 0.970 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.683 & 0.060 & 1,637 \\
  & \texttt{v1.5a} (Scalar Credibility) & 0.977 & 0.800$^\dagger$ & 0.030 & 0.030 & 0.758 & 0.634 & 0.020 & 900 \\
  & \texttt{v1.5b} (Binary CRC, Abstention-Only) & 0.977 & 0.700$^\dagger$ & 0.210$^\dagger$ & 0.290$^\dagger$ & 0.864 & 0.646 & 0.030 & 1,139 \\
- & \texttt{v1.5b} (Binary CRC, Full-Loss) & 0.977 & 0.340$^\dagger$ & \textbf{0.000} & \textbf{0.020} & 0.242 & 0.146 & \textbf{0.000} & \textbf{45} \\
+ & \texttt{v1.5b} (Binary CRC, Full-Loss) & 0.977 & 0.340$^\dagger$ & \textbf{0.000} & \textbf{0.020} & 0.242 & 0.146 & \textbf{0.000} & 45 \\
  & \texttt{v1.5c} (Two-Step LLM Judge) & 0.977 & 0.750$^\dagger$ & 0.070 & 0.120 & 0.758 & 0.585 & 0.020 & 3,467 \\
  & \texttt{v2\_no\_po} (Ablation: no SPODEG) & \textbf{0.985} & 0.850$^\dagger$ & 0.050 & 0.050 & 0.864 & \textbf{0.707} & 0.020 & 1,302 \\
  & \texttt{v2\_no\_firewall} (Ablation: no Stage 4) & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & 0.695 & 0.010 & 1,253 \\
@@ -244,7 +244,7 @@ LLM & Pipeline & NDCG@10 $\uparrow$ & Action Acc $\uparrow$ & $L_{\text{CRC}}$ $
  & \texttt{LlamaIndex} (Always-Answer) & 0.970 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.488 & 0.050 & 3,298 \\
  & \texttt{v1.5a} (Scalar Credibility) & 0.977 & 0.800$^\dagger$ & 0.030 & 0.030 & 0.758 & 0.634 & \textbf{0.000} & 756 \\
  & \texttt{v1.5b} (Binary CRC, Abstention-Only) & 0.977 & 0.700$^\dagger$ & 0.210$^\dagger$ & 0.290$^\dagger$ & 0.864 & 0.634 & 0.030 & 969 \\
- & \texttt{v1.5b} (Binary CRC, Full-Loss) & 0.977 & 0.340$^\dagger$ & \textbf{0.000} & \textbf{0.020} & 0.242 & 0.134 & \textbf{0.000} & \textbf{58} \\
+ & \texttt{v1.5b} (Binary CRC, Full-Loss) & 0.977 & 0.340$^\dagger$ & \textbf{0.000} & \textbf{0.020} & 0.242 & 0.134 & \textbf{0.000} & 58 \\
  & \texttt{v1.5c} (Two-Step LLM Judge) & 0.977 & 0.740$^\dagger$ & 0.200$^\dagger$ & 0.240$^\dagger$ & 0.924 & 0.622 & 0.010 & 3,962 \\
  & \texttt{v2\_no\_po} (Ablation: no SPODEG) & \textbf{0.985} & 0.850$^\dagger$ & 0.050 & 0.050 & 0.864 & 0.695 & 0.010 & 1,291 \\
  & \texttt{v2\_no\_firewall} (Ablation: no Stage 4) & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & 0.671 & 0.010 & 1,137 \\
@@ -252,15 +252,15 @@ LLM & Pipeline & NDCG@10 $\uparrow$ & Action Acc $\uparrow$ & $L_{\text{CRC}}$ $
 \bottomrule
 \end{tabular}%
 }
-\caption{Blind \texttt{test}=100 evaluation on \textbf{ScopeConflict-Bench-200} ($N_{\text{cal}}=60$, $\alpha=0.05$, Kaggle T4$\times$2, \texttt{BGE-large}, regex-free SPODEG). $^\dagger$ denotes $p_{\text{Holm}} = 0.0045$ ($p_{\text{raw}} \le 0.0015$) against DECO-RAG after 9-way Holm-Bonferroni correction. Always-answer pipelines (\texttt{v0}, \texttt{v1}, \texttt{LlamaIndex}) score $0.580$, equal to the \texttt{ANSWER} base rate; full-loss binary CRC hits $0.000$ $L_{\text{CRC}}$ only by abstaining on 82/100 queries ($0.242$ utility, $0.134$--$0.146$ Fact Hit). Best value per column is bolded.}
+\caption{Blind \texttt{test}=100 evaluation on \textbf{ScopeConflict-Bench-200} ($N_{\text{cal}}=60$, $\alpha=0.05$, Kaggle T4$\times$2, \texttt{BGE-large}, generic numeric/modal + NLI). $^\dagger$ denotes $p_{\text{Holm}} = 0.0045$ ($p_{\text{raw}} \le 0.0015$) against DECO-RAG after 9-way Holm-Bonferroni correction. Always-answer pipelines (\texttt{v0}, \texttt{v1}, \texttt{LlamaIndex}) score $0.580$, equal to the \texttt{ANSWER} base rate; coverage-only full-loss binary CRC hits $0.000$ $L_{\text{CRC}}$ (and $45$--$58$\,ms p50, unbolded) only by abstaining on 82/100 queries ($0.242$ utility, $0.134$--$0.146$ Fact Hit).}
 \label{tab:main_shootout}
 \end{table*}
 
 Table~\ref{tab:main_shootout} summarizes blind \texttt{test}=100 performance (note that retrieval NDCG@10 is near-saturated at $0.964$--$0.985$ across all pipelines, isolating downstream reasoning and routing):
 \begin{itemize}[leftmargin=*,nosep]
   \item \textbf{Role of Pre-LLM Routing vs.\ Always-Answer RAG:} \texttt{v0\_naive}, \texttt{v1\_hybrid}, and \texttt{LlamaIndex} emit \texttt{ANSWER} on 100/100 queries, so their $0.580$ accuracy equals the \texttt{ANSWER} class base rate and leaves $0.340$ $L_{\text{CRC}}$ risk ($0.420$ $L_{\text{full}}$). Adding DECO-RAG raises Action Accuracy to $0.940$ ($+0.360$, 95\% CI $[+0.26, +0.46]$, $p_{\text{Holm}}=0.0045$), lowers $L_{\text{CRC}}$ to $0.040$ ($\le \alpha=0.05$), and improves Fact Hit over LlamaIndex on \texttt{Llama-3.1-8B} ($0.707$ vs.\ $0.488$). Because routing executes pre-LLM, identical action accuracy and risk across \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B} are expected by design; the two-LLM run validates downstream generation fidelity (Fact Hit) and leakage resistance across model families.
-  \item \textbf{Comparison with Conflict-Aware and Conformal Baselines:} \texttt{v1.5b} (Binary CRC, Full-Loss) meets $\alpha=0.05$ ($L_{\text{CRC}}=0.000$) only by abstaining on 82/100 queries, collapsing Selective Utility to $0.242$ and Fact Hit to $0.134$--$0.146$ ($+0.600$ Action Acc for DECO-RAG, 95\% CI $[+0.49, +0.71]$, $p_{\text{Holm}}=0.0045$). \texttt{v1.5a} (Scalar Credibility) achieves slightly lower risk ($0.030$ vs.\ $0.040$ $L_{\text{CRC}}$, $p=0.90$) by over-abstaining (27/100 abstentions) and collapsing all 8 \texttt{CONDITIONAL} items into \texttt{ESCALATE\_CONFLICT}, dropping Selective Utility to $0.758$ versus DECO-RAG's $0.970$ ($+0.140$ Action Acc, 95\% CI $[+0.05, +0.22]$, $p_{\text{Holm}}=0.0045$). \texttt{v1.5c} (Two-Step LLM Judge) reaches $0.740$--$0.750$ Action Acc ($p_{\text{Holm}}=0.0045$) at $2.5\times$--$3.0\times$ higher p50 latency ($3.47$--$3.96$\,s vs.\ $1.31$--$1.39$\,s). Removing partial-order reduction (\texttt{v2\_no\_po}) removes \texttt{CONDITIONAL} routing and drops Action Acc by $-0.090$ (95\% CI $[+0.04, +0.15]$, $p_{\text{Holm}}=0.0045$).
-  \item \textbf{Stage 4 Firewall Ablation on Real LLMs:} Disabling the prompt-injection sanitizer and XML taint isolation (\texttt{v2\_no\_firewall}) leaves routing unchanged but lowers end-to-end Fact Hit on both LLMs (\texttt{Qwen2.5-7B}: $0.707 \to 0.695$; \texttt{Llama-3.1-8B}: $0.707 \to 0.671$).
+  \item \textbf{Comparison with Conflict-Aware and Conformal Baselines:} \texttt{v1.5b} (Binary CRC, Full-Loss, coverage-only) meets $\alpha=0.05$ ($L_{\text{CRC}}=0.000$) only by abstaining on 82/100 queries, collapsing Selective Utility to $0.242$ and Fact Hit to $0.134$--$0.146$ ($+0.600$ Action Acc for DECO-RAG, 95\% CI $[+0.49, +0.71]$, $p_{\text{Holm}}=0.0045$). \texttt{v1.5a} (Scalar Credibility) achieves slightly lower risk ($0.030$ vs.\ $0.040$ $L_{\text{CRC}}$, $p=0.90$) by over-abstaining (27/100 abstentions) and collapsing all 8 \texttt{CONDITIONAL} items into \texttt{ESCALATE\_CONFLICT}, dropping Selective Utility to $0.758$ versus DECO-RAG's $0.970$ ($+0.140$ Action Acc, 95\% CI $[+0.05, +0.22]$, $p_{\text{Holm}}=0.0045$). \texttt{v1.5c} (Two-Step LLM Judge) reaches $0.740$--$0.750$ Action Acc ($p_{\text{Holm}}=0.0045$) at $2.5\times$--$3.0\times$ higher p50 latency ($3.47$--$3.96$\,s vs.\ $1.31$--$1.39$\,s). Removing partial-order reduction (\texttt{v2\_no\_po}) removes \texttt{CONDITIONAL} routing and drops Action Acc by $0.090$ (95\% CI $[0.04, 0.15]$, $p_{\text{Holm}}=0.0045$).
+  \item \textbf{Stage 4 Firewall Ablation:} Disabling Stage 4 (\texttt{v2\_no\_firewall}) leaves routing and Leak ($0.010$) unchanged, with a small net Fact Hit difference of 1 query on \texttt{Qwen2.5-7B} ($0.707 \to 0.695$) and 3 queries on \texttt{Llama-3.1-8B} ($0.707 \to 0.671$, only 1 of which is a prompt-injection query). With only 7 prompt-injection queries in the blind test split (3 of which still miss Fact Hit with Stage 4 enabled), we treat Stage 4 as lightweight defense-in-depth engineering rather than a validated security benchmark result.
 \end{itemize}
 
 \subsection{Matched-Risk 20-Seed CRC, Domain Shift, and Stress Tests (E3--E5)}
@@ -268,66 +268,67 @@ Table~\ref{tab:main_shootout} summarizes blind \texttt{test}=100 performance (no
 \begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.5pt}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{cccccccc}
+\begin{tabular}{ccccccccc}
 \toprule
- & \multicolumn{3}{c}{\textbf{DECO-RAG 4-CRC}} & \multicolumn{3}{c}{\textbf{Binary CRC (Full-Loss)}} & \textbf{Bin.\ (Abs.)} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-8}
-$\alpha$ & $L_{\text{CRC}}$ $\downarrow$ & Acc $\uparrow$ & Util $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & Acc $\uparrow$ & Util $\uparrow$ & $L_{\text{full}}$ $\downarrow$ \\
+ & \multicolumn{3}{c}{\textbf{DECO-RAG 4-CRC}} & \multicolumn{3}{c}{\textbf{Conf.-Aware Bin.}} & \multicolumn{2}{c}{\textbf{Cov.-Only Bin.}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
+$\alpha$ & $L_{\text{CRC}}$ & Acc & Util & $L_{\text{CRC}}$/$L_{\text{full}}$ & Acc & Util & $L_{\text{CRC}}$ & Util \\
 \midrule
-0.05 & 0.052$\pm$0.029 & \textbf{0.928} & \textbf{0.970} & \textbf{0.046} & 0.379 & 0.333 & 0.285 \\
-0.10 & 0.092$\pm$0.049 & \textbf{0.891} & \textbf{0.976} & \textbf{0.090} & 0.528 & 0.598 & 0.334 \\
-0.15 & \textbf{0.141$\pm$0.061} & \textbf{0.843} & \textbf{0.976} & 0.152 & 0.650 & 0.833 & 0.372 \\
-0.20 & \textbf{0.173$\pm$0.050} & \textbf{0.810} & \textbf{0.976} & 0.202 & 0.683 & 0.948 & 0.395 \\
-0.25 & \textbf{0.193$\pm$0.061} & \textbf{0.792} & 0.977 & 0.247 & 0.672 & \textbf{0.994} & 0.400 \\
+0.05 & 0.052$\pm$0.029 & \textbf{0.928} & \textbf{0.970} & 0.052/0.129 & 0.721 & 0.866 & \textbf{0.046} & 0.312 \\
+0.10 & 0.092$\pm$0.049 & \textbf{0.891} & \textbf{0.976} & 0.092/0.170 & 0.724 & 0.871 & \textbf{0.090} & 0.538 \\
+0.15 & \textbf{0.141$\pm$0.061} & \textbf{0.843} & \textbf{0.976} & 0.141/0.218 & 0.724 & 0.871 & 0.152 & 0.742 \\
+0.20 & \textbf{0.173$\pm$0.050} & \textbf{0.810} & \textbf{0.976} & 0.173/0.251 & 0.724 & 0.871 & 0.202 & 0.839 \\
+0.25 & \textbf{0.193$\pm$0.061} & \textbf{0.792} & \textbf{0.977} & 0.193/0.270 & 0.716 & 0.872 & 0.247 & 0.878 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{E3: 20-seed random exchangeable resampling (\texttt{cal}=60, \texttt{test}=100, M3 Pro). At matched risk ($\alpha=0.05$), fair full-loss binary CRC satisfies $\alpha$ only by collapsing selective utility to $33.3\%$, whereas DECO-RAG sustains $97.0\%$ utility.}
+\caption{E3: 20-seed random exchangeable resampling (\texttt{cal}=60, \texttt{test}=100, M3 Pro). Comparing DECO-RAG against both \textbf{Conflict-Aware Binary CRC} (same $s_{\text{cov}}$ and $s_{\text{conf}}$, mapped to \{\texttt{ANSWER}, \texttt{ABSTAIN}\}) and \textbf{Coverage-Only Full-Loss Binary CRC} isolates the value of conflict detection vs.\ the four-action space.}
 \label{tab:e3_seeds}
 \end{table}
 
-Table~\ref{tab:e3_seeds} directly tests the matched-risk utility trade-off across 20 random exchangeable splits:
+Table~\ref{tab:e3_seeds} decomposes the 20-seed conformal gains cleanly into two parts:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Matched-Risk Utility Advantage:} When Binary CRC is calibrated fairly on the exact same loss $L_{\text{CRC}}$ (\textbf{Binary CRC Full-Loss}), it meets $\alpha=0.05$ ($L_{\text{CRC}}=0.046$) only by abstaining on two-thirds of answerable queries ($33.3\%$ utility, $37.9\%$ accuracy), because a binary gate cannot isolate conflicting high-relevance passages from clean queries. DECO-RAG achieves matched risk ($L_{\text{CRC}}=0.052\pm 0.029$, within $0.07\sigma$ of $0.05$, $\text{SE}=0.0065$; $L_{\text{full}}=0.060$) while preserving \textbf{97.0\% selective utility} ($+63.7$ points, $2.9\times$ higher utility) and $92.8\%$ accuracy.
-  \item \textbf{1D vs.\ Decoupled 4-CRC at Small $n_{\text{cal}}$:} On the fixed split ($n_{\text{cal}}=60$), Decoupled 4-CRC with an a priori 50/50 split ($\alpha_{\text{abs}}=\alpha_{\text{conf}}=0.025$) hits the finite-sample floor $\frac{1}{61}=0.0164$ at $\alpha=0.05$, requiring zero calibration errors on both axes and abstaining heavily ($0.0\%$ risk, $0.0\%$ utility); at $\alpha=0.10$ ($\alpha_{\text{abs}}=\alpha_{\text{conf}}=0.05$), Decoupled 4-CRC recovers full $94.0\%$ accuracy, $97.0\%$ utility, and $0.040$ $L_{\text{CRC}}$ (versus $36.4\%$ utility for full-loss binary CRC). Thus 1D 4-CRC is preferable when $n_{\text{cal}}$ is small, while Decoupled 4-CRC shines at larger $n_{\text{cal}}$ or uncompressed logit scales.
+  \item \textbf{Conflict Detection vs.\ Four-Action Space:} Coverage-only full-loss binary CRC meets $\alpha=0.05$ ($L_{\text{CRC}}=0.046$) only by collapsing exact selective utility to $31.2\%$. Giving the binary gate the exact same conflict signal (\textbf{Conflict-Aware Binary CRC}: abstain if $s_{\text{cov}} < \lambda_{\text{cov}}$ or $s_{\text{conf}} \ge \lambda_{\text{conf}}$) matches DECO-RAG on $L_{\text{CRC}}$ ($0.052$, consistent with $\alpha$ within sampling error) and answers $98.2\%$ of \texttt{ANSWER} queries ($86.6\%$ exact utility). DECO-RAG's four-action space adds operational separation between \texttt{ESCALATE\_CONFLICT} and \texttt{ABSTAIN} plus scope-disjoint \texttt{CONDITIONAL} routing, raising four-state accuracy by $+20.7$ points ($92.8\%$ vs.\ $72.1\%$), exact utility by $+10.4$ points ($97.0\%$ vs.\ $86.6\%$), and cutting $L_{\text{full}}$ in half ($0.060$ vs.\ $0.129$).
+  \item \textbf{1D vs.\ Decoupled 4-CRC at Small $n_{\text{cal}}$:} On the fixed split ($n_{\text{cal}}=60$), Decoupled 4-CRC with an a priori 50/50 split ($\alpha_{\text{abs}}=\alpha_{\text{conf}}=0.025$) hits the finite-sample floor $\frac{1}{61}=0.0164$ at $\alpha=0.05$, requiring zero calibration errors on both axes and abstaining heavily ($0.0\%$ risk, $0.0\%$ utility); at $\alpha=0.10$, Decoupled 4-CRC recovers $94.0\%$ accuracy, $97.0\%$ utility, and $0.040$ $L_{\text{CRC}}$. Decoupled 4-CRC operates directly on unbounded logit scales without sigmoid saturation, but splitting $\alpha$ introduces a $\frac{1}{n+1}$ floor per axis and yields low utility whenever either underlying detector is weak.
 \end{itemize}
 
 \paragraph{Cross-Domain Shift (E4) and Out-of-Domain Distractors (E5).}
 Under covariate shift (where exchangeability does \emph{not} hold, so Theorem~\ref{thm:crc} gives no formal guarantee), calibrating on \texttt{Hardware\_Legal} ($n=58$) and testing on unseen \texttt{Cloud\_Ops\_HR} ($n=102$) at $\alpha=0.05$ yields $0.029$ risk and $96.1\%$ accuracy (vs.\ $0.324$ risk for abstention-only binary CRC), while the reverse direction (\texttt{Cloud\_Ops\_HR} $\to$ \texttt{Hardware\_Legal}) yields $0.069$ risk (exceeding $0.05$ due to broken exchangeability) at $93.1\%$ accuracy. Adding $100$--$500$ BEIR SciFact abstracts ($59 \to 559$ docs, E5) produces no measurable degradation on DECO-RAG ($0.982$ NDCG@10, $0.940$ Action Acc, $0.050$ $L_{\text{full}}$); we note that SciFact abstracts are out-of-domain biomedical prose rather than near-duplicate enterprise policies, which would form a harder future stress test.
 
-\subsection{Missing-Metadata and Stage 4 Security Ablations}
+\subsection{Content-Level Metadata Drop and Mislabeling Ablation}
 
 \begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.5pt}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{ccccc}
+\begin{tabular}{lcccccc}
 \toprule
-Metadata Dropped & Action Acc $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & $L_{\text{full}}$ $\downarrow$ & Util $\uparrow$ \\
+Metadata Condition & Acc $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & Fact $\uparrow$ & Leak $\downarrow$ & SupFact $\uparrow$ & SupLeak $\downarrow$ \\
 \midrule
-0\% (Full Metadata) & 0.940$\pm$0.000 & 0.040 & 0.050 & 0.970 \\
-20\% Dropped (5-seed) & 0.924$\pm$0.008 & 0.040 & 0.062 & 0.945 \\
-40\% Dropped (5-seed) & 0.906$\pm$0.010 & 0.034 & 0.056 & 0.918 \\
-60\% Dropped (5-seed) & 0.884$\pm$0.010 & 0.034 & 0.070 & 0.885 \\
-100\% Dropped (Zero Metadata) & 0.870$\pm$0.000 & 0.030 & 0.060 & 0.864 \\
+0\% Dropped (Gold) & 0.940 & 0.040 & 0.915 & 0.020 & 0.938 & 0.062 \\
+20\% Dropped (5-seed) & 0.924 & 0.040 & 0.900 & 0.020 & 0.938 & 0.062 \\
+40\% Dropped (5-seed) & 0.906 & 0.034 & 0.900 & 0.020 & 0.938 & 0.062 \\
+60\% Dropped (5-seed) & 0.884 & 0.034 & 0.880 & 0.020 & 0.938 & 0.062 \\
+100\% Dropped (None) & 0.870 & 0.030 & 0.878 & 0.020 & 0.938 & 0.062 \\
+\midrule
+20\% Mislabeled (5-seed) & 0.938 & 0.040 & 0.863 & 0.062 & 0.688 & 0.312 \\
+50\% Mislabeled (5-seed) & 0.936 & 0.040 & 0.827 & 0.088 & 0.512 & 0.463 \\
+100\% Mislabeled & 0.930 & 0.040 & 0.732 & 0.170 & 0.062 & 0.938 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Graceful degradation under missing document metadata (\texttt{ScopeConflict-Bench-200}, \texttt{test}=100, $\alpha=0.05$, M3 Pro). Dropped documents revert to \texttt{active}, equal \texttt{OFFICIAL\_POLICY} authority, and global scope. Even with 100\% metadata stripped, DECO-RAG holds $L_{\text{CRC}}=0.030 \le 0.05$ and $87.0\%$ accuracy.}
+\caption{Content-level sensitivity to missing vs.\ adversarially mislabeled metadata (\texttt{ScopeConflict-Bench-200}, \texttt{test}=100, $\alpha=0.05$, extractive generator on M3 Pro). \emph{Dropped} reverts docs to \texttt{active}, equal \texttt{OFFICIAL\_POLICY}, global scope. \emph{Mislabeled} promotes deprecated/draft docs to \texttt{active} \texttt{SIGNED\_LEGAL} dated 2027. SupFact/SupLeak measure factual correctness and stale leakage on supersession queries.}
 \label{tab:noisy_meta}
 \end{table}
 
-\paragraph{Auto-Extracted and Missing Metadata Stress Tests.}
-To test dependence on gold metadata, we first stripped all structured metadata from the 59 documents and ran a zero-LLM ingest-time metadata extractor over raw titles and text (\texttt{status} accuracy $96.6\%$, \texttt{scope} $78.0\%$, \texttt{authority} $64.4\%$): DECO-RAG retained $94.0\%$ action accuracy, $97.0\%$ utility, $L_{\text{CRC}}=0.040$, and $L_{\text{full}}=0.040$. We next randomly stripped \texttt{status}, \texttt{authority}, and \texttt{scope} across $0\%$--$100\%$ of the corpus (Table~\ref{tab:noisy_meta}). Accuracy degrades smoothly from $94.0\%$ to $87.0\%$ at $100\%$ metadata loss while $L_{\text{CRC}}$ stays strictly below $0.05$ ($0.030$--$0.040$), because stripped contradictions safely escalate instead of collapsing silently.
-
-\paragraph{Offline Corpus Audit on Unedited Official Python PEPs.}
-To test DECO-RAG outside our own corpus without hand-labeled metadata, we downloaded 18 unedited official Python PEPs from \texttt{python/peps} (covering active standards, superseded specs, and Python 3.11--3.13 release schedules) and ran offline corpus auditing (\texttt{decorag audit}). Zero-LLM extraction matched official PEP lifecycle status on $18/18$ ($100\%$) documents, automatically flagged \texttt{PEP 602} vs.\ \texttt{PEP 719} (extended 2-year full support cadence in Python 3.13) as an active conflict, identified historical supersessions (\texttt{PEP 302} $\to$ \texttt{PEP 451}, \texttt{PEP 386} $\to$ \texttt{PEP 440}), and separated Python 3.11, 3.12, and 3.13 schedules as scope-disjoint branches ($3$ pairs). Without an optional LLM borderline verifier, the 82M NLI model also flagged cross-topic PEP pairs ($33$ total supersession flags), reinforcing the value of optional LLM verification for client-facing audits.
-
-\paragraph{Stage 4 Firewall and Span Verifier Ablation.}
-Across all 59 corpus documents, the pre-LLM sanitizer detects $100\%$ ($2/2$) of indirect prompt-injection documents with a $3.5\%$ ($2/57$) false-flag rate on clean documents. Across 66 grounded \texttt{Qwen2.5-7B} answers on the blind test split, the deterministic span verifier passes $98.5\%$ ($65/66$) of faithful responses while catching $100\%$ ($66/66$) of synthetic numeric/SKU perturbations.
+Table~\ref{tab:noisy_meta} reveals a critical asymmetry that Action Accuracy alone hides:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Missing Metadata Fails Safely:} Dropping $0\%$--$100\%$ of metadata lowers Action Accuracy from $0.940$ to $0.870$ (near \texttt{v2\_no\_po} at $0.850$, confirming that SPODEG's partial order requires metadata to add value over flat conflict escalation), while keeping $L_{\text{CRC}} \le 0.040$ and supersession stale leak flat at $0.062$ because equal-authority clashes escalate rather than hiding fresh policies.
+  \item \textbf{Adversarial Mislabeling Degrades Content Grounding:} Because supersession queries expect \texttt{ANSWER} regardless of which document is served, promoting stale drafts to active \texttt{SIGNED\_LEGAL} (dated 2027) leaves Action Accuracy near $0.93$--$0.94$ while driving supersession stale leak from $0.062$ to $0.312$ (20\% flipped), $0.463$ (50\% flipped), and $0.938$ (100\% flipped). Thus SPODEG should be deployed either on governed document registries or with lifecycle-contradiction auditing rather than unverified noisy labels.
+\end{itemize}
 
 \subsection{Zero-Shot External Public Benchmarks (BEIR, RGB, WikiContradict)}
 
@@ -394,7 +395,7 @@ Target $\alpha$ & \multicolumn{2}{c}{DECO Risk / Acc / Util} & \multicolumn{2}{c
 \paragraph{RGB and WikiContradict + RGB (Table~\ref{tab:external}).}
 On RGB (a priori $\alpha_{\text{abs}}=\alpha$), Decoupled 4-CRC holds risk strictly below $\alpha$ across all budgets at both $0.6$ and $0.8$ noise ($0.033$, $0.085$, $0.120$ vs.\ $0.500$ always-answer, $p<0.001$). Because the top-ranked positive passage is shared across both noise levels, scores are identical at $\alpha=0.05$ and diverge at $\alpha \in \{0.10, 0.15\}$ (FalseRef $0.550$ vs.\ $0.580$, and $0.405$ vs.\ $0.475$). Tight $\alpha=0.05$ requires a $77.0\%$ false-refusal rate under hard RGB distractors.
 
-On WikiContradict + RGB (fixed 50/50 split, strictly independent $L_{\text{conf}}$), Decoupled 4-CRC holds risk strictly below $\alpha$ on all 5 budgets ($0.007$--$0.154$) and exceeds fair full-loss binary CRC in routing accuracy at every $\alpha$ ($+5.9\%$ to $+9.9\%$; on the seed-42 test split at $\alpha=0.20$: $0.357$ vs.\ $0.298$, $p=0.024$, with $49.1\%$ conflict catch vs.\ $0.0\%$). However, Table~\ref{tab:external} highlights an important trade-off: because the compact 82M \texttt{nli-distilroberta-base} model struggles to separate implicit Wikipedia contradictions from clean news passages, enforcing strict independent $\alpha/2$ bounds forces $\hat{\lambda}_{\text{conf}}$ low, producing low clean-answer utility ($0.000$ at $\alpha=0.10$ rising to $0.219$ at $\alpha=0.30$, with $47.2\%$ clean false alarms at $\alpha=0.20$). This demonstrates that 4-CRC preserves safety guarantees even under a weak detector, while high open-domain utility requires a stronger NLI backbone.
+On WikiContradict + RGB (fixed 50/50 split, strictly independent $L_{\text{conf}}$), Decoupled 4-CRC holds risk strictly below $\alpha$ across all 5 budgets ($0.007$--$0.154$ mean over 10 seeds) and exceeds coverage-only full-loss binary CRC in 10-seed mean routing accuracy at every $\alpha$ ($0.341$--$0.383$ vs.\ $0.258$--$0.304$). However, Table~\ref{tab:external} highlights an important trade-off: because the compact 82M \texttt{nli-distilroberta-base} model struggles to separate implicit Wikipedia contradictions from clean news passages, enforcing strict independent $\alpha/2$ bounds forces $\hat{\lambda}_{\text{conf}}$ low, producing low clean-answer utility ($0.000$ at $\alpha=0.10$ rising to $0.219$ at $\alpha=0.30$, with $47.2\%$ clean false alarms at $\alpha=0.20$). This demonstrates that 4-CRC preserves safety guarantees even under a weak detector, while high open-domain utility requires a stronger NLI backbone.
 
 \subsection{Incremental Checksum Sync on Live Updates (E9a)}
 
@@ -419,7 +420,7 @@ Full Rebuild (1 edit) & 292.6 & 1.000 & 0.000 & 1.000 \\
 \label{tab:e9}
 \end{table}
 
-Mutating 12 documents mid-run (including deprecating one side of both active PTO and API-key conflicts) and evaluating on 13 targeted mutation queries using identical pre-edit CRC thresholds (Table~\ref{tab:e9}), DECO-RAG incremental sync matches full-rebuild accuracy ($1.000$ freshness, $0.000$ stale leak, versus $0.923$ stale leak without sync), transitions both resolved conflicts from \texttt{ESCALATE\_CONFLICT} to \texttt{ANSWER}, and cuts re-indexing time by $8.0\times$ for single-document edits ($36.7$\,ms vs.\ $292.6$\,ms) and $2.8\times$ for 12-document batches ($108.7$\,ms vs.\ $300.6$\,ms).
+Mutating 12 documents mid-run (including deprecating one side of both active PTO and API-key conflicts) and evaluating on 13 targeted mutation queries using fixed pre-edit CRC thresholds across both incremental sync and full rebuild (Table~\ref{tab:e9}), DECO-RAG incremental sync matches full-rebuild accuracy ($1.000$ freshness, $0.000$ stale leak, versus $0.923$ stale leak without sync), transitions both resolved conflicts from \texttt{ESCALATE\_CONFLICT} to \texttt{ANSWER}, and cuts re-indexing time by $8.0\times$ for single-document edits ($36.7$\,ms vs.\ $292.6$\,ms) and $2.8\times$ for 12-document batches ($108.7$\,ms vs.\ $300.6$\,ms). Note that recalibrating CRC after corpus mutations can shift thresholds if calibration labels change; in production, calibration splits should be refreshed when major policy edits alter the calibration ground truth.
 
 \section{Error Analysis and Limitations}
 \label{sec:limitations}
@@ -431,13 +432,13 @@ On the blind \texttt{test}=100 split, DECO-RAG makes 6 action errors:
 (3) \emph{Abbreviation mismatch} ($1/6$: \emph{``Sev-1''} vs.\ \emph{``Severity-1''}, triggering conservative abstention); and
 (4) \emph{Missing second conflict document in top-3} ($1/6$: accounting for the remaining $1\%$ of $L_{\text{CRC}}$).
 
-\paragraph{Limitations.}
-First, on open-domain implicit contradictions (WikiContradict), the 82M \texttt{nli-distilroberta-base} model forces aggressive abstention/escalation under tight $\alpha$, yielding low clean-answer utility; replacing it with a larger NLI model (e.g., \texttt{DeBERTa-v3-large}) or calibrating jointly via Learn-then-Test \citep{angelopoulos2025learn} is an important next step. Second, \texttt{ScopeConflict-Bench-200} is author-constructed and modest in size (8 blind \texttt{CONDITIONAL} items); larger multi-organization benchmarks with automatically extracted metadata are needed. Third, our E7 single-run indexing times on 59 documents exhibited warm-up variance across runs (e.g., LlamaIndex $8.9$--$22.1$\,s), so we do not claim fixed indexing speedups over external frameworks beyond our controlled E9 incremental-vs.-rebuild timing. Fourth, DECO-RAG targets precision QA rather than corpus-wide thematic summarization, where GraphRAG \citep{edge2024graphrag} remains better suited.
+\paragraph{Limitations and Open-Domain NLI Case Study.}
+First, on open-domain text, the compact 82M \texttt{nli-distilroberta-base} model exhibits low precision on long technical passages. In addition to low clean-answer utility on WikiContradict, an offline audit over 18 unedited official Python PEPs (\texttt{python/peps}) confirmed this failure mode: while zero-LLM header parsing matched \texttt{Status:} labels on $18/18$ PEPs, only $2/11$ top supersession flags (\texttt{PEP 302} $\to$ \texttt{451} and \texttt{PEP 386} $\to$ \texttt{440}) were true supersessions while the remaining $9$ were unrelated cross-topic pairs scoring $\sim 0.98$ NLI contradiction; the real \texttt{PEP 563}/\texttt{649} transition did not rank among the top findings, and the lone active conflict flag (\texttt{PEP 602} vs.\ \texttt{PEP 719}) was a false positive because \texttt{PEP 602} had already been amended in-place to note Python 3.13's extended 2-year support window. Production deployments over long unstructured documents therefore require a stronger NLI backbone (e.g., \texttt{DeBERTa-v3-large}) or LLM borderline verification, as well as joint calibration via Learn-then-Test \citep{angelopoulos2025learn}. Second, \texttt{ScopeConflict-Bench-200} is author-constructed and modest in size (8 blind \texttt{CONDITIONAL} items, 7 prompt-injection items); larger third-party multi-organization benchmarks and dedicated indirect-injection evaluations (e.g., BIPIA) are needed. Third, as Table~\ref{tab:noisy_meta} shows, adversarial metadata mislabeling severely increases stale leakage even when routing accuracy looks unchanged. Fourth, our E7 single-run indexing times on 59 documents exhibited warm-up variance across runs (e.g., LlamaIndex $8.9$--$22.1$\,s), so we do not claim fixed indexing speedups over external frameworks beyond our controlled E9 incremental-vs.-rebuild timing. Fifth, DECO-RAG targets precision QA rather than corpus-wide thematic summarization, where GraphRAG \citep{edge2024graphrag} remains better suited.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We introduced \textbf{DECO-RAG}, combining an acyclic defeasible precedence graph (\textbf{SPODEG}) whose transitive closure forms a strict partial order with four-state Conformal Risk Control (\textbf{4-CRC}), supported by query-adaptive fusion (\textbf{Q-RRF}), incremental checksum ingestion, and prompt-injection sanitization. On \texttt{ScopeConflict-Bench-200}, DECO-RAG achieves $94.0\%$ action accuracy and $97.0\%$ selective utility at $L_{\text{CRC}}=0.040 \le 0.05$, outperforming fair matched-risk full-loss binary CRC by $+63.7$ utility points in 20-seed resampling and retaining $87.0\%$ accuracy even with $100\%$ metadata removed. Across public BEIR, RGB, and WikiContradict evaluations, our results confirm both the finite-sample risk guarantee and the practical dependence of open-domain selective utility on NLI detector strength.
+We introduced \textbf{DECO-RAG}, combining an acyclic defeasible precedence graph (\textbf{SPODEG}) whose transitive closure forms a strict partial order with four-state Conformal Risk Control (\textbf{4-CRC}), supported by query-adaptive fusion (\textbf{Q-RRF}) and incremental checksum ingestion. On \texttt{ScopeConflict-Bench-200}, DECO-RAG achieves $94.0\%$ action accuracy and $97.0\%$ selective utility at $L_{\text{CRC}}=0.040 \le 0.05$. Comparing against both coverage-only and conflict-aware binary CRC clarifies the division of gains: conflict detection drives the risk-utility jump over coverage-only binary gates ($31.2\% \to 86.6\%$ exact utility), while DECO-RAG's four-action space separates conflict escalation from abstention and preserves scope-disjoint \texttt{CONDITIONAL} branches ($+20.7$ points in four-state accuracy and $2.1\times$ lower $L_{\text{full}}$). Our metadata-mislabeling ablation, WikiContradict utility curves, and Python PEP NLI audit candidly delimit where current lightweight NLI and metadata assumptions break down.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -449,7 +450,7 @@ We introduced \textbf{DECO-RAG}, combining an acyclic defeasible precedence grap
 \begin{proof}[Proof of Proposition~\ref{prop:po}]
 \emph{Irreflexivity:} By Definition~1, $e_i \succ e_i$ is false.
 \emph{Asymmetry:} Suppose $e_i \succ e_j$. Define the strict key $\phi(e) = (r(s_e), a_e, \tau_e) \in \{0, 1\} \times \{0,\dots,4\} \times \mathbb{R}$ ordered lexicographically. Under Case~(1), $r(s_i)=1 > 0 = r(s_j)$, so $\phi(e_i) >_{\text{lex}} \phi(e_j)$. Under Case~(2), $r(s_i)=r(s_j)$ and $(a_i, \tau_i) >_{\text{lex}} (a_j, \tau_j)$, so again $\phi(e_i) >_{\text{lex}} \phi(e_j)$. Since $>_{\text{lex}}$ is asymmetric, $e_j \not\succ e_i$.
-\emph{Acyclicity and Partial-Order Closure:} Along any directed path $e_{i_1} \succ e_{i_2} \succ \dots \succ e_{i_m}$, we have $\phi(e_{i_1}) >_{\text{lex}} \phi(e_{i_2}) >_{\text{lex}} \dots >_{\text{lex}} \phi(e_{i_m})$, so $e_{i_m} \neq e_{i_1}$ and no cycles exist. Therefore $(E_K, \succ)$ is a finite directed acyclic graph, its transitive closure $\succ^+$ is irreflexive, asymmetric, and transitive (a strict partial order), and every non-empty finite DAG admits at least one maximal element with no incoming edge ($\mathcal{F}(q) \neq \emptyset$).
+\emph{Acyclicity and Partial-Order Closure:} Along any directed path $e_{i_1} \succ e_{i_2} \succ \dots \succ e_{i_m}$, we have $\phi(e_{i_1}) >_{\text{lex}} \phi(e_{i_2}) >_{\text{lex}} \dots >_{\text{lex}} \phi(e_{i_m})$, so $e_{i_m} \neq e_{i_1}$ and no cycles exist. Because $\succ_{\text{reb}} \subseteq \succ$, $\succ_{\text{reb}}$ is likewise irreflexive, asymmetric, and acyclic. Therefore $(E_K, \succ_{\text{reb}})$ is a finite directed acyclic graph, its transitive closure $\succ_{\text{reb}}^+$ is a strict partial order, and every non-empty finite DAG admits at least one maximal element with no incoming edge ($\mathcal{F}(q) \neq \emptyset$).
 \emph{Incomparability and Complexity:} Disjoint scopes ($\sigma_i \cap \sigma_j = \emptyset$) or equal keys $\phi(e_i)=\phi(e_j)$ fail Definition~1 in both directions. Checking all unordered pairs in $E_K$ requires $\binom{K}{2} = O(K^2)$ evaluations.
 \end{proof}
 

@@ -56,7 +56,7 @@ flowchart LR
 
 ## Benchmarks & Results
 
-### 1. Multi-LLM Evaluation on ScopeConflict-Bench-200 (`test=100`, `alpha=0.05`, Kaggle T4x2, `BGE-large`, regex-free SPODEG)
+### 1. Multi-LLM Evaluation on ScopeConflict-Bench-200 (`test=100`, `alpha=0.05`, Kaggle T4x2, `BGE-large`, generic numeric/modal + NLI)
 
 | LLM | Pipeline | NDCG@10 | Action Acc | `L_CRC` | `L_full` | Utility | Fact Hit | Leak | p50 (ms) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -65,7 +65,7 @@ flowchart LR
 | `Qwen2.5-7B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,637 |
 | `Qwen2.5-7B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | 0.030 | 0.030 | 0.758 | 0.634 | 0.020 | 900 |
 | `Qwen2.5-7B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.700 | 0.210 | 0.290 | 0.864 | 0.646 | 0.030 | 1,139 |
-| `Qwen2.5-7B` | `v1.5b` (Binary CRC, Full-Loss) | 0.977 | 0.340 | **0.000** | **0.020** | 0.242 | 0.146 | **0.000** | **45** |
+| `Qwen2.5-7B` | `v1.5b` (Binary CRC, Full-Loss) | 0.977 | 0.340 | **0.000** | **0.020** | 0.242 | 0.146 | **0.000** | 45 |
 | `Qwen2.5-7B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.750 | 0.070 | 0.120 | 0.758 | 0.585 | 0.020 | 3,467 |
 | `Qwen2.5-7B` | `v2_no_po` (Ablation: no SPODEG) | **0.985** | 0.850 | 0.050 | 0.050 | 0.864 | **0.707** | 0.020 | 1,302 |
 | `Qwen2.5-7B` | `v2_no_firewall` (Ablation: no Stage 4) | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | 0.695 | 0.010 | 1,253 |
@@ -73,21 +73,20 @@ flowchart LR
 | `Llama-3.1-8B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.488 | 0.050 | 3,298 |
 | `Llama-3.1-8B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | 0.030 | 0.030 | 0.758 | 0.634 | **0.000** | 756 |
 | `Llama-3.1-8B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.700 | 0.210 | 0.290 | 0.864 | 0.634 | 0.030 | 969 |
-| `Llama-3.1-8B` | `v1.5b` (Binary CRC, Full-Loss) | 0.977 | 0.340 | **0.000** | **0.020** | 0.242 | 0.134 | **0.000** | **58** |
+| `Llama-3.1-8B` | `v1.5b` (Binary CRC, Full-Loss) | 0.977 | 0.340 | **0.000** | **0.020** | 0.242 | 0.134 | **0.000** | 58 |
 | `Llama-3.1-8B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.740 | 0.200 | 0.240 | 0.924 | 0.622 | 0.010 | 3,962 |
 | `Llama-3.1-8B` | `v2_no_firewall` (Ablation: no Stage 4) | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | 0.671 | 0.010 | 1,137 |
 | `Llama-3.1-8B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | 0.010 | 1,310 |
 
-*Paired sign-flip permutation significance (`B=2000`) with 9-way Holm-Bonferroni correction: DECO-RAG improves Action Accuracy over all eight distinct baselines at `p_Holm = 0.0045` (`p_raw <= 0.0015`). Always-answer baselines (`v0`, `v1`, `LlamaIndex`) score `0.580`, equal to the `ANSWER` base rate. Fair full-loss Binary CRC holds `L_CRC = 0.000` only by abstaining on 82/100 queries (`0.242` utility, `0.134`–`0.146` Fact Hit), whereas DECO-RAG achieves `0.970` utility and `0.707` Fact Hit at `L_CRC = 0.040 <= 0.05`.*
+*Paired sign-flip permutation significance (`B=2000`) with 9-way Holm-Bonferroni correction: DECO-RAG improves Action Accuracy over all eight distinct baselines at `p_Holm = 0.0045` (`p_raw <= 0.0015`). Always-answer baselines (`v0`, `v1`, `LlamaIndex`) score `0.580`, equal to the `ANSWER` base rate. In 20-seed resampling at `alpha=0.05`, coverage-only full-loss Binary CRC drops to `31.2%` exact utility; equipping a binary gate with the same conflict detector (`Conflict-Aware Binary CRC`) recovers `86.6%` exact utility (`98.2%` on `ANSWER` items) at matched `L_CRC = 0.052`, while DECO-RAG's four-action space adds `+20.7` points in 4-state accuracy (`92.8%` vs. `72.1%`), cuts `L_full` in half (`0.060` vs. `0.129`), and separates `ESCALATE_CONFLICT` from `ABSTAIN`.*
 
 ### 2. Ablations & Zero-Shot External Public Benchmarks
 
-- **Missing Metadata Stress Test (`0% -> 100%` stripped):** Even with **100% of document metadata removed**, DECO-RAG retains **`87.0%` action accuracy** and **`L_CRC = 0.030 <= 0.05`** (`86.4%` utility).
-- **Stage 4 Security Ablation:** `100%` indirect prompt-injection recall (`3.5%` clean-doc FP); `98.5%` grounded answer pass rate with `100%` synthetic numeric/SKU hallucination catch rate.
+- **Missing vs. Mislabeled Metadata (Content-Level Fact Hit & Stale Leak):** Dropping `0% -> 100%` of metadata degrades gracefully (`94.0% -> 87.0%` acc, `L_CRC = 0.030`, supersession stale leak stays `0.062`). By contrast, adversarially promoting stale drafts to active `SIGNED_LEGAL` (2027) leaves action accuracy near `0.93` while raising supersession stale leak to `0.312` (20% flipped), `0.463` (50%), and `0.938` (100%).
 - **BEIR SciFact & NFCorpus (`BAAI/bge-large-en-v1.5`):** Eliminates static-RRF degradation (`p < 0.001`) and matches dense-only retrieval (`0.7364` vs. `0.7346` SciFact, `p=0.45`; `0.3714` vs. `0.3694` NFCorpus, `p=0.34`).
 - **AAAI 2024 RGB (`noise = 0.6, 0.8`, repurposed routing):** Holds `E[L_CRC] <= alpha` at all budgets (`0.033` risk at `alpha = 0.05`, `0.770` false-refusal rate; `0.120` risk at `alpha = 0.15`, `0.405`/`0.475` false-refusal rate).
-- **NeurIPS 2024 IBM WikiContradict + RGB (`N = 603`, 10-seed, fixed 50/50 split):** Independent Decoupled 4-CRC holds `E[L_CRC] <= alpha` on 5/5 budgets (`0.007`–`0.154`) and outperforms fair full-loss Binary CRC in routing accuracy (`0.341`–`0.383` vs. `0.258`–`0.304`), while honestly highlighting that weak 82M NLI limits clean-answer utility (`0.000`–`0.219`) under tight `alpha`.
-- **Live Mutation Sync (E9, `n=13` checks):** Matches full-rebuild freshness (`1.000` fresh acc, `0.000` stale leak) while cutting update latency `8.0x` for single-doc edits (`36.7 ms` vs. `292.6 ms`) and `2.8x` for 12-doc batches (`108.7 ms` vs. `300.6 ms`).
+- **NeurIPS 2024 IBM WikiContradict + RGB (`N = 603`, 10-seed, fixed 50/50 split):** Independent Decoupled 4-CRC holds `E[L_CRC] <= alpha` on 5/5 budgets (`0.007`–`0.154`) and outperforms coverage-only full-loss Binary CRC in 10-seed routing accuracy (`0.341`–`0.383` vs. `0.258`–`0.304`), while honestly highlighting that the compact 82M NLI model limits clean-answer utility (`0.000`–`0.219`) under tight `alpha`.
+- **Live Mutation Sync (E9, `n=13` checks):** Reusing pre-edit CRC thresholds, matches full-rebuild freshness (`1.000` fresh acc, `0.000` stale leak) while cutting update latency `8.0x` for single-doc edits (`36.7 ms` vs. `292.6 ms`) and `2.8x` for 12-doc batches (`108.7 ms` vs. `300.6 ms`).
 
 ---
 
@@ -115,9 +114,8 @@ uv run decorag audit path/to/docs/ --name "Company Knowledge Base" --out-dir res
 uv run python scripts/validate_real_world_corpus.py
 ```
 
-**Real-World Validation Highlights:**
-- **100% Auto-Extracted Metadata on ScopeConflict-Bench-200 (`test=100`):** Stripping all gold metadata and running zero-LLM `extract_metadata_fast` purely on document titles and bodies achieves **`96.6%`** status extraction accuracy and retains **`94.0%`** end-to-end action accuracy (`L_CRC = 0.040`, `L_full = 0.040`, `97.0%` utility).
-- **Official Unedited Python PEPs (`python/peps`, 18 real specs):** Auto-extracted lifecycle status with **`100.0%` (`18/18`)** accuracy against official PEP headers and automatically flagged `PEP 602` vs. `PEP 719` (release-cycle support change) as an active conflict, `PEP 302 -> PEP 451` and `PEP 386 -> PEP 440` as superseded specs, and `PEP 664 / 693 / 719` (Python 3.11 / 3.12 / 3.13) as version-scoped splits.
+**Operational Notes on Offline Auditing:**
+- The offline auditor (`decorag audit`) supports an optional `--llm-verify` flag for borderline pairs. In a diagnostic case study on 18 unedited official Python PEPs (`python/peps`), running without `--llm-verify` exposed low precision from the compact 82M `nli-distilroberta-base` model on long technical prose (`2/11` top supersession flags were true supersessions and `PEP 602` vs. `PEP 719` was a false positive because `PEP 602` was amended in-place to cite `PEP 719`). For client-facing audits over long unstructured documents, pair `decorag audit` with `--llm-verify` or a stronger NLI model.
 
 ---
 
