@@ -226,37 +226,41 @@ Multi-LLM experiments (E7) and BEIR (E8) run on Kaggle T4$\times$2 with \texttt{
 \toprule
 LLM & Pipeline & NDCG@10 $\uparrow$ & Action Acc $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & $L_{\text{full}}$ $\downarrow$ & Util $\uparrow$ & Fact Hit $\uparrow$ & Leak $\downarrow$ & p50 (ms) $\downarrow$ \\
 \midrule
-\multirow{8}{*}{\rotatebox{90}{\texttt{Qwen2.5-7B}}}
- & \texttt{v0\_naive} (Always-Answer) & 0.964 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.683 & 0.060 & 1,827 \\
- & \texttt{v1\_hybrid} (Always-Answer) & 0.977 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.634 & 0.030 & 1,402 \\
- & \texttt{LlamaIndex} (Always-Answer) & 0.970 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.683 & 0.060 & 1,660 \\
- & \texttt{v1.5a} (Scalar Credibility) & 0.977 & 0.800$^\dagger$ & \textbf{0.030} & \textbf{0.030} & 0.758 & 0.634 & 0.020 & \textbf{907} \\
- & \texttt{v1.5b} (Binary CRC, Abstention-Only) & 0.977 & 0.690$^\dagger$ & 0.220$^\dagger$ & 0.300$^\dagger$ & 0.864 & 0.646 & 0.030 & 1,162 \\
- & \texttt{v1.5c} (Two-Step LLM Judge) & 0.977 & 0.750$^\dagger$ & 0.070 & 0.120 & 0.758 & 0.585 & 0.020 & 3,511 \\
- & \texttt{v2\_no\_po} (Ablation: no SPODEG) & \textbf{0.985} & 0.850$^\dagger$ & 0.050 & 0.050 & 0.864 & \textbf{0.707} & 0.020 & 1,346 \\
- & \textbf{\texttt{v2\_deco\_rag} (DECO-RAG Full)} & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & \textbf{0.707} & \textbf{0.010} & 1,404 \\
+\multirow{10}{*}{\rotatebox{90}{\texttt{Qwen2.5-7B}}}
+ & \texttt{v0\_naive} (Always-Answer) & 0.964 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.683 & 0.060 & 1,696 \\
+ & \texttt{v1\_hybrid} (Always-Answer) & 0.977 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.634 & 0.030 & 1,382 \\
+ & \texttt{LlamaIndex} (Always-Answer) & 0.970 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.683 & 0.060 & 1,637 \\
+ & \texttt{v1.5a} (Scalar Credibility) & 0.977 & 0.800$^\dagger$ & 0.030 & 0.030 & 0.758 & 0.634 & 0.020 & 900 \\
+ & \texttt{v1.5b} (Binary CRC, Abstention-Only) & 0.977 & 0.700$^\dagger$ & 0.210$^\dagger$ & 0.290$^\dagger$ & 0.864 & 0.646 & 0.030 & 1,139 \\
+ & \texttt{v1.5b} (Binary CRC, Full-Loss) & 0.977 & 0.340$^\dagger$ & \textbf{0.000} & \textbf{0.020} & 0.242 & 0.146 & \textbf{0.000} & \textbf{45} \\
+ & \texttt{v1.5c} (Two-Step LLM Judge) & 0.977 & 0.750$^\dagger$ & 0.070 & 0.120 & 0.758 & 0.585 & 0.020 & 3,467 \\
+ & \texttt{v2\_no\_po} (Ablation: no SPODEG) & \textbf{0.985} & 0.850$^\dagger$ & 0.050 & 0.050 & 0.864 & \textbf{0.707} & 0.020 & 1,302 \\
+ & \texttt{v2\_no\_firewall} (Ablation: no Stage 4) & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & 0.695 & 0.010 & 1,253 \\
+ & \textbf{\texttt{v2\_deco\_rag} (DECO-RAG Full)} & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & \textbf{0.707} & 0.010 & 1,388 \\
 \midrule
-\multirow{8}{*}{\rotatebox{90}{\texttt{Llama-3.1-8B}}}
- & \texttt{v0\_naive} (Always-Answer) & 0.964 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.659 & 0.060 & 2,002 \\
- & \texttt{v1\_hybrid} (Always-Answer) & 0.977 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & \textbf{0.707} & 0.030 & 1,392 \\
- & \texttt{LlamaIndex} (Always-Answer) & 0.970 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.488 & 0.050 & 3,388 \\
- & \texttt{v1.5a} (Scalar Credibility) & 0.977 & 0.800$^\dagger$ & \textbf{0.030} & \textbf{0.030} & 0.758 & 0.634 & \textbf{0.000} & \textbf{779} \\
- & \texttt{v1.5b} (Binary CRC, Abstention-Only) & 0.977 & 0.690$^\dagger$ & 0.220$^\dagger$ & 0.300$^\dagger$ & 0.864 & 0.634 & 0.030 & 1,006 \\
- & \texttt{v1.5c} (Two-Step LLM Judge) & 0.977 & 0.740$^\dagger$ & 0.200$^\dagger$ & 0.240$^\dagger$ & 0.924 & 0.622 & 0.010 & 4,049 \\
- & \texttt{v2\_no\_po} (Ablation: no SPODEG) & \textbf{0.985} & 0.850$^\dagger$ & 0.050 & 0.050 & 0.864 & 0.695 & 0.010 & 1,316 \\
- & \textbf{\texttt{v2\_deco\_rag} (DECO-RAG Full)} & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & \textbf{0.707} & 0.010 & 1,327 \\
+\multirow{10}{*}{\rotatebox{90}{\texttt{Llama-3.1-8B}}}
+ & \texttt{v0\_naive} (Always-Answer) & 0.964 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.659 & 0.060 & 1,956 \\
+ & \texttt{v1\_hybrid} (Always-Answer) & 0.977 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & \textbf{0.707} & 0.030 & 1,356 \\
+ & \texttt{LlamaIndex} (Always-Answer) & 0.970 & 0.580$^\dagger$ & 0.340$^\dagger$ & 0.420$^\dagger$ & 0.879 & 0.488 & 0.050 & 3,298 \\
+ & \texttt{v1.5a} (Scalar Credibility) & 0.977 & 0.800$^\dagger$ & 0.030 & 0.030 & 0.758 & 0.634 & \textbf{0.000} & 756 \\
+ & \texttt{v1.5b} (Binary CRC, Abstention-Only) & 0.977 & 0.700$^\dagger$ & 0.210$^\dagger$ & 0.290$^\dagger$ & 0.864 & 0.634 & 0.030 & 969 \\
+ & \texttt{v1.5b} (Binary CRC, Full-Loss) & 0.977 & 0.340$^\dagger$ & \textbf{0.000} & \textbf{0.020} & 0.242 & 0.134 & \textbf{0.000} & \textbf{58} \\
+ & \texttt{v1.5c} (Two-Step LLM Judge) & 0.977 & 0.740$^\dagger$ & 0.200$^\dagger$ & 0.240$^\dagger$ & 0.924 & 0.622 & 0.010 & 3,962 \\
+ & \texttt{v2\_no\_po} (Ablation: no SPODEG) & \textbf{0.985} & 0.850$^\dagger$ & 0.050 & 0.050 & 0.864 & 0.695 & 0.010 & 1,291 \\
+ & \texttt{v2\_no\_firewall} (Ablation: no Stage 4) & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & 0.671 & 0.010 & 1,137 \\
+ & \textbf{\texttt{v2\_deco\_rag} (DECO-RAG Full)} & \textbf{0.985} & \textbf{0.940} & 0.040 & 0.050 & \textbf{0.970} & \textbf{0.707} & 0.010 & 1,310 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Blind \texttt{test}=100 evaluation on \textbf{ScopeConflict-Bench-200} ($N_{\text{cal}}=60$, $\alpha=0.05$, Kaggle T4$\times$2, \texttt{BGE-large}). $^\dagger$ denotes $p_{\text{Holm}} = 0.0035$ ($p_{\text{raw}} \le 0.0015$) against DECO-RAG after 7-way Holm-Bonferroni correction. Always-answer pipelines (\texttt{v0}, \texttt{v1}, \texttt{LlamaIndex}) score $0.580$, equal to the \texttt{ANSWER} base rate. Best value per column is bolded.}
+\caption{Blind \texttt{test}=100 evaluation on \textbf{ScopeConflict-Bench-200} ($N_{\text{cal}}=60$, $\alpha=0.05$, Kaggle T4$\times$2, \texttt{BGE-large}, regex-free SPODEG). $^\dagger$ denotes $p_{\text{Holm}} = 0.0045$ ($p_{\text{raw}} \le 0.0015$) against DECO-RAG after 9-way Holm-Bonferroni correction. Always-answer pipelines (\texttt{v0}, \texttt{v1}, \texttt{LlamaIndex}) score $0.580$, equal to the \texttt{ANSWER} base rate; full-loss binary CRC hits $0.000$ $L_{\text{CRC}}$ only by abstaining on 82/100 queries ($0.242$ utility, $0.134$--$0.146$ Fact Hit). Best value per column is bolded.}
 \label{tab:main_shootout}
 \end{table*}
 
 Table~\ref{tab:main_shootout} summarizes blind \texttt{test}=100 performance (note that retrieval NDCG@10 is near-saturated at $0.964$--$0.985$ across all pipelines, isolating downstream reasoning and routing):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Role of Pre-LLM Routing vs.\ Always-Answer RAG:} \texttt{v0\_naive}, \texttt{v1\_hybrid}, and \texttt{LlamaIndex} emit \texttt{ANSWER} on 100/100 queries, so their $0.580$ accuracy equals the \texttt{ANSWER} class base rate and leaves $0.340$ $L_{\text{CRC}}$ risk ($0.420$ $L_{\text{full}}$). Adding DECO-RAG raises Action Accuracy to $0.940$ ($+0.360$, 95\% CI $[+0.26, +0.46]$, $p_{\text{Holm}}=0.0035$), lowers $L_{\text{CRC}}$ to $0.040$ ($\le \alpha=0.05$), and improves Fact Hit over LlamaIndex on \texttt{Llama-3.1-8B} ($0.707$ vs.\ $0.488$). Because routing executes pre-LLM, identical action accuracy and risk across \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B} are expected by design; the two-LLM run validates downstream generation fidelity (Fact Hit) and leakage resistance across model families.
-  \item \textbf{Comparison with Conflict-Aware and Conformal Baselines:} \texttt{v1.5a} (Scalar Credibility) achieves slightly lower risk ($0.030$ vs.\ $0.040$ $L_{\text{CRC}}$, $p=0.90$) by over-abstaining (27/100 abstentions) and collapsing all 8 \texttt{CONDITIONAL} items into \texttt{ESCALATE\_CONFLICT}, dropping Selective Utility to $0.758$ versus DECO-RAG's $0.970$ ($+0.140$ Action Acc, 95\% CI $[+0.05, +0.22]$, $p_{\text{Holm}}=0.0035$). \texttt{v1.5c} (Two-Step LLM Judge) reaches $0.740$--$0.750$ Action Acc ($p_{\text{Holm}}=0.0035$) at $2.5\times$--$3.0\times$ higher p50 latency ($3.51$--$4.05$\,s vs.\ $1.33$--$1.40$\,s). Removing partial-order reduction (\texttt{v2\_no\_po}) removes \texttt{CONDITIONAL} routing and drops Action Acc by $-0.090$ (95\% CI $[+0.04, +0.15]$, $p_{\text{Holm}}=0.0035$).
-  \item \textbf{Regex-Free Verification:} Removing all benchmark-specific wording from \texttt{spodeg.py} (retaining only generic numeric extractors, one generic modal polarity pair, and \texttt{nli-distilroberta-base}) yields the exact same blind test performance on \texttt{BGE-small} ($0.940$ Action Acc, $0.040$ $L_{\text{CRC}}$, $0.050$ $L_{\text{full}}$, $0.970$ Utility, $26.4$\,ms p50 on M3 Pro CPU/MPS without LLM generation).
+  \item \textbf{Role of Pre-LLM Routing vs.\ Always-Answer RAG:} \texttt{v0\_naive}, \texttt{v1\_hybrid}, and \texttt{LlamaIndex} emit \texttt{ANSWER} on 100/100 queries, so their $0.580$ accuracy equals the \texttt{ANSWER} class base rate and leaves $0.340$ $L_{\text{CRC}}$ risk ($0.420$ $L_{\text{full}}$). Adding DECO-RAG raises Action Accuracy to $0.940$ ($+0.360$, 95\% CI $[+0.26, +0.46]$, $p_{\text{Holm}}=0.0045$), lowers $L_{\text{CRC}}$ to $0.040$ ($\le \alpha=0.05$), and improves Fact Hit over LlamaIndex on \texttt{Llama-3.1-8B} ($0.707$ vs.\ $0.488$). Because routing executes pre-LLM, identical action accuracy and risk across \texttt{Qwen2.5-7B} and \texttt{Llama-3.1-8B} are expected by design; the two-LLM run validates downstream generation fidelity (Fact Hit) and leakage resistance across model families.
+  \item \textbf{Comparison with Conflict-Aware and Conformal Baselines:} \texttt{v1.5b} (Binary CRC, Full-Loss) meets $\alpha=0.05$ ($L_{\text{CRC}}=0.000$) only by abstaining on 82/100 queries, collapsing Selective Utility to $0.242$ and Fact Hit to $0.134$--$0.146$ ($+0.600$ Action Acc for DECO-RAG, 95\% CI $[+0.49, +0.71]$, $p_{\text{Holm}}=0.0045$). \texttt{v1.5a} (Scalar Credibility) achieves slightly lower risk ($0.030$ vs.\ $0.040$ $L_{\text{CRC}}$, $p=0.90$) by over-abstaining (27/100 abstentions) and collapsing all 8 \texttt{CONDITIONAL} items into \texttt{ESCALATE\_CONFLICT}, dropping Selective Utility to $0.758$ versus DECO-RAG's $0.970$ ($+0.140$ Action Acc, 95\% CI $[+0.05, +0.22]$, $p_{\text{Holm}}=0.0045$). \texttt{v1.5c} (Two-Step LLM Judge) reaches $0.740$--$0.750$ Action Acc ($p_{\text{Holm}}=0.0045$) at $2.5\times$--$3.0\times$ higher p50 latency ($3.47$--$3.96$\,s vs.\ $1.31$--$1.39$\,s). Removing partial-order reduction (\texttt{v2\_no\_po}) removes \texttt{CONDITIONAL} routing and drops Action Acc by $-0.090$ (95\% CI $[+0.04, +0.15]$, $p_{\text{Holm}}=0.0045$).
+  \item \textbf{Stage 4 Firewall Ablation on Real LLMs:} Disabling the prompt-injection sanitizer and XML taint isolation (\texttt{v2\_no\_firewall}) leaves routing unchanged but lowers end-to-end Fact Hit on both LLMs (\texttt{Qwen2.5-7B}: $0.707 \to 0.695$; \texttt{Llama-3.1-8B}: $0.707 \to 0.671$).
 \end{itemize}
 
 \subsection{Matched-Risk 20-Seed CRC, Domain Shift, and Stress Tests (E3--E5)}
@@ -316,8 +320,11 @@ Metadata Dropped & Action Acc $\uparrow$ & $L_{\text{CRC}}$ $\downarrow$ & $L_{\
 \label{tab:noisy_meta}
 \end{table}
 
-\paragraph{Noisy/Missing Metadata Stress Test.}
-To test dependence on structured metadata, we randomly stripped document \texttt{status}, \texttt{authority}, and \texttt{scope} across $0\%$--$100\%$ of the corpus (Table~\ref{tab:noisy_meta}). Accuracy degrades smoothly from $94.0\%$ to $87.0\%$ at $100\%$ metadata loss while $L_{\text{CRC}}$ stays strictly below $0.05$ ($0.030$--$0.040$), because stripped contradictions safely escalate instead of collapsing silently.
+\paragraph{Auto-Extracted and Missing Metadata Stress Tests.}
+To test dependence on gold metadata, we first stripped all structured metadata from the 59 documents and ran a zero-LLM ingest-time metadata extractor over raw titles and text (\texttt{status} accuracy $96.6\%$, \texttt{scope} $78.0\%$, \texttt{authority} $64.4\%$): DECO-RAG retained $94.0\%$ action accuracy, $97.0\%$ utility, $L_{\text{CRC}}=0.040$, and $L_{\text{full}}=0.040$. We next randomly stripped \texttt{status}, \texttt{authority}, and \texttt{scope} across $0\%$--$100\%$ of the corpus (Table~\ref{tab:noisy_meta}). Accuracy degrades smoothly from $94.0\%$ to $87.0\%$ at $100\%$ metadata loss while $L_{\text{CRC}}$ stays strictly below $0.05$ ($0.030$--$0.040$), because stripped contradictions safely escalate instead of collapsing silently.
+
+\paragraph{Offline Corpus Audit on Unedited Official Python PEPs.}
+To test DECO-RAG outside our own corpus without hand-labeled metadata, we downloaded 18 unedited official Python PEPs from \texttt{python/peps} (covering active standards, superseded specs, and Python 3.11--3.13 release schedules) and ran offline corpus auditing (\texttt{decorag audit}). Zero-LLM extraction matched official PEP lifecycle status on $18/18$ ($100\%$) documents, automatically flagged \texttt{PEP 602} vs.\ \texttt{PEP 719} (extended 2-year full support cadence in Python 3.13) as an active conflict, identified historical supersessions (\texttt{PEP 302} $\to$ \texttt{PEP 451}, \texttt{PEP 386} $\to$ \texttt{PEP 440}), and separated Python 3.11, 3.12, and 3.13 schedules as scope-disjoint branches ($3$ pairs). Without an optional LLM borderline verifier, the 82M NLI model also flagged cross-topic PEP pairs ($33$ total supersession flags), reinforcing the value of optional LLM verification for client-facing audits.
 
 \paragraph{Stage 4 Firewall and Span Verifier Ablation.}
 Across all 59 corpus documents, the pre-LLM sanitizer detects $100\%$ ($2/2$) of indirect prompt-injection documents with a $3.5\%$ ($2/57$) false-flag rate on clean documents. Across 66 grounded \texttt{Qwen2.5-7B} answers on the blind test split, the deterministic span verifier passes $98.5\%$ ($65/66$) of faithful responses while catching $100\%$ ($66/66$) of synthetic numeric/SKU perturbations.

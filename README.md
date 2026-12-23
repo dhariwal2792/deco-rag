@@ -56,25 +56,29 @@ flowchart LR
 
 ## Benchmarks & Results
 
-### 1. Multi-LLM Evaluation on ScopeConflict-Bench-200 (`test=100`, `alpha=0.05`, Kaggle T4x2, `BGE-large`)
+### 1. Multi-LLM Evaluation on ScopeConflict-Bench-200 (`test=100`, `alpha=0.05`, Kaggle T4x2, `BGE-large`, regex-free SPODEG)
 
 | LLM | Pipeline | NDCG@10 | Action Acc | `L_CRC` | `L_full` | Utility | Fact Hit | Leak | p50 (ms) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Qwen2.5-7B` | `v0_naive` (Always-Answer) | 0.964 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,827 |
-| `Qwen2.5-7B` | `v1_hybrid` (Always-Answer) | 0.977 | 0.580 | 0.340 | 0.420 | 0.879 | 0.634 | 0.030 | 1,402 |
-| `Qwen2.5-7B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,660 |
-| `Qwen2.5-7B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | **0.030** | **0.030** | 0.758 | 0.634 | 0.020 | **907** |
-| `Qwen2.5-7B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.690 | 0.220 | 0.300 | 0.864 | 0.646 | 0.030 | 1,162 |
-| `Qwen2.5-7B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.750 | 0.070 | 0.120 | 0.758 | 0.585 | 0.020 | 3,511 |
-| `Qwen2.5-7B` | `v2_no_po` (Ablation: no SPODEG) | **0.985** | 0.850 | 0.050 | 0.050 | 0.864 | **0.707** | 0.020 | 1,346 |
-| `Qwen2.5-7B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | **0.010** | 1,404 |
-| `Llama-3.1-8B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.488 | 0.050 | 3,388 |
-| `Llama-3.1-8B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | **0.030** | **0.030** | 0.758 | 0.634 | **0.000** | **779** |
-| `Llama-3.1-8B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.690 | 0.220 | 0.300 | 0.864 | 0.634 | 0.030 | 1,006 |
-| `Llama-3.1-8B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.740 | 0.200 | 0.240 | 0.924 | 0.622 | 0.010 | 4,049 |
-| `Llama-3.1-8B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | 0.010 | 1,327 |
+| `Qwen2.5-7B` | `v0_naive` (Always-Answer) | 0.964 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,696 |
+| `Qwen2.5-7B` | `v1_hybrid` (Always-Answer) | 0.977 | 0.580 | 0.340 | 0.420 | 0.879 | 0.634 | 0.030 | 1,382 |
+| `Qwen2.5-7B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.683 | 0.060 | 1,637 |
+| `Qwen2.5-7B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | 0.030 | 0.030 | 0.758 | 0.634 | 0.020 | 900 |
+| `Qwen2.5-7B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.700 | 0.210 | 0.290 | 0.864 | 0.646 | 0.030 | 1,139 |
+| `Qwen2.5-7B` | `v1.5b` (Binary CRC, Full-Loss) | 0.977 | 0.340 | **0.000** | **0.020** | 0.242 | 0.146 | **0.000** | **45** |
+| `Qwen2.5-7B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.750 | 0.070 | 0.120 | 0.758 | 0.585 | 0.020 | 3,467 |
+| `Qwen2.5-7B` | `v2_no_po` (Ablation: no SPODEG) | **0.985** | 0.850 | 0.050 | 0.050 | 0.864 | **0.707** | 0.020 | 1,302 |
+| `Qwen2.5-7B` | `v2_no_firewall` (Ablation: no Stage 4) | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | 0.695 | 0.010 | 1,253 |
+| `Qwen2.5-7B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | 0.010 | 1,388 |
+| `Llama-3.1-8B` | `LlamaIndex` (Always-Answer) | 0.970 | 0.580 | 0.340 | 0.420 | 0.879 | 0.488 | 0.050 | 3,298 |
+| `Llama-3.1-8B` | `v1.5a` (Scalar Credibility) | 0.977 | 0.800 | 0.030 | 0.030 | 0.758 | 0.634 | **0.000** | 756 |
+| `Llama-3.1-8B` | `v1.5b` (Binary CRC, Abstention-Only) | 0.977 | 0.700 | 0.210 | 0.290 | 0.864 | 0.634 | 0.030 | 969 |
+| `Llama-3.1-8B` | `v1.5b` (Binary CRC, Full-Loss) | 0.977 | 0.340 | **0.000** | **0.020** | 0.242 | 0.134 | **0.000** | **58** |
+| `Llama-3.1-8B` | `v1.5c` (Two-Step LLM Judge) | 0.977 | 0.740 | 0.200 | 0.240 | 0.924 | 0.622 | 0.010 | 3,962 |
+| `Llama-3.1-8B` | `v2_no_firewall` (Ablation: no Stage 4) | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | 0.671 | 0.010 | 1,137 |
+| `Llama-3.1-8B` | **`v2_deco_rag` (DECO-RAG Full)** | **0.985** | **0.940** | 0.040 | 0.050 | **0.970** | **0.707** | 0.010 | 1,310 |
 
-*Paired sign-flip permutation significance (`B=2000`) with 7-way Holm-Bonferroni correction: DECO-RAG improves Action Accuracy over all seven baselines at `p_Holm = 0.0035` (`p_raw <= 0.0015`). Always-answer baselines (`v0`, `v1`, `LlamaIndex`) score `0.580`, equal to the `ANSWER` base rate. In 20-seed resampling at matched risk (`alpha=0.05`), fair full-loss Binary CRC achieves `L_CRC = 0.046` only by collapsing selective utility to `33.3%` (`37.9%` accuracy), whereas DECO-RAG sustains `97.0%` utility (`92.8%` accuracy, `L_CRC = 0.052 +/- 0.029`).*
+*Paired sign-flip permutation significance (`B=2000`) with 9-way Holm-Bonferroni correction: DECO-RAG improves Action Accuracy over all eight distinct baselines at `p_Holm = 0.0045` (`p_raw <= 0.0015`). Always-answer baselines (`v0`, `v1`, `LlamaIndex`) score `0.580`, equal to the `ANSWER` base rate. Fair full-loss Binary CRC holds `L_CRC = 0.000` only by abstaining on 82/100 queries (`0.242` utility, `0.134`–`0.146` Fact Hit), whereas DECO-RAG achieves `0.970` utility and `0.707` Fact Hit at `L_CRC = 0.040 <= 0.05`.*
 
 ### 2. Ablations & Zero-Shot External Public Benchmarks
 

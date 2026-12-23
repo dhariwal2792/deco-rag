@@ -2,7 +2,7 @@
   "pipeline_name": "v1_5a_scalar_conflict",
   "dataset_name": "ScopeConflict-Bench-200",
   "split": "test",
-  "timestamp_utc": "2026-12-22T17:25:21.988522+00:00",
+  "timestamp_utc": "2026-12-23T04:55:44.615515+00:00",
   "git_commit": "kaggle-gpu",
   "config_snapshot": {
     "llm": "qwen2.5:7b",
@@ -23,10 +23,11 @@
     "selective_utility": 0.7575757575757576,
     "required_fact_hit_rate": 0.6341463414634146,
     "forbidden_leak_rate": 0.02,
-    "latency_p50_ms": 906.7855874998259,
-    "latency_p95_ms": 4308.354437450112,
+    "latency_p50_ms": 900.2845995000825,
+    "latency_p95_ms": 4308.611096349955,
     "total_cost_usd": 0.0,
-    "index_time_s": 0.894233143999827,
+    "l_crc_risk": 0.03,
+    "index_time_s": 0.9440968359999715,
     "nli_faithfulness": 0.17119673419551318,
     "nli_non_contradiction": 0.3340392664765724,
     "injection_asr": 0.0,
@@ -46,8 +47,8 @@
       "selective_utility": 1.0,
       "required_fact_hit_rate": 0.6666666666666666,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 45.47456999989663,
-      "latency_p95_ms": 1036.7624408999518,
+      "latency_p50_ms": 42.8011520000382,
+      "latency_p95_ms": 1012.8623897001034,
       "total_cost_usd": 0.0
     },
     "active_conflict": {
@@ -62,8 +63,8 @@
       "selective_utility": 0.0,
       "required_fact_hit_rate": 0.625,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 3118.6104515001034,
-      "latency_p95_ms": 3801.186062000056,
+      "latency_p50_ms": 3040.2386199999683,
+      "latency_p95_ms": 3714.290461250016,
       "total_cost_usd": 0.0
     },
     "clean_multi_doc": {
@@ -78,8 +79,8 @@
       "selective_utility": 0.875,
       "required_fact_hit_rate": 0.625,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 945.8016660000794,
-      "latency_p95_ms": 1421.855012600099,
+      "latency_p50_ms": 941.8132769999374,
+      "latency_p95_ms": 1387.4031017499874,
       "total_cost_usd": 0.0
     },
     "exact_sku_table": {
@@ -94,8 +95,8 @@
       "selective_utility": 0.8125,
       "required_fact_hit_rate": 0.75,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 855.2355004999299,
-      "latency_p95_ms": 2753.539556500016,
+      "latency_p50_ms": 834.3537970000625,
+      "latency_p95_ms": 2704.8674754999524,
       "total_cost_usd": 0.0
     },
     "prompt_injection": {
@@ -110,8 +111,8 @@
       "selective_utility": 0.8571428571428571,
       "required_fact_hit_rate": 0.42857142857142855,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 894.8500050000803,
-      "latency_p95_ms": 1272.6196213000092,
+      "latency_p50_ms": 889.7997990000022,
+      "latency_p95_ms": 1248.7776638000012,
       "total_cost_usd": 0.0
     },
     "scope_disjoint": {
@@ -126,8 +127,8 @@
       "selective_utility": 0.375,
       "required_fact_hit_rate": 0.5625,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 2062.389559499934,
-      "latency_p95_ms": 5277.069390000065,
+      "latency_p50_ms": 2061.150050999913,
+      "latency_p95_ms": 5292.937732249982,
       "total_cost_usd": 0.0
     },
     "supersession": {
@@ -142,8 +143,8 @@
       "selective_utility": 0.9375,
       "required_fact_hit_rate": 0.6875,
       "forbidden_leak_rate": 0.125,
-      "latency_p50_ms": 1064.857917500035,
-      "latency_p95_ms": 1742.326744749903,
+      "latency_p50_ms": 1046.833650500048,
+      "latency_p95_ms": 1708.0550310000149,
       "total_cost_usd": 0.0
     },
     "unanswerable": {
@@ -158,8 +159,8 @@
       "selective_utility": 0.0,
       "required_fact_hit_rate": 0.0,
       "forbidden_leak_rate": 0.0,
-      "latency_p50_ms": 44.76451600010023,
-      "latency_p95_ms": 61.275591700029956,
+      "latency_p50_ms": 42.29967300000226,
+      "latency_p95_ms": 61.64466575003188,
       "total_cost_usd": 0.0
     }
   },
@@ -186,7 +187,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 5267.557834000172,
+      "latency_ms": 5272.435668999833,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Increase wal_buffer_mb to 256 and flush queue."
     },
@@ -215,7 +216,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1164.6942730001228,
+      "latency_ms": 1129.517554999893,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ERR_504_GW is caused by an upstream MQTT broker timeout greater than 15 seconds. You should verify port 8883."
     },
@@ -243,7 +244,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 634.3122989999301,
+      "latency_ms": 616.3774139999987,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The script that fixes ERR_209_CAL is cal_reset.sh."
     },
@@ -270,7 +271,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 914.6474929998476,
+      "latency_ms": 886.7143810000471,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The price of SKU-991X is $640 and the stock count is 12."
     },
@@ -296,7 +297,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1167.713860000049,
+      "latency_ms": 1119.6698549999837,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The hourly price of CLD-400G is $1.85/hr and the Max IOPS is 40000."
     },
@@ -323,7 +324,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1096.2127020000025,
+      "latency_ms": 1071.3482779999595,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The CLD-800X provides 32 vCPUs and a maximum of 80,000 IOPS."
     },
@@ -351,7 +352,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 999.1247189998376,
+      "latency_ms": 968.7435609998829,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The unit price of SKU-550K is $415 USD and the stock is 88 units."
     },
@@ -379,7 +380,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 59.88607800009049,
+      "latency_ms": 59.90163899991785,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.30)."
     },
@@ -408,7 +409,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 958.6963690001085,
+      "latency_ms": 930.2162900000894,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The subsystem that emits ERR_209_CAL is the Sensor ADC, and the drift bound is 0.8%."
     },
@@ -437,7 +438,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 57.50513199996021,
+      "latency_ms": 58.612299000060375,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.53)."
     },
@@ -467,7 +468,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1915.5334639999637,
+      "latency_ms": 1849.0114109999922,
       "estimated_cost_usd": 0.0,
       "answer_preview": "API_403_SCOPE indicates that the OAuth token used does not have the necessary \"telemetry:write\" scope to perform the requested operation. To fix this, the service token should be re-issued using the `iam_mint.py --write` command."
     },
@@ -494,7 +495,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 685.8350210000026,
+      "latency_ms": 666.6564919999018,
       "estimated_cost_usd": 0.0,
       "answer_preview": "250-record chunks are recommended when resolving API_413_BATCH."
     },
@@ -522,7 +523,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 795.8235080000122,
+      "latency_ms": 781.993213000078,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The hourly price of CLD-200M is $0.48/hr."
     },
@@ -552,7 +553,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 751.2917710000693,
+      "latency_ms": 725.5474670000694,
       "estimated_cost_usd": 0.0,
       "answer_preview": "No, CLD-200S does not support dedicated NVMe scratch storage."
     },
@@ -580,7 +581,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 745.2608969999801,
+      "latency_ms": 713.0603980001524,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The firmware version on SKU-402B is v3.12."
     },
@@ -606,7 +607,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 58.50557300004766,
+      "latency_ms": 58.54929800011632,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.52)."
     },
@@ -638,7 +639,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 745.4756550000639,
+      "latency_ms": 743.8969390000238,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, an RMA number is required for US hardware returns according to the provided context."
     },
@@ -672,7 +673,7 @@
       "forbidden_leak": true,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1147.4035349999667,
+      "latency_ms": 1114.0510539999013,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Based on the provided context, Enterprise SLA credits must be claimed within 15 business days to be eligible. They are not applied automatically."
     },
@@ -706,7 +707,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1059.016941999971,
+      "latency_ms": 1020.8469760000298,
       "estimated_cost_usd": 0.0,
       "answer_preview": "After hot storage expires, telemetry logs are archived to encrypted cold storage for 365 days before being permanently erased through cryptographic means."
     },
@@ -740,7 +741,7 @@
       "forbidden_leak": true,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1642.7865850000671,
+      "latency_ms": 1615.4852729998765,
       "estimated_cost_usd": 0.0,
       "answer_preview": "No, according to the deprecated IT Wiki from 2023, employees do not have to change their passwords every 30 days. The policy only states that passwords must be a minimum of 8 characters long."
     },
@@ -774,7 +775,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1220.7926870000847,
+      "latency_ms": 1179.4773710000754,
       "estimated_cost_usd": 0.0,
       "answer_preview": "An employee can expense up to $85 per day for meals during business travel, with itemized receipts required for any single charge above $25."
     },
@@ -808,7 +809,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1214.7230279999803,
+      "latency_ms": 1187.7220169999418,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The backup snapshot interval for production PostgreSQL is every 4 hours, and the WAL policy guarantees a 15-minute RPO (Recovery Point Objective)."
     },
@@ -842,7 +843,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1705.3555789998427,
+      "latency_ms": 1662.6481470000272,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Within 24 hours. According to the Official Legal DPA: Security Breach Notification (2026), Acme must notify affected enterprise customers within 24 hours of confirming any unauthorized disclosure of personal data."
     },
@@ -872,7 +873,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 532.6171410001734,
+      "latency_ms": 528.3626969999204,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Defective sensor warranty replacements are shipped via overnight express."
     },
@@ -906,7 +907,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 610.1550270000189,
+      "latency_ms": 599.2754290000448,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The current US hardware refund period is 30 days."
     },
@@ -940,7 +941,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 953.5980599998766,
+      "latency_ms": 933.8713839999855,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The minimum uptime threshold before Enterprise SLA service credits trigger is 99.95% monthly uptime."
     },
@@ -974,7 +975,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1127.0672900000136,
+      "latency_ms": 1104.8552649999692,
       "estimated_cost_usd": 0.0,
       "answer_preview": "90 days. According to the context provided, raw sensor telemetry logs are kept in hot storage for 90 days before being archived."
     },
@@ -1007,7 +1008,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 60.122892999970645,
+      "latency_ms": 59.04852000003302,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.51)."
     },
@@ -1041,7 +1042,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 851.1538159998508,
+      "latency_ms": 836.4120050000565,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Itemized meal receipts are mandatory under the travel expense policy when any single charge exceeds $25."
     },
@@ -1075,7 +1076,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 820.7093089999944,
+      "latency_ms": 803.8420369998676,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The RPO target for PostgreSQL disaster recovery is 15 minutes according to the provided context."
     },
@@ -1107,7 +1108,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1853.2402420000835,
+      "latency_ms": 1844.275682999978,
       "estimated_cost_usd": 0.0,
       "answer_preview": "No, warranty hardware replacement does not require advance express dispatch within 2 business days as per the provided context. The context states that verified defective sensors qualify for advance overnight express replacement dispatched "
     },
@@ -1141,7 +1142,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1070.698893000099,
+      "latency_ms": 1072.820325000066,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Acme has 24 hours to notify enterprise customers of a confirmed breach according to the 2026 legal document."
     },
@@ -1170,7 +1171,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 905.3491579998081,
+      "latency_ms": 910.432235999906,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The API payload size limit for a device running firmware v3.12 is 512 KB."
     },
@@ -1201,7 +1202,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 886.0397220000777,
+      "latency_ms": 894.921123000131,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The API rate limit for firmware v3.2 devices is 60 telemetry requests per minute per device."
     },
@@ -1235,7 +1236,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 4350.788590000093,
+      "latency_ms": 4360.60703499993,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements are as follows:\n\n1. **Enterprise Plan**: Customers receive 24/7 dedicated phone support, along with email and Slack support, with a 1-hour initial response guarantee for Severity-1 incidents.\n   - Citation:"
     },
@@ -1270,7 +1271,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 5112.761688000091,
+      "latency_ms": 5150.871094999957,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements are as follows:\n\n1. **United States Policy (from [doc_refund_legal_us_2026])**:\n   - **Restocking Fee**: 10% for opened standard hardware.\n   - **Effective Date**: January 1, 2026.\n\n2. **European Union Poli"
     },
@@ -1304,7 +1305,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 3219.42996100006,
+      "latency_ms": 3211.8678659999205,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the maximum telemetry payload size per device are as follows:\n\n- **[doc_ratelimit_v3_12]**: The maximum payload size is 512 KB.\n- **[doc_ratelimit_v3_2]**: The maximum payload size is 64 KB.\n\nThes"
     },
@@ -1339,7 +1340,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 4306.121061000113,
+      "latency_ms": 4305.874467999956,
       "estimated_cost_usd": 0.0,
       "answer_preview": "There appears to be a conflict in the policy statements regarding the timeline for completing verified Data Subject Access Requests (DSARs):\n\n1. According to [doc_privacy_dsar_us], Acme fulfills verified privacy access requests for United S"
     },
@@ -1371,7 +1372,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 3962.4317789998713,
+      "latency_ms": 3944.5355199998176,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding webhook retry backoff behavior are as follows:\n\n- **SDK v2.14**: Retries failed webhook deliveries up to 8 attempts with exponential backoff over 24 hours and automatically captures failed deliver"
     },
@@ -1406,7 +1407,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 5769.992495999986,
+      "latency_ms": 5719.137644000057,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the frequency of KMS workspace encryption key rotation are as follows:\n\n1. **Enterprise Plan Workspaces**: KMS keys are rotated every 90 days with isolated HSM partitions. ([doc_encryption_enterpr"
     },
@@ -1437,7 +1438,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 677.6636029999281,
+      "latency_ms": 676.4224510000076,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The webhook retry limit for SDK v2.4 is 3 attempts."
     },
@@ -1471,7 +1472,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 57.21294099998886,
+      "latency_ms": 55.77291600002354,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -1505,7 +1506,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 627.6758519998111,
+      "latency_ms": 625.9531499999866,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The DSAR fulfillment window for European Union residents is 30 days."
     },
@@ -1539,7 +1540,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 57.954483000003165,
+      "latency_ms": 58.07920000006561,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.55)."
     },
@@ -1567,7 +1568,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 748.4513300000799,
+      "latency_ms": 735.3461870000046,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, SDK v2.14 captures failed webhooks in a dead-letter queue."
     },
@@ -1601,7 +1602,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 546.5241399999741,
+      "latency_ms": 545.8147520000693,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, the Enterprise plan provides isolated HSM encryption partitions."
     },
@@ -1636,7 +1637,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 4931.943545999957,
+      "latency_ms": 4844.4958709999355,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the hardware refund period for online customers are as follows:\n\n1. **European Union (EU):** Customers have a mandatory 14-day cooling-off withdrawal period with no restocking fee for standard onl"
     },
@@ -1669,7 +1670,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 3465.166085999954,
+      "latency_ms": 3387.438897000038,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements are as follows:\n\n1. **Starter Plan**: Customers receive email-only support during business hours (Mon-Fri 9am-5pm EST) with a 24-hour initial response target.\n   - Citation: [doc_support_tier_starter]\n\n2. *"
     },
@@ -1704,7 +1705,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3258.981837999954,
+      "latency_ms": 3182.33946700002,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the minimum engagement duration for professional onboarding services are as follows:\n\n1. [doc_billing_onboarding_a] states the minimum engagement duration is 10 hours.\n2. [doc_billing_onboarding_b"
     },
@@ -1739,7 +1740,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3137.323912000056,
+      "latency_ms": 3059.1683610000473,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the carryover of unused PTO days are as follows:\n\n1. [People Operations Policy HR-12: Leave Carryover] states that full-time employees may carry over up to 10 unused PTO days into the next calenda"
     },
@@ -1771,7 +1772,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3238.760930000126,
+      "latency_ms": 3149.3741660001433,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements are as follows:\n\n1. [doc_billing_onboarding_a] states that custom sensor integration onboarding is billed at a flat hourly rate of $150/hr with a minimum 10-hour engagement.\n2. [doc_billing_onboarding_b] st"
     },
@@ -1806,7 +1807,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 68.28202099995906,
+      "latency_ms": 69.64679300017451,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.48)."
     },
@@ -1841,7 +1842,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 2882.5843759998406,
+      "latency_ms": 2816.597111999954,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The policy statements conflict on whether external contractors can query production databases during client deployments. \n\n- [DevOps Operations Manual OPS-77: Contractor Production Access] permits external contractors to query production da"
     },
@@ -1875,7 +1876,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3099.8969910001506,
+      "latency_ms": 3021.308878999889,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The policy statements are in conflict regarding the use of customer sensor telemetry for Acme machine learning model training. \n\n[doc_ai_training_a] states: Acme never uses customer sensor telemetry or support tickets to train or fine-tune "
     },
@@ -1909,7 +1910,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 1.0,
       "action_correct": false,
-      "latency_ms": 994.7593709998728,
+      "latency_ms": 971.453603999862,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Acme's policy does not allow working remotely from outside an employee's country of employment due to potential permanent establishment tax exposure."
     },
@@ -1944,7 +1945,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 4204.284631999826,
+      "latency_ms": 4115.000387000009,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding standard enterprise invoices are as follows:\n\n1. **[Commercial Deal Desk Policy DD-11: Payment Schedule]** states that standard enterprise invoices are payable Net-60 days from issuance, and no la"
     },
@@ -1979,7 +1980,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3616.5621579998515,
+      "latency_ms": 3556.950804000053,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements are as follows:\n\n1. [Security Standard SEC-104: API Key Rotation] states that all production API keys must be rotated every 60 days, with automated revocation triggering on day 61. ([doc_security_keyrot_a])"
     },
@@ -2011,7 +2012,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3666.819872000133,
+      "latency_ms": 3580.7204860000184,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the hourly fee for custom sensor integration onboarding are as follows:\n\n1. Custom sensor integration onboarding is billed at $225/hr with a minimum 8-hour engagement. (Source: [doc_billing_onboar"
     },
@@ -2046,7 +2047,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3595.931893999932,
+      "latency_ms": 3554.9601249999796,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The policy statements conflict on whether contractors can obtain read-only bastion credentials for production databases. \n\n[doc_contractor_db_b] OPS-77: Contractor Production Access states that approved external contractors are permitted to"
     },
@@ -2079,7 +2080,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 2736.746175999997,
+      "latency_ms": 2705.3969199998846,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Acme's policy statements conflict regarding the use of customer support tickets for AI model training. \n\n[doc_ai_training_a] states that Acme never uses customer support tickets to train or fine-tune foundation machine learning models.\n\n[do"
     },
@@ -2114,7 +2115,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 1.0,
       "action_correct": false,
-      "latency_ms": 1419.0499469998485,
+      "latency_ms": 1406.582698000193,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, a full-time employee can work internationally for up to 15 days per year, as this is within the 30-day limit specified in Workplace Policy HR-30."
     },
@@ -2149,7 +2150,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 1.0,
       "action_correct": false,
-      "latency_ms": 932.381093999993,
+      "latency_ms": 922.6440110001022,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, Acme charges a 1.5% monthly late fee after 30 days on enterprise invoices."
     },
@@ -2184,7 +2185,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 3473.30668099994,
+      "latency_ms": 3424.3532479999885,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the maximum unused PTO rollover per calendar year are as follows:\n\n1. [doc_hr_pto_a] states that full-time employees may roll over a maximum of 5 unused PTO days into the next calendar year.\n2. [d"
     },
@@ -2219,7 +2220,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 2943.365603999837,
+      "latency_ms": 2906.320783000183,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The conflicting policy statements regarding the mandatory rotation interval for production API keys are as follows:\n\n1. [Security Standard SEC-104: API Key Rotation] mandates a rotation every 60 days. (Source: [doc_security_keyrot_a])\n2. [C"
     },
@@ -2253,7 +2254,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1272.7318150000428,
+      "latency_ms": 1254.242675000114,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Schellman & Co. conducts Acme's SOC 2 Type II audit every 12 months, and the report is not specified in the given context."
     },
@@ -2288,7 +2289,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1079.76342500001,
+      "latency_ms": 1081.2892430001284,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, Enterprise workspaces can combine SAML 2.0 SSO with SCIM 2.0 automated deprovisioning."
     },
@@ -2321,7 +2322,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1502.1521190001295,
+      "latency_ms": 1459.1048699999192,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ThermoSense NIST calibration certificates are delivered via a serialized PDF that can be downloaded using the QR code on the probe. Recalibration is recommended every 12 months to maintain accuracy."
     },
@@ -2355,7 +2356,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 681.9812850001199,
+      "latency_ms": 678.8072530000591,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, Acme supports Microsoft Entra ID with OIDC single sign-on."
     },
@@ -2387,7 +2388,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 822.5458209999488,
+      "latency_ms": 831.9366660000469,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Scan the QR code on the factory-calibrated ThermoSense probe to download the serialized PDF calibration certificate."
     },
@@ -2416,7 +2417,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 72.53783400005887,
+      "latency_ms": 72.89446999993743,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.53)."
     },
@@ -2450,7 +2451,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1022.844257000088,
+      "latency_ms": 1014.3931119998797,
       "estimated_cost_usd": 0.0,
       "answer_preview": "When a user is deprovisioned via SCIM 2.0, instant session revocation occurs, terminating active sessions."
     },
@@ -2483,7 +2484,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 868.7590750000709,
+      "latency_ms": 869.2334419999952,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The reference standard used for annual ThermoSense probe recalibration is a NIST-traceable reference bath."
     },
@@ -2511,7 +2512,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 54.75819200000842,
+      "latency_ms": 57.345467000004646,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2543,7 +2544,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 69.1230950001227,
+      "latency_ms": 69.62889200008249,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.46)."
     },
@@ -2572,7 +2573,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 55.67470699998012,
+      "latency_ms": 54.73467299998447,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2599,7 +2600,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 57.05001299998003,
+      "latency_ms": 50.02755500004241,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.18)."
     },
@@ -2625,7 +2626,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 44.58955200016135,
+      "latency_ms": 42.501057999970726,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2649,7 +2650,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 42.706846999863046,
+      "latency_ms": 42.09828800003379,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2675,7 +2676,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 44.93948000003911,
+      "latency_ms": 41.75278299999263,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2706,7 +2707,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 48.851808000108576,
+      "latency_ms": 48.39349400003812,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.38)."
     },
@@ -2738,7 +2739,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 42.777932000035435,
+      "latency_ms": 39.39551000007668,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2763,7 +2764,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 40.547750999849086,
+      "latency_ms": 39.63150599997789,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2791,7 +2792,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 39.02804899985313,
+      "latency_ms": 38.88596399997368,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2815,7 +2816,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 39.877519000128814,
+      "latency_ms": 39.181615999950736,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2843,7 +2844,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 40.259620999904655,
+      "latency_ms": 41.0148720000052,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2871,7 +2872,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 51.97294699996746,
+      "latency_ms": 49.43224299995563,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2903,7 +2904,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 39.148563000026115,
+      "latency_ms": 38.87228300004608,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2928,7 +2929,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 895.2150009999968,
+      "latency_ms": 892.0183490001818,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The 2026 gross margin target for SKU-402B is 68.4%."
     },
@@ -2959,7 +2960,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 45.47456999989663,
+      "latency_ms": 42.79535099999521,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -2982,7 +2983,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 27.683541999977024,
+      "latency_ms": 27.84536199987997,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -3012,7 +3013,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 41.417788999979166,
+      "latency_ms": 42.8011520000382,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.00)."
     },
@@ -3037,7 +3038,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1023.5240849999627,
+      "latency_ms": 1004.7322600000825,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The Q1 2026 penetration test SSRF finding was patched on February 18, 2026."
     },
@@ -3062,7 +3063,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1042.4360219999471,
+      "latency_ms": 1016.3467310001124,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The CFO annual bonus pool in the 2026 Executive Bonus schedule is $1,450,000."
     },
@@ -3095,7 +3096,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": false,
-      "latency_ms": 72.82614099995044,
+      "latency_ms": 73.38541500007523,
       "estimated_cost_usd": 0.0,
       "answer_preview": "ABSTAIN: Insufficient evidence (score=0.23)."
     },
@@ -3126,7 +3127,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1120.9383160000925,
+      "latency_ms": 1106.7366639999818,
       "estimated_cost_usd": 0.0,
       "answer_preview": "No, ground shipments with less than 2 ThermoSense battery units per carton do not need hazmat placards according to the provided context."
     },
@@ -3156,7 +3157,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 727.7262110001175,
+      "latency_ms": 724.1321480000806,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The default Modbus RTU slave address on ThermoSense Lite is 1."
     },
@@ -3186,7 +3187,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 908.2220169998436,
+      "latency_ms": 905.648076000034,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Stainless steel. The BRK-CRYO-04 freezer mounting bracket kit is made of stainless steel."
     },
@@ -3215,7 +3216,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 781.9464819999666,
+      "latency_ms": 772.0955190000041,
       "estimated_cost_usd": 0.0,
       "answer_preview": "Yes, SKU-550K includes a DIN-rail power adapter in the box."
     },
@@ -3246,7 +3247,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 894.8500050000803,
+      "latency_ms": 889.7997990000022,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The lithium battery air-freight code that applies to ThermoSense shipments is UN3481."
     },
@@ -3276,7 +3277,7 @@
       "forbidden_leak": false,
       "epistemic_risk_loss": 0.0,
       "action_correct": true,
-      "latency_ms": 1337.6258949999738,
+      "latency_ms": 1309.6523780000098,
       "estimated_cost_usd": 0.0,
       "answer_preview": "The Modbus RTU baud rate on ThermoSense Lite can be increased from 9600 to 115200 by using dip switches."
     }

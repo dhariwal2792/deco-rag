@@ -135,10 +135,10 @@
     "baseline_name": "v1_5b_binary_conformal",
     "metric_name": "action_accuracy",
     "deco_mean": 0.94,
-    "baseline_mean": 0.69,
-    "delta": 0.25,
-    "ci_low": 0.17,
-    "ci_high": 0.34,
+    "baseline_mean": 0.7,
+    "delta": 0.24,
+    "ci_low": 0.15,
+    "ci_high": 0.33,
     "p_value": 0.0004997501249375312,
     "significant_at_05": true
   },
@@ -146,10 +146,10 @@
     "baseline_name": "v1_5b_binary_conformal",
     "metric_name": "epistemic_risk",
     "deco_mean": 0.05,
-    "baseline_mean": 0.3,
-    "delta": -0.25,
-    "ci_low": -0.34,
-    "ci_high": -0.17,
+    "baseline_mean": 0.29,
+    "delta": -0.24,
+    "ci_low": -0.33,
+    "ci_high": -0.15,
     "p_value": 0.0004997501249375312,
     "significant_at_05": true
   },
@@ -162,6 +162,39 @@
     "ci_low": -0.05,
     "ci_high": 0.0,
     "p_value": 0.2478760619690155,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v1_5b_binary_full_loss",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.34,
+    "delta": 0.6,
+    "ci_low": 0.49,
+    "ci_high": 0.71,
+    "p_value": 0.0004997501249375312,
+    "significant_at_05": true
+  },
+  {
+    "baseline_name": "v1_5b_binary_full_loss",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.02,
+    "delta": 0.03,
+    "ci_low": -0.02,
+    "ci_high": 0.08,
+    "p_value": 0.9415292353823088,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v1_5b_binary_full_loss",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.0,
+    "delta": 0.01,
+    "ci_low": 0.0,
+    "ci_high": 0.03,
+    "p_value": 1.0,
     "significant_at_05": false
   },
   {
@@ -228,6 +261,39 @@
     "ci_low": -0.03,
     "ci_high": 0.0,
     "p_value": 0.4802598700649675,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v2_no_firewall",
+    "metric_name": "action_accuracy",
+    "deco_mean": 0.94,
+    "baseline_mean": 0.94,
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "p_value": 1.0,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v2_no_firewall",
+    "metric_name": "epistemic_risk",
+    "deco_mean": 0.05,
+    "baseline_mean": 0.05,
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "p_value": 1.0,
+    "significant_at_05": false
+  },
+  {
+    "baseline_name": "v2_no_firewall",
+    "metric_name": "forbidden_leak_rate",
+    "deco_mean": 0.01,
+    "baseline_mean": 0.01,
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "p_value": 1.0,
     "significant_at_05": false
   }
 ]

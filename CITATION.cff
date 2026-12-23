@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/dhariwal2792/deco-rag"
 url: "https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200"
 license: MIT
-version: "1.1.0"
+version: "1.2.0"
 date-released: "2026-12-23"
 keywords:
   - retrieval-augmented-generation
