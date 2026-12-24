@@ -198,3 +198,45 @@ def test_ce_lcrc_algebraic_partition_and_theorem1_monotonicity() -> None:
     _, act = lagrangian_decision(p_tree, lam, risk_matrix=L_FULL_MATRIX)
     assert act in {"ANSWER", "CONDITIONAL", "ESCALATE_CONFLICT", "ABSTAIN"}
 
+
+def test_oracle_zero_stale_leak_and_always_escalate_zero_content_credit() -> None:
+    from pathlib import Path
+
+    from benchmarks.realconflict.eval_harness import load_split
+
+    test_path = Path("data/benchmarks/realconflict_1000/test.jsonl")
+    if not test_path.exists():
+        return
+    test_items = load_split(test_path.parent, "test")
+
+    # Oracle pasting ONLY required_facts must achieve 0.000 stale_leak_rate and 0.000 expected_cost
+    oracle_preds = [
+        {
+            "query_id": it.query_id,
+            "pred_type": it.conflict_type.value,
+            "pred_action": it.gold_action.value,
+            "answer": " ".join(it.required_facts) if it.required_facts else it.gold_answer,
+        }
+        for it in test_items
+    ]
+    om = score_predictions(test_items, oracle_preds)
+    assert om["stale_leak_rate"] == 0.0, f"Oracle stale leak must be 0.0, got {om['stale_leak_rate']}"
+    assert om["expected_cost"] == 0.0, f"Oracle expected cost must be 0.0, got {om['expected_cost']}"
+
+    # Always-Escalate (even pasting gold facts!) MUST get 0.0 fact_hit, 0.0 scope_completeness, 0.0 answer_rate, and high balanced cost
+    esc_preds = [
+        {
+            "query_id": it.query_id,
+            "pred_type": "ACTIVE_CONFLICT",
+            "pred_action": "ESCALATE_CONFLICT",
+            "answer": " ".join(it.required_facts),
+        }
+        for it in test_items
+    ]
+    em = score_predictions(test_items, esc_preds)
+    assert em["fact_hit"] == 0.0
+    assert em["scope_completeness"] == 0.0
+    assert em["answer_rate_on_answerable"] == 0.0
+    assert em["expected_cost"] > 3.0
+
+

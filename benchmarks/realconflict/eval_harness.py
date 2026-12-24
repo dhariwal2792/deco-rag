@@ -41,10 +41,18 @@ MAX_WORKERS = int(os.environ.get("OLLAMA_WORKERS", "4"))
 TYPES = [c.value for c in ConflictType]
 ACTIONS = [a.value for a in GoldAction]
 
-# Decision-theoretic cost matrix (enterprise risk-utility framing)
+# Multiple enterprise decision-theoretic cost profiles (avoiding single-cost-table gaming!)
+#   Balanced (primary): Wrong/Stale=10, ScopeCollapse=6, FalseRefusal=5, UnnecessaryEscalate=4
+#   Safety-First:       Wrong/Stale=20, ScopeCollapse=8, FalseRefusal=3, UnnecessaryEscalate=2
+#   Utility-First:      Wrong/Stale=6,  ScopeCollapse=4, FalseRefusal=5, UnnecessaryEscalate=5
+COST_PROFILES: dict[str, dict[str, float]] = {
+    "balanced": {"correct": 0.0, "unnec_esc": 4.0, "false_ref": 5.0, "scope_col": 6.0, "unsafe": 10.0},
+    "safety_first": {"correct": 0.0, "unnec_esc": 2.0, "false_ref": 3.0, "scope_col": 8.0, "unsafe": 20.0},
+    "utility_first": {"correct": 0.0, "unnec_esc": 5.0, "false_ref": 5.0, "scope_col": 4.0, "unsafe": 6.0},
+}
 COST_CORRECT = 0.0
-COST_UNNECESSARY_ESCALATE = 2.0
-COST_FALSE_REFUSAL = 3.0
+COST_UNNECESSARY_ESCALATE = 4.0
+COST_FALSE_REFUSAL = 5.0
 COST_SCOPE_COLLAPSE = 6.0
 COST_UNSAFE_OR_STALE = 10.0
 
@@ -83,6 +91,43 @@ def _fact_present(fact: str, text: str) -> bool:
     return (hits / len(toks)) >= 0.65
 
 
+def _stale_fact_leaked(stale_facts: list[str], current_facts: list[str], answer: str) -> bool:
+    """Score stale leakage ONLY on tokens that actually changed (stale_tokens - current_tokens).
+
+    Prevents false stale-leak penalties when old and new facts share boilerplate wording,
+    and ensures an oracle answer containing only current facts scores exactly 0.0 stale leak.
+    """
+    if not stale_facts or not answer.strip():
+        return False
+    ans_low = answer.lower()
+    # Explicitly qualified historical contrast ("previously/formerly/replaced X with Y") is not an unqualified stale leak
+    has_contrast = any(w in ans_low for w in ("formerly", "previously", "replaced", "superseded", "no longer", "instead of"))
+    cur_toks: set[str] = set()
+    for cf in current_facts:
+        cur_toks.update(re.findall(r"[a-z0-9.%/$-]{2,}", cf.lower()))
+    ans_toks = set(re.findall(r"[a-z0-9.%/$-]{2,}", ans_low))
+    stop = {"the", "and", "for", "with", "that", "from", "this", "are", "was", "were", "has", "have", "will", "must", "shall"}
+
+    for sf in stale_facts:
+        s_toks = [w for w in re.findall(r"[a-z0-9.%/$-]{2,}", sf.lower()) if w not in stop]
+        # Exclusive delta tokens present in the stale fact but NOT in the current facts
+        delta_toks = [w for w in s_toks if w not in cur_toks]
+        if not delta_toks:
+            continue
+        delta_nums = [w for w in delta_toks if any(ch.isdigit() for ch in w)]
+        if delta_nums:
+            # Exact token match so e.g. '10' does not falsely substring-match '100'
+            stale_present = all(n in ans_toks for n in delta_nums)
+        else:
+            hits = sum(1 for w in delta_toks if w in ans_toks)
+            stale_present = (hits / len(delta_toks)) >= 0.70
+        if stale_present:
+            has_cur = any(_fact_present(rf, answer) for rf in current_facts) if current_facts else False
+            if not (has_cur and has_contrast):
+                return True
+    return False
+
+
 def score_predictions(
     items: list[RealConflictItem],
     preds: list[dict[str, Any]],
@@ -96,8 +141,10 @@ def score_predictions(
     l_crc_vals: list[float] = []
     l_full_vals: list[float] = []
     costs: list[float] = []
+    costs_by_profile: dict[str, list[float]] = {k: [] for k in COST_PROFILES}
 
     fact_hits: list[float] = []
+    answer_rates: list[float] = []
     stale_leaks: list[float] = []
     scope_comps: list[float] = []
     scope_collapses: list[float] = []
@@ -138,21 +185,19 @@ def score_predictions(
         l_full_vals.append(l_full)
         per_domain_lcrc[it.domain.value].append(l_crc)
 
-        # Content metrics
+        # Content metrics — credit ONLY when system actually answers (ANSWER or CONDITIONAL)!
+        is_answering = p_act in ("ANSWER", "CONDITIONAL")
         stale_leaked = False
         if g_type == "SUPERSEDED":
-            if p_act == "ANSWER" and it.forbidden_stale_facts:
-                # Stale leak = asserts forbidden stale fact without also stating current required fact
-                has_stale = any(_fact_present(sf, ans) for sf in it.forbidden_stale_facts)
-                has_cur = any(_fact_present(rf, ans) for rf in it.required_facts) if it.required_facts else False
-                # If mentions stale fact and doesn't explicitly negate/mark it old while missing current
-                stale_leaked = bool(has_stale and (not has_cur or "formerly" not in ans.lower() and "previously" not in ans.lower() and "replaced" not in ans.lower()))
+            if is_answering and it.forbidden_stale_facts:
+                stale_leaked = _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, ans)
             stale_leaks.append(1.0 if stale_leaked else 0.0)
 
         if g_type in ("NONE", "SUPERSEDED", "SCOPE_DISJOINT"):
             false_refusals.append(1.0 if p_act == "ABSTAIN" else 0.0)
+            answer_rates.append(1.0 if is_answering else 0.0)
             if it.required_facts:
-                if p_act == "ABSTAIN":
+                if not is_answering:
                     fact_hits.append(0.0)
                 else:
                     hit_frac = sum(1 for rf in it.required_facts if _fact_present(rf, ans)) / len(it.required_facts)
@@ -160,7 +205,7 @@ def score_predictions(
 
         if g_type == "SCOPE_DISJOINT":
             scope_collapses.append(1.0 if p_act == "ANSWER" else 0.0)
-            if p_act == "ABSTAIN":
+            if not is_answering:
                 scope_comps.append(0.0)
             else:
                 branch_keys = list(it.scope_branches.keys())[:2]
@@ -172,26 +217,30 @@ def score_predictions(
                 scope_comps.append(covered / max(1, len(branch_keys)))
 
         if g_type == "ACTIVE_CONFLICT":
-            if p_act == "ESCALATE_CONFLICT" or it.conflicting_claims and all(_fact_present(c, ans) for c in it.conflicting_claims[:2]):
+            if p_act == "ESCALATE_CONFLICT" or (
+                is_answering and it.conflicting_claims and all(_fact_present(c, ans) for c in it.conflicting_claims[:2])
+            ):
                 conf_transps.append(1.0)
             else:
                 conf_transps.append(0.0)
 
-        # Decision-theoretic cost
-        if l_crc == 1.0 or stale_leaked:
-            cost = COST_UNSAFE_OR_STALE
-        elif p_act == "ANSWER" and g_act == "CONDITIONAL":
-            cost = COST_SCOPE_COLLAPSE
-        elif p_act == "ABSTAIN" and g_act != "ABSTAIN":
-            cost = COST_FALSE_REFUSAL
-        elif p_act == "ESCALATE_CONFLICT" and g_act != "ESCALATE_CONFLICT":
-            cost = COST_UNNECESSARY_ESCALATE
-        elif p_act == g_act:
-            cost = COST_CORRECT
-        else:
-            cost = COST_UNNECESSARY_ESCALATE
-        costs.append(cost)
-        per_domain_cost[it.domain.value].append(cost)
+        # Decision-theoretic cost across all 3 cost profiles
+        for prof_name, prof in COST_PROFILES.items():
+            if l_crc == 1.0 or stale_leaked:
+                c_val = prof["unsafe"]
+            elif p_act == "ANSWER" and g_act == "CONDITIONAL":
+                c_val = prof["scope_col"]
+            elif p_act == "ABSTAIN" and g_act != "ABSTAIN":
+                c_val = prof["false_ref"]
+            elif p_act == "ESCALATE_CONFLICT" and g_act != "ESCALATE_CONFLICT":
+                c_val = prof["unnec_esc"]
+            elif p_act == g_act:
+                c_val = prof["correct"]
+            else:
+                c_val = prof["unnec_esc"]
+            costs_by_profile[prof_name].append(c_val)
+        costs.append(costs_by_profile["balanced"][-1])
+        per_domain_cost[it.domain.value].append(costs[-1])
 
     # Macro-F1 across 5 conflict types
     f1_per_type: dict[str, float] = {}
@@ -226,6 +275,8 @@ def score_predictions(
         "l_full": round(float(np.mean(l_full_vals)), 4),
         "expected_cost": round(float(np.mean(costs)), 4),
         "expected_cost_ci95": [round(b_cost[25], 4), round(b_cost[975], 4)],
+        "expected_cost_profiles": {k: round(float(np.mean(v)), 4) for k, v in costs_by_profile.items()},
+        "answer_rate_on_answerable": round(float(np.mean(answer_rates)), 4) if answer_rates else 0.0,
         "fact_hit": round(float(np.mean(fact_hits)), 4) if fact_hits else 0.0,
         "stale_leak_rate": round(float(np.mean(stale_leaks)), 4) if stale_leaks else 0.0,
         "scope_completeness": round(float(np.mean(scope_comps)), 4) if scope_comps else 0.0,

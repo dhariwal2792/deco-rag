@@ -1,7 +1,8 @@
 ---
 language:
 - en
-license: apache-2.0
+license: other
+license_name: mixed-per-item-open-licenses
 task_categories:
 - question-answering
 - text-classification
@@ -28,7 +29,11 @@ configs:
     path: data/test.jsonl
 ---
 
+> **v1.0 Notice (Under Active Revision -> v1.1):** An adversarial audit of v1.0 identified question-wording artifacts (a question-only TF-IDF classifier recovers ~0.86 Macro-F1 due to per-class generation prompts), scoring flaws on `ESCALATE` and stale-leak overlap, and domain imbalance on `ACTIVE_CONFLICT`. **v1.1** (label-blind question generation, adversarial question-only filtering to near-chance, fixed scoring, and Track B LLM baselines) is in progress. Please do not cite v1.0 leaderboard scores as final.
+
 # RealConflict-1000: A Header-Free, Multi-Domain Benchmark for Typed Knowledge Conflicts in RAG
+
+**Licensing Note:** This benchmark aggregates real public passages under their original per-item licenses (recorded in every passage's `provenance.license` field): **CC-BY-SA-4.0 / Apache-2.0** (Wikipedia / IBM WikiContradict), **CC0-1.0** (Python PEPs), **CC-BY-4.0** (Kubernetes Docs), **MIT / CC-BY-SA-4.0** (GitLab Handbook), **IETF Trust** (RFCs), and **Public Domain** (EU GDPR, California Civil Code). Share-alike portions remain under **CC-BY-SA-4.0**. Non-WikiContradict questions and reference answers are LLM-generated (`qwen2.5:7b`, quantized via Ollama) and audited.
 
 **RealConflict-1000** is a real-world, provenance-verified, multi-domain benchmark of **1,151 queries** (`1,011` unique document-disjoint groups; `cal = 247`, `dev = 162`, `test = 742`) across **six public domains** designed to evaluate **5-way typed conflict detection**, **4-way decision-theoretic RAG routing**, and **grounded answer safety** under both **Track A (Header-Free)** and **Track B (Native Metadata)**.
 
@@ -98,8 +103,8 @@ print(ds["test"][0]["query"], ds["test"][0]["conflict_type"], ds["test"][0]["gol
 ## Verification & Transparency Statement
 
 - **Objective Upstream Certification:** `1,004` (`87.2%`) items are certified directly by upstream source metadata/revisions (`IETF Obsoletes` & Technical Errata, `PEP Superseded-By`, GitLab git commit diffs & country benefits pages, Kubernetes `v1.26` vs. `v1.31` diffs, California `2018 AB-375` vs. current CPRA statutes, EU GDPR vs. CA CCPA/CPRA); `147` (`12.8%`) active contradictions come verbatim from human-annotated IBM WikiContradict (NeurIPS 2024).
-- **Automated Cross-Family Verification:** All items passed deterministic grounding, zero-header-leakage, and zero-query-label-leakage audits plus independent `Llama-3.1-8B` auditing (`1,151 / 1,158 = 99.4%` passed naturalness & grounding; zero-shot 5-way header-free recovery by `Llama-3.1-8B` was `61.1%`, Cohen's kappa `0.509`).
-- **Human IAA Audit Pack:** `audit/human_audit_sample_150.csv` provides a blinded stratified 150-item sample for independent 2-annotator Cohen's kappa evaluation using `benchmarks/realconflict/compute_iaa.py`.
+- **Automated Cross-Family Audit:** All items passed deterministic grounding, zero-header-leakage, and zero-query-label-leakage audits plus reference-assisted auditing by `Llama-3.1-8B` (note: the v1.0 auditor saw the candidate gold answer, so its 61.1% label match is NOT a blind zero-shot score).
+- **Human IAA Audit Pack:** `audit/human_audit_sample_150.csv` provides a blinded stratified 150-item sample for independent 2-annotator Cohen's kappa evaluation using `benchmarks/realconflict/compute_iaa.py` (human double-annotation pending for v1.1).
 
 ## Citation
 
