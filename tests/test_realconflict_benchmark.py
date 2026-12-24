@@ -131,3 +131,70 @@ def test_score_predictions_metrics() -> None:
     assert bad["stale_leak_rate"] == 1.0
     assert bad["l_crc"] == 0.5
     assert bad["expected_cost"] == 10.0
+
+
+def test_ce_lcrc_algebraic_partition_and_theorem1_monotonicity() -> None:
+    from benchmarks.realconflict.ce_lcrc import (
+        L_CRC_MATRIX,
+        L_FULL_MATRIX,
+        calibrate_lagrangian_crc,
+        factorized_epistemic_tree,
+        lagrangian_decision,
+        verify_pointwise_monotonicity,
+    )
+
+    sig = {
+        "s_ans_1": 0.85,
+        "s_ans_2": 0.72,
+        "qf_claim_min": 0.65,
+        "qf_pass_min": 0.30,
+        "delta_scope": 0.40,
+        "nli_h_scope": 0.50,
+        "nli_h_sup": 0.30,
+        "nli_h_conf": 0.20,
+        "nli_h_erratum": 0.10,
+    }
+    p_tree = factorized_epistemic_tree(sig)
+    assert abs(sum(p_tree.values()) - 1.0) < 1e-9
+    assert all(0.0 <= v <= 1.0 for v in p_tree.values())
+
+    # Verify Theorem 1 pointwise monotonicity for BOTH L_CRC and L_full
+    p_dummy = EvidencePassage(
+        passage_id="p1",
+        doc_id="d1",
+        domain=Domain.IETF_RFCS,
+        title="RFC",
+        raw_text="Example text for testing.",
+        header_free_text="Example text for testing.",
+        role="current",
+        provenance=Provenance(
+            source_name="IETF",
+            url="https://example.org",
+            license="IETF Trust",
+            identifier="RFC-1",
+            sha256_raw=sha256_text("Example text for testing."),
+        ),
+    )
+    items = [
+        RealConflictItem(
+            query_id=f"q_{i}",
+            domain=Domain.IETF_RFCS,
+            split="cal",
+            group_id=f"g_{i}",
+            query="Test query?",
+            conflict_type=ct,
+            gold_action=CONFLICT_TO_ACTION[ct],
+            passages=[p_dummy],
+            gold_answer="Ans",
+            verification=VerificationRecord(label_certification="source_metadata_certified"),
+        )
+        for i, ct in enumerate(ConflictType)
+    ]
+    posteriors = [p_tree for _ in items]
+    assert verify_pointwise_monotonicity(posteriors, items, L_CRC_MATRIX)
+    assert verify_pointwise_monotonicity(posteriors, items, L_FULL_MATRIX)
+    lam = calibrate_lagrangian_crc(items, posteriors, alpha=0.20, risk_matrix=L_FULL_MATRIX)
+    assert lam >= 0.0
+    _, act = lagrangian_decision(p_tree, lam, risk_matrix=L_FULL_MATRIX)
+    assert act in {"ANSWER", "CONDITIONAL", "ESCALATE_CONFLICT", "ABSTAIN"}
+
