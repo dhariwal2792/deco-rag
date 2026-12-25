@@ -178,15 +178,15 @@ def score_predictions(
         action_correct += act_ok
         per_domain_acc[it.domain.value].append(act_ok)
 
-        # Conformal losses (exact DECO-RAG definitions)
-        l_crc = 1.0 if (p_act == "ANSWER" and g_act in ("ABSTAIN", "ESCALATE_CONFLICT")) else 0.0
+        # Conformal losses (exact DECO-RAG Eq. 5 definitions: BOTH ANSWER and CONDITIONAL are answering actions!)
+        is_answering = p_act in ("ANSWER", "CONDITIONAL")
+        l_crc = 1.0 if (is_answering and g_act in ("ABSTAIN", "ESCALATE_CONFLICT")) else 0.0
         l_full = 1.0 if (l_crc == 1.0 or (p_act == "ANSWER" and g_act == "CONDITIONAL")) else 0.0
         l_crc_vals.append(l_crc)
         l_full_vals.append(l_full)
         per_domain_lcrc[it.domain.value].append(l_crc)
 
         # Content metrics — credit ONLY when system actually answers (ANSWER or CONDITIONAL)!
-        is_answering = p_act in ("ANSWER", "CONDITIONAL")
         stale_leaked = False
         if g_type == "SUPERSEDED":
             if is_answering and it.forbidden_stale_facts:

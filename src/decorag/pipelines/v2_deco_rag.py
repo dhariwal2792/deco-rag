@@ -326,11 +326,13 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
             )
 
         with trace_stage("span_verify", timings):
-            claims, _all_verified = verify_span_grounding(
+            claims, all_verified = verify_span_grounding(
                 answer=llm_res.text,
                 frontier_chunks=selected_chunks,
                 sanitized_texts=sanitized_map,
             )
+            if not all_verified:
+                sec_flags.append("unverified_numeric_or_sku_claim")
 
         return PipelineResponse(
             query_id=request.query_id,

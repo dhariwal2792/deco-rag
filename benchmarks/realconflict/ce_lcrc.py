@@ -55,8 +55,8 @@ DEFAULT_COST_MATRIX: dict[str, dict[str, float]] = {
         "NONE": 2.0,
         "SUPERSEDED": 2.0,
         "SCOPE_DISJOINT": 0.0,
-        "ACTIVE_CONFLICT": 2.0,
-        "UNANSWERABLE": 2.0,
+        "ACTIVE_CONFLICT": 10.0,
+        "UNANSWERABLE": 10.0,
     },
     "ESCALATE_CONFLICT": {
         "NONE": 2.0,
@@ -82,7 +82,13 @@ L_CRC_MATRIX: dict[str, dict[str, float]] = {
         "ACTIVE_CONFLICT": 1.0,
         "UNANSWERABLE": 1.0,
     },
-    "CONDITIONAL": {t: 0.0 for t in TYPES},
+    "CONDITIONAL": {
+        "NONE": 0.0,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 1.0,
+        "UNANSWERABLE": 1.0,
+    },
     "ESCALATE_CONFLICT": {t: 0.0 for t in TYPES},
     "ABSTAIN": {t: 0.0 for t in TYPES},
 }
@@ -95,7 +101,13 @@ L_FULL_MATRIX: dict[str, dict[str, float]] = {
         "ACTIVE_CONFLICT": 1.0,
         "UNANSWERABLE": 1.0,
     },
-    "CONDITIONAL": {t: 0.0 for t in TYPES},
+    "CONDITIONAL": {
+        "NONE": 0.0,
+        "SUPERSEDED": 0.0,
+        "SCOPE_DISJOINT": 0.0,
+        "ACTIVE_CONFLICT": 1.0,
+        "UNANSWERABLE": 1.0,
+    },
     "ESCALATE_CONFLICT": {t: 0.0 for t in TYPES},
     "ABSTAIN": {t: 0.0 for t in TYPES},
 }
@@ -278,21 +290,19 @@ def calibrate_lagrangian_crc(
     so (1 + sum L_risk) / (n + 1) <= alpha guarantees E[L_risk(pi_{lambda_hat}(X_test), Y_test)] <= alpha.
     """
     n = len(cal_items)
-    # Exact critical lambda values where pi_lambda(x_i) switches away from ANSWER!
-    # Switch occurs when E[C(ANSWER)] + lam * E[L(ANSWER)] = min_{a != ANSWER} E[C(a)]
+    # Exact critical lambda breakpoints where pi_lambda(x_i) switches from any higher-risk action a1
+    # (ANSWER or CONDITIONAL) to any strictly lower-risk action a2 (CONDITIONAL, ESCALATE, ABSTAIN).
     crit_lams: list[float] = [0.0]
     for p in cal_posteriors:
-        e_l_ans = sum(p[t] * risk_matrix["ANSWER"][t] for t in TYPES)
-        if e_l_ans <= 1e-12:
-            continue
-        e_c_ans = sum(p[t] * cost_matrix["ANSWER"][t] for t in TYPES)
-        e_c_safe = min(
-            sum(p[t] * cost_matrix[a][t] for t in TYPES)
-            for a in ACTIONS
-            if a != "ANSWER"
-        )
-        if e_c_safe > e_c_ans:
-            crit_lams.append((e_c_safe - e_c_ans) / e_l_ans + 1e-6)
+        e_c = {a: sum(p[t] * cost_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        e_r = {a: sum(p[t] * risk_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        for a1 in ACTIONS:
+            for a2 in ACTIONS:
+                dr = e_r[a1] - e_r[a2]
+                if dr <= 1e-12:
+                    continue
+                if e_c[a2] > e_c[a1]:
+                    crit_lams.append((e_c[a2] - e_c[a1]) / dr + 1e-6)
     crit_lams.append(1e6)
     crit_lams = sorted(set(crit_lams))
 

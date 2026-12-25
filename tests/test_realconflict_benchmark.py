@@ -270,4 +270,134 @@ def test_ce_lcrc_v2_factor_graph_and_doc_disjoint_split() -> None:
             assert len(cal) > 100 and len(test) > 250
 
 
+def test_conditional_zero_risk_loophole_closed_and_carbon_fixes() -> None:
+    from datetime import date
+
+    from benchmarks.realconflict.ce_lcrc import (
+        DEFAULT_COST_MATRIX,
+        L_CRC_MATRIX,
+        L_FULL_MATRIX,
+        calibrate_lagrangian_crc,
+        lagrangian_decision,
+        verify_pointwise_monotonicity,
+    )
+    from decorag.ingestion.metadata_extractor import extract_metadata_fast
+    from decorag.ingestion.parser import ChecksumSyncTracker
+    from decorag.reasoning.conformal import (
+        CalibrationPoint,
+        calibrate_4state_crc,
+        predict_4state_action,
+    )
+    from decorag.schemas import (
+        AccessControl,
+        AuthorityTier,
+        DocumentStatus,
+        EpistemicAction,
+        EvidenceScope,
+        SourceDocument,
+    )
+
+    # 1. CONDITIONAL must have exact Eq. 5 risk=1.0 and unsafe cost=10.0 on ACTIVE_CONFLICT & UNANSWERABLE
+    assert L_CRC_MATRIX["CONDITIONAL"]["ACTIVE_CONFLICT"] == 1.0
+    assert L_CRC_MATRIX["CONDITIONAL"]["UNANSWERABLE"] == 1.0
+    assert L_FULL_MATRIX["CONDITIONAL"]["ACTIVE_CONFLICT"] == 1.0
+    assert L_FULL_MATRIX["CONDITIONAL"]["UNANSWERABLE"] == 1.0
+    assert DEFAULT_COST_MATRIX["CONDITIONAL"]["ACTIVE_CONFLICT"] == 10.0
+    assert DEFAULT_COST_MATRIX["CONDITIONAL"]["UNANSWERABLE"] == 10.0
+
+    # Verify eval_harness.score_predictions scores CONDITIONAL on ACTIVE_CONFLICT/UNANSWERABLE as L_CRC=1.0 & unsafe cost=10.0
+    p_dummy = EvidencePassage(
+        passage_id="p1",
+        doc_id="d1",
+        domain=Domain.IETF_RFCS,
+        title="RFC",
+        raw_text="Example text for testing.",
+        header_free_text="Example text for testing.",
+        role="current",
+        provenance=Provenance(
+            source_name="IETF",
+            url="https://example.org",
+            license="IETF Trust",
+            identifier="RFC-1",
+            sha256_raw=sha256_text("Example text for testing."),
+        ),
+    )
+    act_item = RealConflictItem(
+        query_id="q_act",
+        domain=Domain.IETF_RFCS,
+        split="test",
+        group_id="g_act",
+        query="Test?",
+        conflict_type=ConflictType.ACTIVE_CONFLICT,
+        gold_action=GoldAction.ESCALATE_CONFLICT,
+        passages=[p_dummy],
+        gold_answer="",
+        verification=VerificationRecord(label_certification="source_metadata_certified"),
+    )
+    sc = score_predictions([act_item], [{"query_id": "q_act", "pred_type": "SCOPE_DISJOINT", "pred_action": "CONDITIONAL", "answer": "wrong"}])
+    assert sc["l_crc"] == 1.0
+    assert sc["expected_cost"] == 10.0
+
+    # Verify Theorem 1 pointwise monotonicity still holds for BOTH L_CRC and L_full with CONDITIONAL risk=1.0
+    post_mixed = {"NONE": 0.25, "SUPERSEDED": 0.15, "SCOPE_DISJOINT": 0.30, "ACTIVE_CONFLICT": 0.15, "UNANSWERABLE": 0.15}
+    all_ct_items = [
+        RealConflictItem(
+            query_id=f"q_{i}",
+            domain=Domain.IETF_RFCS,
+            split="cal",
+            group_id=f"g_{i}",
+            query="Q?",
+            conflict_type=ct,
+            gold_action=CONFLICT_TO_ACTION[ct],
+            passages=[p_dummy],
+            gold_answer="Ans",
+            verification=VerificationRecord(label_certification="source_metadata_certified"),
+        )
+        for i, ct in enumerate(ConflictType)
+    ]
+    assert verify_pointwise_monotonicity([post_mixed] * len(all_ct_items), all_ct_items, L_CRC_MATRIX)
+    assert verify_pointwise_monotonicity([post_mixed] * len(all_ct_items), all_ct_items, L_FULL_MATRIX)
+    lam = calibrate_lagrangian_crc(all_ct_items, [post_mixed] * len(all_ct_items), alpha=0.05, risk_matrix=L_CRC_MATRIX)
+    _, safe_act = lagrangian_decision(post_mixed, lam, risk_matrix=L_CRC_MATRIX)
+    assert safe_act in {"ESCALATE_CONFLICT", "ABSTAIN"}
+
+    # 2. ChecksumSyncTracker must detect status & ACL updates without content edits
+    tracker = ChecksumSyncTracker()
+    doc_v1 = SourceDocument(
+        doc_id="pol-1",
+        title="Policy",
+        content="Leave is 20 days.",
+        authority=AuthorityTier.OFFICIAL_POLICY,
+        status=DocumentStatus.ACTIVE,
+        effective_date=date(2025, 1, 1),
+        scope=EvidenceScope(region="EU"),
+        acl=AccessControl(allowed_roles=["employee", "admin"]),
+    )
+    to_idx, stale = tracker.diff([doc_v1])
+    assert len(to_idx) == 1 and stale == []
+    # Restrict ACL without editing content
+    doc_v2 = doc_v1.model_copy(update={"acl": AccessControl(allowed_roles=["admin"])})
+    to_idx2, _ = tracker.diff([doc_v2])
+    assert len(to_idx2) == 1
+    # Deprecate status without editing content
+    doc_v3 = doc_v2.model_copy(update={"status": DocumentStatus.DEPRECATED})
+    to_idx3, _ = tracker.diff([doc_v3])
+    assert len(to_idx3) == 1
+
+    # 3. 1D 4-CRC must handle s_cov == 1.0 boundary (1 + eps)
+    edge_cal = [CalibrationPoint("q1", coverage_score=1.0, conflict_score=0.05, has_scope_split=False, expected_action=EpistemicAction.ABSTAIN)]
+    params = calibrate_4state_crc(edge_cal, alpha=0.05)
+    assert params.lambda_cov > 1.0
+    assert predict_4state_action(1.0, 0.05, False, params.lambda_cov, params.lambda_conf) == EpistemicAction.ABSTAIN
+
+    # 4. Metadata extractor must not misclassify active RFCs/PEPs or ordinary 'basic'/'free' prose
+    m_rfc = extract_metadata_fast("RFC 9110 HTTP Semantics", "This RFC describes the HTTP proposal and basic free semantics for servers.")
+    assert m_rfc.status == DocumentStatus.ACTIVE
+    assert m_rfc.scope.plan_tier is None
+
+    # 5. run_v12_full_a100 must be safely importable outside Colab
+    import benchmarks.realconflict.run_v12_full_a100 as _mod_v12  # noqa: F401
+
+
+
 

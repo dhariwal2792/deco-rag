@@ -228,6 +228,19 @@ def main() -> None:
                 continue
             s_idx += 1
             cc = _norm_case(c, f"v12_sup_{s_idx:04d}", new_type="SUPERSEDED")
+            # Fix K8s v1.26 vs v1.31 inversion: ensure newer date/v1.31 has role="current" & older has role="superseded"
+            p0, p1 = cc["passages"][0], cc["passages"][1]
+            d0 = p0.get("provenance", {}).get("publication_date") or ""
+            d1 = p1.get("provenance", {}).get("publication_date") or ""
+            s0 = (p0.get("scope_label") or "").lower()
+            s1 = (p1.get("scope_label") or "").lower()
+            if ("v1.26" in s0 and "v1.31" in s1) or (d0 and d1 and d0 < d1 and p0.get("role") not in ("current", "stale", "superseded")):
+                p0["role"], p1["role"] = "superseded", "current"
+                p0["native_status"], p1["native_status"] = "superseded", "active"
+                cc["passages"] = [p1, p0]
+            elif "v1.31" in s0 and "v1.26" in s1:
+                p0["role"], p1["role"] = "current", "superseded"
+                p0["native_status"], p1["native_status"] = "active", "superseded"
             cc["extra"] = dict(cc.get("extra") or {})
             cc["extra"]["has_inline_temporal_cue"] = _has_inline_temporal_or_version_cue(
                 cc["passages"][0]["header_free_text"] + " " + cc["passages"][1]["header_free_text"]

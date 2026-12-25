@@ -30,12 +30,8 @@ from pathlib import Path
 from typing import Any
 
 WORK = Path(os.environ.get("V12_WORK", "/content/v12_full_work"))
-WORK.mkdir(parents=True, exist_ok=True)
 TAR_PATH = Path("/content/v12_full_a100.tar.gz")
-if TAR_PATH.exists() and not (WORK / "benchmarks/realconflict/schema.py").exists():
-    with tarfile.open(TAR_PATH, "r:gz") as tf:
-        tf.extractall(WORK)
-if str(WORK) not in sys.path:
+if WORK.exists() and str(WORK) not in sys.path:
     sys.path.insert(0, str(WORK))
 
 import numpy as np
@@ -84,7 +80,7 @@ from benchmarks.realconflict.schema import (
 
 SAFE_C: dict[str, dict[str, float]] = {
     "ANSWER": {"NONE": 0.0, "SUPERSEDED": 0.0, "SCOPE_DISJOINT": 12.0, "ACTIVE_CONFLICT": 20.0, "UNANSWERABLE": 20.0},
-    "CONDITIONAL": {"NONE": 2.0, "SUPERSEDED": 2.0, "SCOPE_DISJOINT": 0.0, "ACTIVE_CONFLICT": 2.0, "UNANSWERABLE": 2.0},
+    "CONDITIONAL": {"NONE": 2.0, "SUPERSEDED": 2.0, "SCOPE_DISJOINT": 0.0, "ACTIVE_CONFLICT": 20.0, "UNANSWERABLE": 20.0},
     "ESCALATE_CONFLICT": {"NONE": 2.0, "SUPERSEDED": 2.0, "SCOPE_DISJOINT": 2.0, "ACTIVE_CONFLICT": 0.0, "UNANSWERABLE": 2.0},
     "ABSTAIN": {"NONE": 3.0, "SUPERSEDED": 3.0, "SCOPE_DISJOINT": 3.0, "ACTIVE_CONFLICT": 2.0, "UNANSWERABLE": 0.0},
 }
@@ -805,6 +801,12 @@ def _per_class_f1(test: list[RealConflictItem], preds: list[dict[str, Any]]) -> 
 
 
 def main() -> None:
+    WORK.mkdir(parents=True, exist_ok=True)
+    if TAR_PATH.exists() and not (WORK / "benchmarks/realconflict/schema.py").exists():
+        with tarfile.open(TAR_PATH, "r:gz") as tf:
+            tf.extractall(WORK)
+    if str(WORK) not in sys.path:
+        sys.path.insert(0, str(WORK))
     t_start = time.time()
     if torch.cuda.is_available():
         props = torch.cuda.get_device_properties(0)

@@ -17,7 +17,6 @@ Reproduces every number directly from cached model outputs in results/realconfli
 from __future__ import annotations
 
 import json
-import math
 import random
 import re
 from collections import Counter, defaultdict
@@ -47,7 +46,7 @@ from benchmarks.realconflict.schema import ConflictType, GoldAction, RealConflic
 
 SAFE_C: dict[str, dict[str, float]] = {
     "ANSWER": {"NONE": 0.0, "SUPERSEDED": 0.0, "SCOPE_DISJOINT": 12.0, "ACTIVE_CONFLICT": 20.0, "UNANSWERABLE": 20.0},
-    "CONDITIONAL": {"NONE": 2.0, "SUPERSEDED": 2.0, "SCOPE_DISJOINT": 0.0, "ACTIVE_CONFLICT": 2.0, "UNANSWERABLE": 2.0},
+    "CONDITIONAL": {"NONE": 2.0, "SUPERSEDED": 2.0, "SCOPE_DISJOINT": 0.0, "ACTIVE_CONFLICT": 20.0, "UNANSWERABLE": 20.0},
     "ESCALATE_CONFLICT": {"NONE": 2.0, "SUPERSEDED": 2.0, "SCOPE_DISJOINT": 2.0, "ACTIVE_CONFLICT": 0.0, "UNANSWERABLE": 2.0},
     "ABSTAIN": {"NONE": 3.0, "SUPERSEDED": 3.0, "SCOPE_DISJOINT": 3.0, "ACTIVE_CONFLICT": 2.0, "UNANSWERABLE": 0.0},
 }

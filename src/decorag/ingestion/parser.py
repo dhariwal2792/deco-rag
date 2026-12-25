@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 
 from decorag.schemas import EvidenceChunk, SourceDocument
@@ -15,6 +16,22 @@ def compute_source_checksum(text: str) -> str:
     """Deterministic SHA-256 checksum over normalized document content."""
     normalized = "\n".join(line.rstrip() for line in text.strip().splitlines())
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+
+
+def compute_document_checksum(doc: SourceDocument) -> str:
+    """Deterministic SHA-256 checksum covering content AND governance metadata (status, authority, date, scope, ACL)."""
+    payload = {
+        "content": "\n".join(line.rstrip() for line in doc.content.strip().splitlines()),
+        "title": doc.title.strip(),
+        "status": doc.status.value,
+        "authority": doc.authority.value,
+        "effective_date": doc.effective_date.isoformat(),
+        "version": doc.version,
+        "scope": doc.scope.model_dump(mode="json"),
+        "acl": doc.acl.model_dump(mode="json"),
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
 def _split_table_row(line: str) -> list[str]:
@@ -30,7 +47,7 @@ def parse_document_structured(doc: SourceDocument, max_prose_chars: int = 600) -
     Guarantees that table rows are never sliced mid-row and always retain their column headers
     plus section heading context.
     """
-    checksum = doc.source_checksum or compute_source_checksum(doc.content)
+    checksum = doc.source_checksum or compute_document_checksum(doc)
     lines = doc.content.strip().splitlines()
     chunks: list[EvidenceChunk] = []
     chunk_idx = 0
@@ -155,7 +172,7 @@ class ChecksumSyncTracker:
 
         for doc in documents:
             incoming_ids.add(doc.doc_id)
-            cs = doc.source_checksum or compute_source_checksum(doc.content)
+            cs = doc.source_checksum or compute_document_checksum(doc)
             prev = self._doc_checksums.get(doc.doc_id)
             if prev != cs:
                 if prev is not None:

@@ -36,7 +36,8 @@ _DEPRECATED_RE = re.compile(
     re.IGNORECASE,
 )
 _DRAFT_RE = re.compile(
-    r"\b(?:draft|wip|work\s+in\s+progress|proposal|unapproved|scratchpad|tentative|rfc)\b",
+    r"\b(?:status:\s*draft|draft\s+(?:policy|proposal|rfc|spec(?:ification)?|note|document)|"
+    r"\[draft\]|\bwip\b|work\s+in\s+progress|unapproved|scratchpad|tentative\s+(?:policy|draft))\b",
     re.IGNORECASE,
 )
 
@@ -95,7 +96,7 @@ _VERSION_RE = re.compile(r"\b(?:v|version\s+|python\s+|k8s\s+|kubernetes\s+)(\d+
 _PLAN_PATTERNS: dict[str, re.Pattern[str]] = {
     "Enterprise": re.compile(r"\benterprise\b", re.IGNORECASE),
     "Pro": re.compile(r"\b(?:pro|professional|business)\s+(?:plan|tier)\b", re.IGNORECASE),
-    "Starter": re.compile(r"\b(?:starter|basic|free)\s*(?:plan|tier)?\b", re.IGNORECASE),
+    "Starter": re.compile(r"\b(?:starter|basic|free)\s+(?:plan|tier)\b|\bstarter\b", re.IGNORECASE),
 }
 
 _MONTH_MAP = {

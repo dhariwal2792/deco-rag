@@ -84,8 +84,9 @@ def calibrate_4state_crc(
             n_cal=0,
         )
 
-    grid = np.linspace(0.0, 1.0, grid_size)
-    chosen_lam = 1.0
+    # Include 1.0 + 1e-6 boundary so edge s_cov == 1.0 satisfies L(lam_max) == 0 (Appendix A)
+    grid = np.append(np.linspace(0.0, 1.0, grid_size), 1.0 + 1e-6)
+    chosen_lam = float(grid[-1])
     chosen_emp = 0.0
     chosen_bound = 1.0
 

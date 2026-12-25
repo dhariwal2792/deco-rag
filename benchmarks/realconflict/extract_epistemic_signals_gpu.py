@@ -154,9 +154,10 @@ def extract_deberta_counterfactual_signals(
     raw_ab, raw_ba = [], []
     scp_ab, scp_ba = [], []
     pas_ab, pas_ba = [], []
-    h_sup_pairs, h_scope_pairs, h_conf_pairs, h_err_pairs = [], [], [], []
+    h_sup_12_pairs, h_sup_21_pairs, h_scope_pairs, h_conf_pairs, h_err_pairs = [], [], [], [], []
 
-    H_SUP = "Source 1 is a newer version, policy update, or statutory amendment that replaces or supersedes Source 2."
+    H_SUP_12 = "Source 1 is a newer version, policy update, or statutory amendment that replaces or supersedes Source 2."
+    H_SUP_21 = "Source 2 is a newer version, policy update, or statutory amendment that replaces or supersedes Source 1."
     H_SCOPE = "Source 1 and Source 2 state rules that apply to different countries, jurisdictions, software versions, or protocols."
     H_CONF = "Source 1 and Source 2 directly contradict each other about the exact same rule, entity, or fact."
     H_ERR = "One source is a technical erratum, correction, or competing proposal disputing the other source."
@@ -186,7 +187,8 @@ def extract_deberta_counterfactual_signals(
             prem = f"Query: {it.query}\nSource 1 (date {d1}): {t1[:320]}\nSource 2 (date {d2}): {t2[:320]}"
         else:
             prem = f"Query: {it.query}\nSource 1: {t1[:320]}\nSource 2: {t2[:320]}"
-        h_sup_pairs.append((prem, H_SUP))
+        h_sup_12_pairs.append((prem, H_SUP_12))
+        h_sup_21_pairs.append((prem, H_SUP_21))
         h_scope_pairs.append((prem, H_SCOPE))
         h_conf_pairs.append((prem, H_CONF))
         h_err_pairs.append((prem, H_ERR))
@@ -198,7 +200,8 @@ def extract_deberta_counterfactual_signals(
     p_raw_ab = _nli_probs(pas_ab, contra_idx)
     p_raw_ba = _nli_probs(pas_ba, contra_idx)
 
-    e_sup = _nli_probs(h_sup_pairs, entail_idx)
+    e_sup_12 = _nli_probs(h_sup_12_pairs, entail_idx)
+    e_sup_21 = _nli_probs(h_sup_21_pairs, entail_idx)
     e_scope = _nli_probs(h_scope_pairs, entail_idx)
     e_conf = _nli_probs(h_conf_pairs, entail_idx)
     e_err = _nli_probs(h_err_pairs, entail_idx)
@@ -210,6 +213,7 @@ def extract_deberta_counterfactual_signals(
         qf_scoped_min = min(c_scp_ab[i], c_scp_ba[i])
         qf_pass_min = min(p_raw_ab[i], p_raw_ba[i])
         delta_scope = max(0.0, qf_claim_min - qf_scoped_min) / (qf_claim_min + 0.05)
+        e_sup_sym = max(e_sup_12[i], e_sup_21[i])
         out[it.query_id] = {
             "s_ans_1": round(sc["s_ans_1"], 5),
             "s_ans_2": round(sc["s_ans_2"], 5),
@@ -219,7 +223,8 @@ def extract_deberta_counterfactual_signals(
             "qf_scoped_min": round(qf_scoped_min, 5),
             "qf_pass_min": round(qf_pass_min, 5),
             "delta_scope": round(delta_scope, 5),
-            "nli_h_sup": round(e_sup[i], 5),
+            "nli_h_sup": round(e_sup_sym, 5),
+            "nli_h_sup_asym": round(abs(e_sup_12[i] - e_sup_21[i]), 5),
             "nli_h_scope": round(e_scope[i], 5),
             "nli_h_conf": round(e_conf[i], 5),
             "nli_h_erratum": round(e_err[i], 5),
