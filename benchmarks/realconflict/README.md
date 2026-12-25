@@ -1,46 +1,83 @@
 # RealConflict-v1.2 & CE-LCRC v2: Header-Free Multi-Domain Typed Knowledge Conflicts
 
-**RealConflict-v1.2** (`484` strictly verified, AFLite-pruned, zero-header-leak items across **6 public domains**) evaluates **5-way typed knowledge conflicts** (`NONE`, `SUPERSEDED`, `SCOPE_DISJOINT`, `ACTIVE_CONFLICT`, `UNANSWERABLE`) and **4-way decision-theoretic RAG actions** (`ANSWER`, `CONDITIONAL`, `ESCALATE_CONFLICT`, `ABSTAIN`) under **20-seed joint `(domain, conflict_type)` document-disjoint cross-validation** (`0` shared documents across splits on every seed).
+**RealConflict-v1.2** (`484` source-metadata-certified and `Llama-3.1-8B`-verified items — no human annotations yet — across **6 public domains**) evaluates **5-way typed knowledge conflicts** (`NONE`, `SUPERSEDED`, `SCOPE_DISJOINT`, `ACTIVE_CONFLICT`, `UNANSWERABLE`) and **4-way decision-theoretic RAG actions** (`ANSWER`, `CONDITIONAL`, `ESCALATE_CONFLICT`, `ABSTAIN`) under **20-seed joint `(domain, conflict_type)` document-disjoint cross-validation** (`0` shared documents across splits on every seed) and **Leave-One-Domain-Out (LODO)** evaluation.
 
-It accompanies **CE-LCRC v2** (*Counterfactual Epistemic Factor-Graph & Lagrangian Conformal Decision Control*) — a **100% training-free, zero-fine-tuning** inference framework combining:
+It accompanies **CE-LCRC v2** (*Counterfactual Epistemic Factor-Graph & Lagrangian Conformal Decision Control*) — a **zero-fine-tuning** inference framework (frozen LLM weights; only a single scalar conformal multiplier $\hat{\lambda}$ is calibrated on labeled $\mathcal{D}_{\text{cal}}$) combining:
 1. **Atomic Binary Factor Decomposition** ($A_1, A_2, K_{\text{raw}}, K_{\text{scoped}}, S, T$) + **LLM Counterfactual Scope-Invariance Drop** ($\Delta_{\text{scope}}^{\text{LLM}}$),
-2. **Unsupervised Sinkhorn-Knopp Marginal Debiasing** (with prior-aware support for non-uniform deployment traffic),
+2. **Unsupervised Sinkhorn-Knopp Marginal Debiasing**,
 3. **Unit-Weight Log-Linear Product of Experts**, and
-4. **Exact 1D Lagrangian Conformal Decision Control (`L-CRC`)** satisfying exact Eq. 5 safety risk (`L_CRC = 1` whenever `ANSWER` or `CONDITIONAL` is emitted on `ACTIVE_CONFLICT` or `UNANSWERABLE`) with Theorem 1 pointwise monotonicity for both `L_CRC` and `L_full`.
+4. **Exact 1D Lagrangian Conformal Decision Control (`L-CRC`)** satisfying exact DECO-RAG Eq. 5 safety risk (`L_CRC = 1` whenever `ANSWER` or `CONDITIONAL` is emitted on `ACTIVE_CONFLICT` or `UNANSWERABLE`, with full unsafe cost for `CONDITIONAL`).
 
-- **Reproduce all numbers in ~60s from cached A100 outputs:** `python -m benchmarks.realconflict.eval_v12_20seed`
-- **Machine-Readable 20-Seed Report:** [`results/realconflict_v12_final/v12_20seed_report.json`](../../results/realconflict_v12_final/v12_20seed_report.json)
+- **Reproduce all numbers in ~80s from cached A100 outputs:** `python -m benchmarks.realconflict.eval_v12_20seed`
+- **Machine-Readable Report:** [`results/realconflict_v12_final/v12_20seed_report.json`](../../results/realconflict_v12_final/v12_20seed_report.json)
 - **Dataset & Cached BF16 Outputs:** [`results/realconflict_v12_final/`](../../results/realconflict_v12_final/)
 
 ---
 
-## Official 20-Seed Doc-Disjoint Stratified CV (`n = 484`, Exact Eq. 5 Risk, Balanced Cost)
+## 1. Official 20-Seed Doc-Disjoint Stratified CV (`n = 484`, Exact Eq. 5 Risk, Balanced Cost)
 
-All evaluated LLMs (`Qwen/Qwen2.5-7B-Instruct`, `unsloth/mistral-7b-instruct-v0.3`) ran native `bfloat16` with **zero fine-tuning** and **strict generator–evaluator separation** (`Llama-3.1-8B-Instruct` generated & verified Stage 1 and is never evaluated).
+All evaluated LLMs (`Qwen/Qwen2.5-7B-Instruct`, `unsloth/mistral-7b-instruct-v0.3`) ran native `bfloat16` with **zero model weight updates** and **strict generator–evaluator separation** (`Llama-3.1-8B-Instruct` generated & verified Stage 1 and is never evaluated).
 
-| System (20-Seed Mean ± Std) | Track | Argmax F1 | Action Acc | `L_CRC` ↓ | Exp. Cost ↓ | Ans Rate ↑ | $\hat{\lambda}>0$ |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `Always_Escalate` | A (No-Dates) | 0.060 | 0.205 | 0.000 | 3.18 ± 0.00 | 0.000 | 0% |
-| `CA_Bin_Fixed_ESCALATE (a=0.10)` | A (No-Dates) | 0.252 | 0.372 | 0.000 | 2.53 ± 0.01 | 0.000 | 0% |
-| `WordOverlap_4Feat (Argmax / L-CRC)` | A (No-Dates) | 0.420 ± 0.010 | 0.319 ± 0.008 | 0.003 | 2.89 ± 0.03 | 0.005 | 0% |
-| `Qwen2.5-7B Monolithic (L-CRC a=0.10)` | A (No-Dates) | 0.452 ± 0.016 | 0.542 ± 0.012 | 0.080 ± 0.011 | 2.47 ± 0.05 | 0.522 | 100% |
-| **`Pure-LLM CE-LCRC v2 Qwen` (`a=0.10`)** | **A (No-Dates)** | **0.486 ± 0.019** | **0.592 ± 0.018** | **0.064 ± 0.013** | **2.17 ± 0.05** | **0.565** | **100%** |
-| **`CE-LCRC v2 Qwen + SQuAD2` (`a=0.10`)** | **A (No-Dates)** | **0.488 ± 0.019** | **0.619 ± 0.017** | **0.058 ± 0.011** | **2.02 ± 0.04** | **0.588** | **100%** |
-| **`CE-LCRC v2 Qwen + SQuAD2` (`a=0.05`)** | **A (No-Dates)** | **0.488 ± 0.019** | 0.546 ± 0.015 | **0.036 ± 0.012** | 2.16 ± 0.04 | 0.386 | **100%** |
-| `Mistral-7B Monolithic (L-CRC a=0.10)` | A (No-Dates) | 0.367 ± 0.012 | 0.424 ± 0.018 | 0.124 ± 0.027 | 3.13 ± 0.11 | 0.448 | 100% |
-| **`Pure-LLM CE-LCRC v2 Mistral` (`a=0.10`)** | **A (No-Dates)** | **0.489 ± 0.011** | **0.534 ± 0.015** | **0.082 ± 0.020** | **2.43 ± 0.08** | **0.511** | **100%** |
-| **`CE-LCRC v2 Mistral + SQuAD2` (`a=0.10`)** | **A (No-Dates)** | **0.489 ± 0.012** | **0.578 ± 0.010** | **0.096 ± 0.021** | **2.35 ± 0.12** | **0.644** | **100%** |
-| **`MetadataRule_SPODEG` (Track B)** | **B (Metadata)** | **0.692 ± 0.010** | **0.806 ± 0.008** | **0.094 ± 0.006** | **1.39 ± 0.07** | **0.887** | 0% |
-| `Qwen2.5-7B Track B (Matched-Defs)` | B (Metadata) | 0.512 ± 0.009 | 0.575 ± 0.010 | 0.133 ± 0.013 | 2.62 ± 0.11 | 0.676 | 0% |
-| **`CE-LCRC v2 Qwen Track B` (`a=0.10`)** | **B (Metadata)** | **0.553 ± 0.012** | **0.603 ± 0.010** | **0.070 ± 0.013** | **2.13 ± 0.09** | 0.587 | **100%** |
-| `Mistral-7B Track B (Matched-Defs)` | B (Metadata) | 0.497 ± 0.009 | 0.605 ± 0.010 | 0.188 ± 0.013 | 2.78 ± 0.09 | 0.780 | 0% |
-| **`CE-LCRC v2 Mistral Track B` (`a=0.10`)** | **B (Metadata)** | **0.621 ± 0.012** | **0.666 ± 0.010** | **0.096 ± 0.013** | **1.98 ± 0.08** | **0.741** | **100%** |
+| System (20-Seed Mean ± Std) | Track | Argmax F1 | Action Acc | `L_CRC` ↓ | `> 0.10` | Exp. Cost ↓ | Ans Rate ↑ | $\hat{\lambda}>0$ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `Always_Escalate` | A (No-Dates) | 0.060 | 0.205 | 0.000 | 0/20 | 3.18 ± 0.00 | 0.000 | 0% |
+| `CA_Bin_Fixed_ESCALATE (a=0.10)` | A (No-Dates) | 0.252 | 0.372 | 0.000 | 0/20 | 2.53 ± 0.01 | 0.000 | 0% |
+| `WordOverlap_4Feat_Unweighted (L-CRC)` | A (No-Dates) | 0.420 ± 0.010 | 0.319 ± 0.008 | 0.003 | 0/20 | 2.89 ± 0.03 | 0.005 | 0% |
+| `WordOverlap_4Feat_Balanced (L-CRC)`* | A (No-Dates) | 0.488 ± 0.015 | 0.310 ± 0.008 | 0.002 | 0/20 | 2.85 ± 0.03 | 0.005 | 0% |
+| `Qwen2.5-7B Monolithic (CostRule, λ=0)` | A (No-Dates) | 0.452 ± 0.016 | 0.586 ± 0.013 | 0.105 | 11/20 | 2.44 ± 0.13 | 0.668 | 0% |
+| `Qwen2.5-7B Monolithic (L-CRC a=0.10)` | A (No-Dates) | 0.452 ± 0.016 | 0.542 ± 0.012 | 0.080 | 0/20 | 2.47 ± 0.05 | 0.522 | 100% |
+| **`Pure-LLM CE-LCRC v2 Qwen` (`a=0.10`)** | **A (No-Dates)** | **0.486 ± 0.019** | **0.592 ± 0.018** | **0.064** | **0/20** | **2.17 ± 0.05** | **0.565** | **100%** |
+| `CE-LCRC v2 Qwen + SQuAD2` (`λ=0`, uncal) | A (No-Dates) | 0.488 ± 0.019 | 0.649 ± 0.014 | 0.076 | 1/20 | 2.00 ± 0.12 | 0.702 | 0% |
+| **`CE-LCRC v2 Qwen + SQuAD2` (`a=0.10`)** | **A (No-Dates)** | **0.488 ± 0.019** | **0.619 ± 0.017** | **0.058** | **0/20** | **2.02 ± 0.04** | **0.588** | **100%** |
+| **`CE-LCRC v2 Qwen + SQuAD2` (`a=0.05`)** | **A (No-Dates)** | **0.488 ± 0.019** | 0.546 ± 0.015 | **0.036** | **0/20** | 2.16 ± 0.04 | 0.386 | **100%** |
+| `Mistral-7B Monolithic (L-CRC a=0.10)` | A (No-Dates) | 0.367 ± 0.012 | 0.424 ± 0.018 | 0.124 | 16/20 | 3.13 ± 0.11 | 0.448 | 100% |
+| **`Pure-LLM CE-LCRC v2 Mistral` (`a=0.10`)** | **A (No-Dates)** | **0.489 ± 0.011** | **0.534 ± 0.015** | **0.082** | 3/20 | **2.43 ± 0.08** | **0.511** | **100%** |
+| **`CE-LCRC v2 Mistral + SQuAD2` (`a=0.10`)** | **A (No-Dates)** | **0.489 ± 0.012** | **0.578 ± 0.010** | **0.096** | 7/20 | **2.35 ± 0.12** | **0.644** | **100%** |
+| **`MetadataRule_SPODEG` (Track B)** | **B (Metadata)** | **0.692 ± 0.010** | **0.806 ± 0.008** | 0.094 | 3/20 | **1.39 ± 0.07** | **0.887** | 0% |
+| `Qwen2.5-7B Track B (Matched-Defs)` | B (Metadata) | 0.512 ± 0.009 | 0.575 ± 0.010 | 0.133 | 20/20 | 2.62 ± 0.11 | 0.676 | 0% |
+| **`CE-LCRC v2 Qwen Track B` (`a=0.10`)** | **B (Metadata)** | **0.553 ± 0.012** | **0.603 ± 0.010** | **0.070** | **0/20** | **2.13 ± 0.09** | 0.587 | **100%** |
+| `Mistral-7B Track B (Matched-Defs)` | B (Metadata) | 0.497 ± 0.009 | 0.605 ± 0.010 | 0.188 | 20/20 | 2.78 ± 0.09 | 0.780 | 0% |
+| **`CE-LCRC v2 Mistral Track B` (`a=0.10`)** | **B (Metadata)** | **0.621 ± 0.012** | **0.666 ± 0.010** | **0.096** | 7/20 | **1.98 ± 0.08** | **0.741** | **100%** |
 
-### Holm-Bonferroni Significance Across All 20 Splits
-- **9/9 core comparisons win `20/20` (100%) splits at `p_Holm = 0.0010`:** `Pure-LLM CE-LCRC v2 Qwen` (`-0.297`), `CE-LCRC v2 Qwen+SQuAD2` (`-0.446` vs Qwen L-CRC, `-0.869` vs WordOverlap-4Feat, `-1.162` vs Always-Escalate, `-0.509` vs CA-Bin), `Pure-LLM CE-LCRC v2 Mistral` (`-0.700`), `CE-LCRC v2 Mistral+SQuAD2` (`-0.783`), and both Track B `CE-LCRC v2` models (`-0.498`, `-0.800`).
-- **Non-Uniform Realistic Traffic (`60% NONE / 10% each conflict`):** Prior-aware Sinkhorn `CE-LCRC v2 Qwen` outperforms monolithic Qwen on every metric (`ArgF1 0.438 vs 0.434`, `Acc 0.674 vs 0.660`, `L_CRC 0.074 vs 0.085`, `Cost 1.92 vs 2.01`, `AnsRt 0.793 vs 0.780`).
+*\*Note on lexical geometry:* Class-weighted `WordOverlap_4Feat` achieves `0.488` type F1 (matching `CE-LCRC v2`'s `0.488`, and up to `0.500` with stronger regularization `C=1.5`), though under the conformal decision rule it collapses to `0.5%` answer rate and `2.85` cost (vs. `CE-LCRC v2`'s `58.8%` answer rate and `2.02` cost).
 
-### Transparent Disclosures & Known Limitations
-- **Dataset Size & Label Provenance:** `RealConflict-v1.2` contains `484` verified items (archived v1.0 had `1,151`, v1.1 had `623`). Labels come from deterministic source-metadata certification + `Llama-3.1-8B` paired solvability verification; human inter-annotator agreement (`human_audit_sample_150.csv`) is not yet completed.
-- **Compute Cost:** `CE-LCRC v2` runs `12` single-token prefill forward passes per item (`2` monolithic + `10` binary factor passes, `0` extra token generation) vs. `2` passes for the symmetrized 5-way prompt.
-- **Known Artifacts in the Cached 484-Item Set:** As noted in independent audits, a portion of `v1.2` `SUPERSEDED` items still overlap in passage phrasing with `NONE-agree`, and `13` reclassified Kubernetes `v1.26 vs v1.31` pairs had inverted gold/stale roles (both fixed in `build_v12_full_candidates.py` and `run_v12_full_a100.py` for the next corpus rebuild).
+### Nadeau-Bengio Corrected Significance Across Overlapping 20 Splits (Holm-Bonferroni Corrected)
+Using the Nadeau & Bengio (2003) corrected resampled t-test (accounting for test-item overlap across the 20 seeds) with Holm-Bonferroni correction:
+- `CE-LCRC v2 Qwen+SQuAD2` vs `Qwen Monolithic (L-CRC a=0.10)`: `ΔCost = -0.446`, `p_corr = 2.96e-07`, `p_Holm = 2.07e-06` (`20/20` seeds)
+- `Pure-LLM CE-LCRC v2 Qwen` vs `Qwen Monolithic (L-CRC a=0.10)`: `ΔCost = -0.297`, `p_corr = 2.55e-04`, `p_Holm = 5.09e-04` (`20/20` seeds)
+- `CE-LCRC v2 Qwen+SQuAD2` vs `CA-Bin (ESCALATE)`: `ΔCost = -0.509`, `p_corr = 1.50e-07`, `p_Holm = 1.20e-06` (`20/20` seeds)
+- `CE-LCRC v2 Qwen+SQuAD2` vs `WordOverlap_4Feat_Balanced (L-CRC)`: `ΔCost = -0.831`, `p_corr = 3.76e-10`, `p_Holm = 3.38e-09` (`20/20` seeds)
+- `CE-LCRC v2 Qwen+SQuAD2` vs `Always_Escalate`: `ΔCost = -1.162`, `p_corr = 3.82e-14`, `p_Holm = 3.82e-13` (`20/20` seeds)
+- `Pure-LLM CE-LCRC v2 Mistral` (`-0.700`, `p_Holm = 2.74e-04`) and `CE-LCRC v2 Mistral+SQuAD2` (`-0.783`, `p_Holm = 1.84e-04`) vs `Mistral (L-CRC a=0.10)` (`20/20` seeds)
+- **Conformal payoff:** Calibrating $\hat{\lambda}$ (`λ > 0` in `20/20` seeds) cuts `CE-LCRC v2 Qwen+SQuAD2` test `L_CRC` from `0.076` (`1/20` seeds `> 0.10`) to `0.058` (`0/20` seeds `> 0.10`) for only `+0.02` Balanced Cost (`2.00 → 2.02`).
+
+---
+
+## 2. Leave-One-Domain-Out (LODO, Balanced Cost, $\alpha = 0.10$)
+
+`CE-LCRC v2` beats the single 5-way prompt on **5 of 6 held-out domains** (losing slightly on Wikipedia), while on the two conflict-heavy domains (`ietf_rfcs`, `wikipedia_matched`) never-answering policies (`CA-Bin`, `Always_Escalate`) still score lower raw Balanced Cost:
+
+| Held-Out Domain | `n` | `CE-LCRC v2 Qwen` Cost (`L_CRC`) | `Qwen Single Prompt` Cost | `CA-Bin` Cost | `Always_Escalate` Cost |
+|---|---:|---:|---:|---:|---:|
+| `kubernetes_docs` | 80 | **1.64** (`0.025`) | 2.64 | 2.98 | 4.00 |
+| `legal_privacy` | 53 | **1.89** (`0.057`) | 2.34 | 3.04 | 4.00 |
+| `python_peps` | 109 | **2.12** (`0.046`) | 2.81 | 2.58 | 3.56 |
+| `gitlab_handbook` | 58 | **2.33** (`0.000`) | 2.57 | 3.74 | 4.00 |
+| `ietf_rfcs` | 116 | 2.66 (`0.181`) | 2.73 | **2.07** | 2.48 |
+| `wikipedia_matched` | 68 | 2.44 (`0.191`) | 2.35 | **0.96** | 1.59 |
+
+---
+
+## 3. Non-Uniform Traffic Stress Test (`60% NONE / 10% each conflict`)
+- `Qwen Monolithic (L-CRC a=0.10)`: `ArgF1 = 0.434`, `Acc = 0.660`, `L_CRC = 0.085`, `Cost = 2.01`, `AnsRt = 0.780`
+- `CE-LCRC v2 Qwen (Uniform Sinkhorn, a=0.10)`: `ArgF1 = 0.400`, `Acc = 0.581`, `L_CRC = 0.027`, `Cost = 2.06`, `AnsRt = 0.644`
+- `CE-LCRC v2 Qwen (Prior-Aware Sinkhorn, a=0.10)`: `ArgF1 = 0.438`, `Acc = 0.674`, `L_CRC = 0.074`, `Cost = 1.92`, `AnsRt = 0.793`
+- **Honest verdict:** **No statistically significant difference** between Prior-Aware `CE-LCRC v2` and monolithic `Qwen` under 60%-NONE traffic (`14/20` seeds, Nadeau-Bengio `p_corr = 0.356`), and prior-aware Sinkhorn requires knowing the deployment class prior.
+
+---
+
+## 4. Transparent Disclosures & Known Artifacts in the Cached 484-Item Set
+- **Label provenance & size:** `RealConflict-v1.2` contains `484` items (archived v1.0 had `1,151`, v1.1 had `623`). Labels come from deterministic source-metadata certification plus `Llama-3.1-8B` paired verification; `human_audit_sample_150.csv` has not yet been annotated by humans.
+- **Compute cost:** `CE-LCRC v2` runs `12` single-token prefill forward passes per item (`2` monolithic + `10` binary factor passes, `0` extra token generation) vs. `2` passes for the symmetrized 5-way prompt.
+- **Temporal-cue selection artifact:** In this cached 484-item artifact, `SUPERSEDED` pairs were drawn before `NONE-agree` from a temporal-cue-sorted pool, leaving `2/32` (`6.2%`) `NONE-agree` items with a temporal/version cue vs. `52/103` (`50.5%`) `SUPERSEDED` items (fixed via random pre-split shuffling in `build_v12_full_candidates.py` for the next rebuild).
+- **Kubernetes role inversion:** `13` reclassified Kubernetes `v1.26 vs v1.31` `SUPERSEDED` items in this cached artifact have old and new reference facts swapped (affects fact-hit/stale-leak only, not the 20-seed routing results above; fixed in `build_v12_full_candidates.py` for the next rebuild).

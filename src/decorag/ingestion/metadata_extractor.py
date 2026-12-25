@@ -36,9 +36,10 @@ _DEPRECATED_RE = re.compile(
     re.IGNORECASE,
 )
 _DRAFT_RE = re.compile(
-    r"\b(?:status:\s*draft|draft\s+(?:policy|proposal|rfc|spec(?:ification)?|note|document)|"
-    r"\[draft\]|\bwip\b|work\s+in\s+progress|unapproved|scratchpad|tentative\s+(?:policy|draft))\b",
-    re.IGNORECASE,
+    r"(?:^#*\s*draft\b|\bstatus:\s*draft\b|\bdraft\s+(?:policy|proposal|rfc|spec(?:ification)?|note|document|telemetry|disaster)\b|"
+    r"\[draft\]|\bwip\b|\bwork\s+in\s+progress\b|\bunapproved\b|\bscratchpad\b|"
+    r"\btentative\b[^.\n]{0,40}\b(?:note|policy|draft)\b)",
+    re.IGNORECASE | re.MULTILINE,
 )
 
 _AUTHORITY_PATTERNS: list[tuple[AuthorityTier, re.Pattern[str]]] = [

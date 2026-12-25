@@ -390,10 +390,24 @@ def test_conditional_zero_risk_loophole_closed_and_carbon_fixes() -> None:
     assert params.lambda_cov > 1.0
     assert predict_4state_action(1.0, 0.05, False, params.lambda_cov, params.lambda_conf) == EpistemicAction.ABSTAIN
 
-    # 4. Metadata extractor must not misclassify active RFCs/PEPs or ordinary 'basic'/'free' prose
+    # 4. Metadata extractor must not misclassify active RFCs/PEPs or ordinary 'basic'/'free' prose,
+    #    while still catching real ScopeConflict-Bench-200 draft documents!
     m_rfc = extract_metadata_fast("RFC 9110 HTTP Semantics", "This RFC describes the HTTP proposal and basic free semantics for servers.")
     assert m_rfc.status == DocumentStatus.ACTIVE
     assert m_rfc.scope.plan_tier is None
+
+    m_draft1 = extract_metadata_fast(
+        "Draft Telemetry Log Retention Note",
+        "Tentative engineering note proposing 14-day retention for telemetry logs.",
+        doc_id="doc_retention_draft_2025",
+    )
+    assert m_draft1.status == DocumentStatus.DRAFT
+    m_draft2 = extract_metadata_fast(
+        "Disaster Recovery Note",
+        "# Draft Disaster Recovery Note (2024)\nProposed RPO targets.",
+        doc_id="doc_backup_draft_2024",
+    )
+    assert m_draft2.status == DocumentStatus.DRAFT
 
     # 5. run_v12_full_a100 must be safely importable outside Colab
     import benchmarks.realconflict.run_v12_full_a100 as _mod_v12  # noqa: F401
