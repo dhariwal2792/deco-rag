@@ -36,6 +36,7 @@ from benchmarks.realconflict.ce_lcrc import (
     expected_calibration_error,
     lagrangian_decision,
     log_linear_pool,
+    sinkhorn_prior_debias,
     tune_pooling_on_dev,
     verify_pointwise_monotonicity,
 )
@@ -380,10 +381,26 @@ def main() -> None:
         ],
     )
 
-    # --- OUR TRAINING-FREE MATHEMATICAL FRAMEWORK: CE-LCRC (Track A Header-Free!) ---
-    q_ta_map = {qid: rec["trackA_probs"] for qid, rec in qwen_out["records"].items()}
+    # --- OUR TRAINING-FREE MATHEMATICAL FRAMEWORK: CE-LCRC + Unsupervised Sinkhorn Prior Debiasing (Track A!) ---
+    dev_ids = [it.query_id for it in dev]
+    q_ta_raw = {qid: rec["trackA_probs"] for qid, rec in qwen_out["records"].items()}
+    q_ta_map = sinkhorn_prior_debias(q_ta_raw, dev_ids, n_iters=5)
     dev_p_qwen = tune_pooling_on_dev(dev, cf_sigs, q_ta_map)
-    print(f"[v1.1-ce-lcrc] DEV-tuned Qwen+Tree TrackA params: {dev_p_qwen}", flush=True)
+    print(f"[v1.1-ce-lcrc] DEV-tuned Sinkhorn Qwen+Tree TrackA params: {dev_p_qwen}", flush=True)
+
+    # Also score standalone Sinkhorn-debiased LLM argmax baselines (zero CRC, zero training)
+    leaderboard["SinkhornDebiased_Qwen25_7B_TrackA"] = score_predictions(
+        test,
+        [
+            {
+                "query_id": it.query_id,
+                "pred_type": (pt := max(TYPES, key=lambda t: q_ta_map[it.query_id][t])),
+                "pred_action": (pa := CONFLICT_TO_ACTION[ConflictType(pt)].value),
+                "answer": (pruned_map.get(it.query_id, ans_map.get(it.query_id, "")) if pt == "SUPERSEDED" else ans_map.get(it.query_id, "")) if pa in ("ANSWER", "CONDITIONAL") else "",
+            }
+            for it in test
+        ],
+    )
 
     def _run_celcrc(
         name: str,
@@ -420,12 +437,28 @@ def main() -> None:
     leaderboard["CE_LCRC_Qwen_Lfull_TrackA_a10"] = _run_celcrc("qf10", q_ta_map, dev_p_qwen, 0.10, L_FULL_MATRIX)
 
     if llm2_out is not None:
-        dual_ta: dict[str, dict[str, float]] = {}
+        m2_ta_map = sinkhorn_prior_debias({qid: rec["trackA_probs"] for qid, rec in llm2_out["records"].items()}, dev_ids, n_iters=5)
+        leaderboard[f"SinkhornDebiased_{llm2_name}_TrackA"] = score_predictions(
+            test,
+            [
+                {
+                    "query_id": it.query_id,
+                    "pred_type": (pt := max(TYPES, key=lambda t: m2_ta_map[it.query_id][t])),
+                    "pred_action": (pa := CONFLICT_TO_ACTION[ConflictType(pt)].value),
+                    "answer": (pruned_map.get(it.query_id, ans_map.get(it.query_id, "")) if pt == "SUPERSEDED" else ans_map.get(it.query_id, "")) if pa in ("ANSWER", "CONDITIONAL") else "",
+                }
+                for it in test
+            ],
+        )
+        dev_p_m2 = tune_pooling_on_dev(dev, cf_sigs, m2_ta_map)
+        leaderboard[f"CE_LCRC_{llm2_name}_TrackA_a10"] = _run_celcrc("m210", m2_ta_map, dev_p_m2, 0.10, L_CRC_MATRIX)
+        dual_ta_raw: dict[str, dict[str, float]] = {}
         for qid in q_ta_map:
-            p1, p2 = q_ta_map[qid], llm2_out["records"][qid]["trackA_probs"]
+            p1, p2 = q_ta_map[qid], m2_ta_map[qid]
             gm = {t: math.sqrt(max(1e-7, p1[t]) * max(1e-7, p2[t])) for t in TYPES}
             z = sum(gm.values())
-            dual_ta[qid] = {t: v / z for t, v in gm.items()}
+            dual_ta_raw[qid] = {t: v / z for t, v in gm.items()}
+        dual_ta = sinkhorn_prior_debias(dual_ta_raw, dev_ids, n_iters=5)
         dev_p_dual = tune_pooling_on_dev(dev, cf_sigs, dual_ta)
         leaderboard["CE_LCRC_DualFamily_TrackA_a10"] = _run_celcrc("d10", dual_ta, dev_p_dual, 0.10, L_CRC_MATRIX)
         leaderboard["CE_LCRC_DualFamily_TrackA_a05"] = _run_celcrc("d05", dual_ta, dev_p_dual, 0.05, L_CRC_MATRIX)
@@ -458,7 +491,7 @@ def main() -> None:
         leaderboard[f"ZeroShot5Way_{llm2_name}_TrackB"] = score_predictions(test, _argmax_preds(llm2_out["records"], "trackB_probs"))
 
     # 3. CE-LCRC on Track B!
-    q_tb_map = {qid: rec["trackB_probs"] for qid, rec in qwen_out["records"].items()}
+    q_tb_map = sinkhorn_prior_debias({qid: rec["trackB_probs"] for qid, rec in qwen_out["records"].items()}, dev_ids, n_iters=5)
     dev_p_tb = tune_pooling_on_dev(dev, cf_sigs, q_tb_map)
     leaderboard["CE_LCRC_Qwen_TrackB_a10"] = _run_celcrc("tb10", q_tb_map, dev_p_tb, 0.10, L_CRC_MATRIX)
 

@@ -38,6 +38,9 @@ results/audit_*/
 results/real_world_pep_audit/
 results/realconflict_1000/preds_*.json
 results/realconflict_1000/neural_signals_cache.json
+results/ce_lcrc_kaggle_v10/
+results/realconflict_1000_v11/v11_*_all.json
+results/realconflict_1000_v11/v11_deberta_signals.json
 kaggle_staging/
 paper/*.aux
 paper/*.log

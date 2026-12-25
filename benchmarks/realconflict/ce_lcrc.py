@@ -115,6 +115,35 @@ def _clip_prob(p: float, eps: float = 1e-4) -> float:
     return max(eps, min(1.0 - eps, float(p)))
 
 
+def sinkhorn_prior_debias(
+    probs_map: dict[str, dict[str, float]],
+    unlabeled_ref_ids: list[str],
+    n_iters: int = 5,
+    target_prior: dict[str, float] | None = None,
+) -> dict[str, dict[str, float]]:
+    """Unsupervised Sinkhorn-Knopp / Iterative Proportional Fitting contextual prior debiasing.
+
+    Removes severe single-token LLM marginal prior bias (e.g. Qwen/Llama letter-choice skew)
+    using ONLY unlabeled reference instances (zero labels, zero fine-tuning) by alternating
+    column-marginal scaling toward target_prior (default uniform) and row simplex normalization.
+    """
+    prior = target_prior or {t: 1.0 / len(TYPES) for t in TYPES}
+    cur = {qid: {t: max(1e-6, float(p.get(t, 1.0 / len(TYPES)))) for t in TYPES} for qid, p in probs_map.items()}
+    ref = [qid for qid in unlabeled_ref_ids if qid in cur]
+    if not ref:
+        return cur
+
+    for _ in range(n_iters):
+        # Estimate current marginal column averages strictly on unlabeled reference set
+        col_mean = {t: max(1e-5, sum(cur[qid][t] for qid in ref) / len(ref)) for t in TYPES}
+        scale = {t: prior[t] / col_mean[t] for t in TYPES}
+        for qid, p in cur.items():
+            adj = {t: p[t] * scale[t] for t in TYPES}
+            z = sum(adj.values())
+            cur[qid] = {t: v / z for t, v in adj.items()}
+    return cur
+
+
 def factorized_epistemic_tree(sig: dict[str, Any]) -> dict[str, float]:
     """Compute exact 5-state posterior from the Factorized Epistemic Event Algebra (zero training).
 

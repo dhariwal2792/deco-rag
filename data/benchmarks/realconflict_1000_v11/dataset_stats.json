@@ -1,0 +1,44 @@
+{
+  "benchmark_name": "RealConflict-1000",
+  "version": "1.1.0",
+  "generator_model": "unsloth/Meta-Llama-3.1-8B-Instruct-bnb-4bit",
+  "generation_protocol": "label_blind_uniform_with_holdout_unanswerable_and_aflite",
+  "total_verified_items": 623,
+  "unique_document_groups": 558,
+  "header_leak_count": 0,
+  "document_disjoint_splits_verified": true,
+  "oracle_test_stale_leak_rate": 0.0,
+  "oracle_test_expected_cost": 0.0,
+  "question_only_audit": {
+    "cv5_macro_f1_before_aflite": 0.5389,
+    "cv5_macro_f1_after_aflite": 0.461,
+    "cal_dev_to_test_macro_f1": 0.3787,
+    "cal_dev_to_test_action_acc": 0.4532
+  },
+  "splits": {
+    "dev": 87,
+    "test": 406,
+    "cal": 130
+  },
+  "by_domain": {
+    "ietf_rfcs": 90,
+    "python_peps": 100,
+    "kubernetes_docs": 86,
+    "gitlab_handbook": 119,
+    "legal_privacy": 98,
+    "wikipedia_matched": 130
+  },
+  "by_conflict_type": {
+    "SUPERSEDED": 146,
+    "SCOPE_DISJOINT": 125,
+    "NONE": 154,
+    "UNANSWERABLE": 120,
+    "ACTIVE_CONFLICT": 78
+  },
+  "by_gold_action": {
+    "ANSWER": 300,
+    "CONDITIONAL": 125,
+    "ABSTAIN": 120,
+    "ESCALATE_CONFLICT": 78
+  }
+}
