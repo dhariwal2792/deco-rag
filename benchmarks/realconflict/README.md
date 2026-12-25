@@ -68,11 +68,12 @@ Using the Nadeau & Bengio (2003) corrected resampled t-test (accounting for test
 
 ---
 
-## 3. Non-Uniform Traffic Stress Test (`60% NONE / 10% each conflict`)
-- `Qwen Monolithic (L-CRC a=0.10)`: `ArgF1 = 0.434`, `Acc = 0.660`, `L_CRC = 0.085`, `Cost = 2.01`, `AnsRt = 0.780`
+## 3. Non-Uniform Traffic & Prior-Shift Stress Test (`60% NONE / 10% each conflict`)
+- `Qwen Monolithic (cal-estimated prior, L-CRC a=0.10)`: `ArgF1 = 0.434`, `Acc = 0.649`, `L_CRC = 0.083`, `Cost = 2.06`, `AnsRt = 0.766`
 - `CE-LCRC v2 Qwen (Uniform Sinkhorn, a=0.10)`: `ArgF1 = 0.400`, `Acc = 0.581`, `L_CRC = 0.027`, `Cost = 2.06`, `AnsRt = 0.644`
-- `CE-LCRC v2 Qwen (Prior-Aware Sinkhorn, a=0.10)`: `ArgF1 = 0.438`, `Acc = 0.674`, `L_CRC = 0.074`, `Cost = 1.92`, `AnsRt = 0.793`
-- **Honest verdict:** **No statistically significant difference** between Prior-Aware `CE-LCRC v2` and monolithic `Qwen` under 60%-NONE traffic (`14/20` seeds, Nadeau-Bengio `p_corr = 0.356`), and prior-aware Sinkhorn requires knowing the deployment class prior.
+- `CE-LCRC v2 Qwen (Cal-Estimated Prior, a=0.10)`: `ArgF1 = 0.427`, `Acc = 0.668`, `L_CRC = 0.073`, `Cost = 1.95`, `AnsRt = 0.788`
+- `CE-LCRC v2 Qwen (Prior Shift: Uniform cal → 60% NONE test)`: `ArgF1 = 0.404`, `Acc = 0.548`, **`L_CRC = 0.024`** (fails safe), `Cost = 2.17`, `AnsRt = 0.564`
+- **Honest verdict:** **No statistically significant difference** between Cal-Estimated-Prior `CE-LCRC v2` and monolithic `Qwen` under 60%-NONE traffic (`13/20` seeds, Nadeau-Bengio `p_corr = 0.319`); under uncalibrated prior shift (`Uniform cal → 60% NONE`), `CE-LCRC v2` remains strictly safe (`L_CRC = 0.024 ≤ 0.10`) at lower answer rate (`0.564`).
 
 ---
 
@@ -80,4 +81,5 @@ Using the Nadeau & Bengio (2003) corrected resampled t-test (accounting for test
 - **Label provenance & size:** `RealConflict-v1.2` contains `484` items (archived v1.0 had `1,151`, v1.1 had `623`). Labels come from deterministic source-metadata certification plus `Llama-3.1-8B` paired verification; `human_audit_sample_150.csv` has not yet been annotated by humans.
 - **Compute cost:** `CE-LCRC v2` runs `12` single-token prefill forward passes per item (`2` monolithic + `10` binary factor passes, `0` extra token generation) vs. `2` passes for the symmetrized 5-way prompt.
 - **Temporal-cue selection artifact:** In this cached 484-item artifact, `SUPERSEDED` pairs were drawn before `NONE-agree` from a temporal-cue-sorted pool, leaving `2/32` (`6.2%`) `NONE-agree` items with a temporal/version cue vs. `52/103` (`50.5%`) `SUPERSEDED` items (fixed via random pre-split shuffling in `build_v12_full_candidates.py` for the next rebuild).
-- **Kubernetes role inversion:** `13` reclassified Kubernetes `v1.26 vs v1.31` `SUPERSEDED` items in this cached artifact have old and new reference facts swapped (affects fact-hit/stale-leak only, not the 20-seed routing results above; fixed in `build_v12_full_candidates.py` for the next rebuild).
+- **Routing vs. Content Cost Note:** `Exp. Cost` in the 20-seed tables above is **routing decision cost** (`cost_mat[pred_action][true_type]`) because the cached A100 output only stores generated answers on 310/484 items (`run_v12_full_a100.py` has been updated to generate answers on all items in the next rebuild so 20-seed CV includes stale-leak generation penalties).
+- **Kubernetes role inversion & metadata baseline note:** `13` reclassified Kubernetes `v1.26 vs v1.31` `SUPERSEDED` items in this cached artifact have old/new reference facts swapped and still carry `native_status="active"` / `scope_label="Kubernetes v1.26"` vs. `"v1.31"` (causing `_metadata_rule_trackB` to predict `SCOPE_DISJOINT` on those 13 items; fixed in `build_v12_full_candidates.py` for the next rebuild, along with 50/50 passage-order randomization and post-extraction fact-agreement filtering).

@@ -348,13 +348,14 @@ def verify_pointwise_monotonicity(
     posteriors: list[dict[str, float]],
     items: list[RealConflictItem],
     risk_matrix: dict[str, dict[str, float]] = L_FULL_MATRIX,
+    cost_matrix: dict[str, dict[str, float]] = DEFAULT_COST_MATRIX,
 ) -> bool:
     """Empirical unit verification of Theorem 1: L_risk(pi_lambda(x), y) is non-increasing in lambda."""
     grid = [0.0, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 100.0, 1000.0]
     for p, it in zip(posteriors, items):
         prev = 2.0
         for lam in grid:
-            _, act = lagrangian_decision(p, lam, risk_matrix=risk_matrix)
+            _, act = lagrangian_decision(p, lam, risk_matrix=risk_matrix, cost_matrix=cost_matrix)
             cur = risk_matrix[act][it.conflict_type.value]
             if cur > prev + 1e-12:
                 return False

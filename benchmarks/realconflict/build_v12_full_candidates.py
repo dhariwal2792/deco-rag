@@ -311,6 +311,14 @@ def main() -> None:
         used_groups.add(cc["group_id"])
         cands.append(cc)
 
+    # Deterministic 50/50 passage-position randomization across ALL pairs (eliminates passages[0]==current bias!)
+    rng_pos = _rand.Random(2026)
+    swapped_count = 0
+    for c in cands:
+        if len(c["passages"]) >= 2 and rng_pos.random() < 0.5:
+            c["passages"] = [c["passages"][1], c["passages"][0]] + c["passages"][2:]
+            swapped_count += 1
+
     # Audit zero header leaks!
     leaks = sum(1 for c in cands for p in c["passages"] if audit_header_leakage(p["header_free_text"]))
     assert leaks == 0, f"Found {leaks} header leaks!"
@@ -318,7 +326,7 @@ def main() -> None:
     out_path = CAND_DIR / "full_v12_candidates.json"
     out_path.write_text(json.dumps(cands, indent=2), encoding="utf-8")
 
-    print(f"\n=== RealConflict-1000 v1.2 Full Candidate Pool (n={len(cands)}) ===")
+    print(f"\n=== RealConflict-1000 v1.2 Full Candidate Pool (n={len(cands)}, 50/50 swapped={swapped_count}) ===")
     print("By conflict_type:", dict(Counter(c["conflict_type"] for c in cands)))
     print("By domain       :", dict(Counter(c["domain"] for c in cands)))
     all_txts = [p["header_free_text"] for c in cands for p in c["passages"][:2]]

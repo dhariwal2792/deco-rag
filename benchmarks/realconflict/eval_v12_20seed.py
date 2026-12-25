@@ -156,7 +156,7 @@ def _eval_pmap(
     te_p = [pmap[it.query_id] for it in test_set]
     lam = 0.0
     if alpha is not None:
-        assert verify_pointwise_monotonicity(cal_p, cal_set, rmat)
+        assert verify_pointwise_monotonicity(cal_p, cal_set, rmat, cost_matrix=cost_mat)
         lam = calibrate_lagrangian_crc(cal_set, cal_p, alpha=alpha, risk_matrix=rmat, cost_matrix=cost_mat)
     preds, per_c, argmax_p = [], [], []
     for it, post in zip(test_set, te_p):
@@ -373,17 +373,22 @@ def main() -> None:
 
         cal_nu, test_nu = _sub_nu(cal), _sub_nu(test)
         cal_nu_ids = [it.query_id for it in cal_nu]
-        nu_prior = {"NONE": 0.60, "SUPERSEDED": 0.10, "SCOPE_DISJOINT": 0.10, "ACTIVE_CONFLICT": 0.10, "UNANSWERABLE": 0.10}
-        q_nu_mono = sinkhorn_prior_debias(q_ta_raw, cal_nu_ids, 5, target_prior=nu_prior)
-        qf_nu_tgt = sinkhorn_prior_debias(qf_s_raw, cal_nu_ids, 5, target_prior=nu_prior)
+        # Estimate deployment prior strictly from cal_nu labels (Laplace-smoothed; ZERO oracle test prior!)
+        cal_nu_cnt = Counter(it.conflict_type.value for it in cal_nu)
+        hat_prior = {t: (cal_nu_cnt[t] + 1.0) / (len(cal_nu) + len(TYPES)) for t in TYPES}
+        q_nu_mono = sinkhorn_prior_debias(q_ta_raw, cal_nu_ids, 5, target_prior=hat_prior)
+        qf_nu_tgt = sinkhorn_prior_debias(qf_s_raw, cal_nu_ids, 5, target_prior=hat_prior)
         q_nu_v2_tgt = {k: pool_posteriors(qf_nu_tgt[k], q_nu_mono[k]) for k in q_nu_mono}
         q_nu_v2_unif = {k: pool_posteriors(sinkhorn_prior_debias(qf_s_raw, cal_nu_ids, 5)[k], sinkhorn_prior_debias(q_ta_raw, cal_nu_ids, 5)[k]) for k in q_ta_raw}
         r_nu_mono = _eval_pmap(q_nu_mono, cal_nu, test_nu, BAL_C, alpha=0.10)
         r_nu_unif = _eval_pmap(q_nu_v2_unif, cal_nu, test_nu, BAL_C, alpha=0.10)
         r_nu_tgt = _eval_pmap(q_nu_v2_tgt, cal_nu, test_nu, BAL_C, alpha=0.10)
-        nonunif_rows["Qwen Mono (60% NONE, L-CRC a=0.10)"].append(r_nu_mono)
+        # Prior-shift stress row: calibrated on uniform cal (~20% each), tested on shifted 60% NONE test!
+        r_nu_shift = _eval_pmap(q_sv2, cal, test_nu, BAL_C, alpha=0.10)
+        nonunif_rows["Qwen Mono (60% NONE, cal-prior, a=0.10)"].append(r_nu_mono)
         nonunif_rows["CE-LCRC v2 Qwen (Uniform Sinkhorn, a=0.10)"].append(r_nu_unif)
-        nonunif_rows["CE-LCRC v2 Qwen (Prior-Aware Sinkhorn, a=0.10)"].append(r_nu_tgt)
+        nonunif_rows["CE-LCRC v2 Qwen (Cal-Estimated Prior, a=0.10)"].append(r_nu_tgt)
+        nonunif_rows["CE-LCRC v2 Qwen (Prior Shift: Unif cal -> 60% NONE)"].append(r_nu_shift)
         nu_diffs.append(r_nu_tgt["cost"] - r_nu_mono["cost"])
 
     # Leave-One-Domain-Out (LODO) across all 6 domains

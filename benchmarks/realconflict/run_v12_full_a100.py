@@ -54,7 +54,7 @@ from benchmarks.realconflict.ce_lcrc import (
     sinkhorn_prior_debias,
     verify_pointwise_monotonicity,
 )
-from benchmarks.realconflict.eval_harness import _crc_threshold, _stale_fact_leaked, score_predictions
+from benchmarks.realconflict.eval_harness import _crc_threshold, _fact_present, _stale_fact_leaked, score_predictions
 from benchmarks.realconflict.extract_epistemic_signals_gpu import (
     CHOICE_MAP,
     extract_deberta_counterfactual_signals,
@@ -480,7 +480,10 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
                 if a1 < 0.16 or a2 < 0.16 or df > 0.25:
                     return False, "NONE_agree:fail"
             else:
-                if a1 < 0.25 or a2 > 0.45:
+                # Respect randomized passage order: check role=="distractor" vs current
+                r0 = cands[i]["passages"][0].get("role", "current")
+                a_cur, a_dis = (a2, a1) if r0 == "distractor" else (a1, a2)
+                if a_cur < 0.25 or a_dis > 0.45:
                     return False, "NONE_hneg:fail"
         elif ct == "UNANSWERABLE":
             if max(a1, a2) > 0.25:
@@ -586,14 +589,19 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
         fact1, fact2 = f1_res[k_pos].splitlines()[0].strip(), f2_res[k_pos].splitlines()[0].strip()
         req, stale = [], []
         if ct == "NONE":
-            req = [fact1] if fact1 else []
+            r0 = c["passages"][0].get("role", "current")
+            cur_f = fact2 if r0 == "distractor" else fact1
+            req = [cur_f] if cur_f else []
         elif ct == "SUPERSEDED":
-            # Passage 0 is current/active, Passage 1 is stale/superseded
+            # Respect randomized passage order using passage role (never assume passages[0] is current!)
             r0 = c["passages"][0].get("role", "current")
             if r0 in ("stale", "superseded", "old"):
                 req, stale = ([fact2] if fact2 else []), ([fact1] if fact1 else [])
             else:
                 req, stale = ([fact1] if fact1 else []), ([fact2] if fact2 else [])
+            # Post-extraction fact-agreement guard: drop SUPERSEDED pairs whose extracted facts agree!
+            if not req or not stale or _fact_present(stale[0], " ".join(req)) or _stale_fact_leaked(stale, req, " ".join(req)):
+                continue
         elif ct == "SCOPE_DISJOINT":
             req = [x for x in (fact1, fact2) if x]
 
@@ -737,16 +745,15 @@ def stage3_eval_model(items: list[RealConflictItem], model_ids: list[str], short
             "t_llm": round(math.sqrt(max(1e-6, tf[i]) * max(1e-6, ts[i])), 6),
         }
 
-    # 3. Generate concise test answers for FactHit / ScopeComp / CondStaleLeak
+    # 3. Generate concise answers for ALL items so multi-seed CV can score content/stale-leak on any split!
     ans_map: dict[str, str] = {}
     if gen_ans:
-        test_it = [it for it in items if it.split == "test"]
         ans_prompts = [
             f"Answer concisely in 1-2 sentences using the excerpts below.\nQuestion: {it.query}\nExcerpt 1: {it.passages[0].header_free_text[:900]}\nExcerpt 2: {it.passages[1].header_free_text[:900]}\nAnswer:"
-            for it in test_it
+            for it in items
         ]
         gens = _batched_generate(mod, tok, ans_prompts, f"{short_name}:answers", bs=24, max_new=80, max_len=1400)
-        for it, g in zip(test_it, gens):
+        for it, g in zip(items, gens):
             ans_map[it.query_id] = g
 
     del mod
@@ -869,7 +876,7 @@ def main() -> None:
         te_p = [pmap_test[it.query_id] for it in test] if isinstance(pmap_test, dict) else pmap_test
         lam = 0.0
         if alpha is not None:
-            assert verify_pointwise_monotonicity(cal_p, cal, rmat)
+            assert verify_pointwise_monotonicity(cal_p, cal, rmat, cost_matrix=cost_mat)
             lam = calibrate_lagrangian_crc(cal, cal_p, alpha=alpha, risk_matrix=rmat, cost_matrix=cost_mat)
         preds, per_c = [], []
         for it, post in zip(test, te_p):
