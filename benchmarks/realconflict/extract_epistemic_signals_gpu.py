@@ -68,7 +68,7 @@ def _first_context_frame(hf_text: str) -> str:
 
 
 def extract_deberta_counterfactual_signals(
-    all_items: list[RealConflictItem], cache_path: Path
+    all_items: list[RealConflictItem], cache_path: Path, include_dates: bool = True
 ) -> dict[str, dict[str, Any]]:
     """Compute SQuAD-2.0 marginals + Counterfactual Scope-Invariance Drop + Zero-Shot NLI Hypotheses."""
     if cache_path.exists():
@@ -180,9 +180,12 @@ def extract_deberta_counterfactual_signals(
         pas_ab.append((t1[:420], t2[:420]))
         pas_ba.append((t2[:420], t1[:420]))
 
-        d1 = it.passages[0].provenance.publication_date or "unknown"
-        d2 = it.passages[1].provenance.publication_date or "unknown" if len(it.passages) > 1 else "unknown"
-        prem = f"Query: {it.query}\nSource 1 (date {d1}): {t1[:320]}\nSource 2 (date {d2}): {t2[:320]}"
+        if include_dates:
+            d1 = it.passages[0].provenance.publication_date or "unknown"
+            d2 = it.passages[1].provenance.publication_date or "unknown" if len(it.passages) > 1 else "unknown"
+            prem = f"Query: {it.query}\nSource 1 (date {d1}): {t1[:320]}\nSource 2 (date {d2}): {t2[:320]}"
+        else:
+            prem = f"Query: {it.query}\nSource 1: {t1[:320]}\nSource 2: {t2[:320]}"
         h_sup_pairs.append((prem, H_SUP))
         h_scope_pairs.append((prem, H_SCOPE))
         h_conf_pairs.append((prem, H_CONF))

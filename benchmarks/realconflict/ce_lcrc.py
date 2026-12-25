@@ -352,6 +352,134 @@ def verify_pointwise_monotonicity(
     return True
 
 
+def factor_graph_v2(
+    f_llm: dict[str, float],
+    sig_deb: dict[str, Any] | None = None,
+) -> dict[str, float]:
+    """CE-LCRC v2: Exact 5-state Factorized Epistemic Partition from atomic LLM binary logprobs
+    + LLM Counterfactual Scope-Invariance Drop (Delta_cf_llm), with optional DeBERTa-SQuAD-2.0
+    geometric-mean answerability fusion (set sig_deb=None for Pure-LLM zero-auxiliary mode).
+    """
+    eps = 1e-4
+    a1_l = _clip_prob(f_llm["a1_llm"], eps)
+    a2_l = _clip_prob(f_llm["a2_llm"], eps)
+    if sig_deb is not None:
+        a1 = math.sqrt(a1_l * _clip_prob(sig_deb["s_ans_1"], eps))
+        a2 = math.sqrt(a2_l * _clip_prob(sig_deb["s_ans_2"], eps))
+    else:
+        a1, a2 = a1_l, a2_l
+
+    k = _clip_prob(f_llm["k_raw"], eps=0.02)
+    s = _clip_prob(0.5 * float(f_llm["s_llm"]) + 0.5 * float(f_llm["delta_cf_llm"]), eps=0.02)
+    t = _clip_prob(f_llm["t_llm"], eps=0.02)
+
+    p_unans = (1.0 - a1) * (1.0 - a2)
+    p_none = a1 * (1.0 - a2) + (1.0 - a1) * a2 + a1 * a2 * (1.0 - k)
+    p_dis = a1 * a2 * k
+    return {
+        "UNANSWERABLE": max(eps, p_unans),
+        "NONE": max(eps, p_none),
+        "SCOPE_DISJOINT": max(eps, p_dis * s),
+        "SUPERSEDED": max(eps, p_dis * (1.0 - s) * t),
+        "ACTIVE_CONFLICT": max(eps, p_dis * (1.0 - s) * (1.0 - t)),
+    }
+
+
+def pool_posteriors(p1: dict[str, float], p2: dict[str, float], w1: float = 1.0, w2: float = 1.0) -> dict[str, float]:
+    """Unit-weight Log-Linear Product-of-Experts pooling of two calibrated 5-state posteriors."""
+    log_scores = {
+        t: w1 * math.log(_clip_prob(p1[t], 1e-5)) + w2 * math.log(_clip_prob(p2[t], 1e-5))
+        for t in TYPES
+    }
+    m = max(log_scores.values())
+    exps = {t: math.exp(v - m) for t, v in log_scores.items()}
+    z = sum(exps.values())
+    return {t: v / z for t, v in exps.items()}
+
+
+def make_doc_disjoint_stratified_split(
+    items: list[RealConflictItem],
+    seed: int = 0,
+    cal_frac: float = 0.35,
+) -> tuple[list[RealConflictItem], list[RealConflictItem]]:
+    """Deterministic document-disjoint split jointly stratified by conflict_type AND domain.
+
+    Groups items by connected components of shared (domain, doc_id) so ZERO documents ever overlap
+    between calibration and test splits, then assigns components to match both class and domain
+    marginals jointly.
+    """
+    import random as _random
+    from collections import Counter as _Counter
+    from collections import defaultdict as _defaultdict
+
+    parent: dict[str, str] = {}
+
+    def _find(x: str) -> str:
+        while parent.get(x, x) != x:
+            parent[x] = parent.get(parent[x], parent[x])
+            x = parent[x]
+        return x
+
+    for it in items:
+        d0 = f"{it.domain.value}::{it.passages[0].doc_id}"
+        parent.setdefault(d0, d0)
+        for p in it.passages[1:]:
+            di = f"{it.domain.value}::{p.doc_id}"
+            parent.setdefault(di, di)
+            ra, rb = _find(d0), _find(di)
+            if ra != rb:
+                parent[ra] = rb
+
+    comps_map: dict[str, list[RealConflictItem]] = _defaultdict(list)
+    for it in items:
+        comps_map[_find(f"{it.domain.value}::{it.passages[0].doc_id}")].append(it)
+
+    rng = _random.Random(seed)
+    comp_list = list(comps_map.values())
+    rng.shuffle(comp_list)
+    comp_list.sort(key=len, reverse=True)
+
+    targets = {"cal": cal_frac, "test": 1.0 - cal_frac}
+    tot_ct = _Counter(it.conflict_type.value for it in items)
+    tot_dom = _Counter(it.domain.value for it in items)
+    tot_pair = _Counter((it.domain.value, it.conflict_type.value) for it in items)
+
+    cur_ct = {sp: _Counter() for sp in targets}
+    cur_dom = {sp: _Counter() for sp in targets}
+    cur_pair = {sp: _Counter() for sp in targets}
+    buckets: dict[str, list[RealConflictItem]] = {"cal": [], "test": []}
+
+    def _err(c_ct: _Counter, c_dom: _Counter, c_pair: _Counter, frac: float) -> float:
+        e1 = sum(((c_ct[k] - tot_ct[k] * frac) / max(1.0, tot_ct[k] * frac)) ** 2 for k in tot_ct)
+        e2 = sum(((c_dom[k] - tot_dom[k] * frac) / max(1.0, tot_dom[k] * frac)) ** 2 for k in tot_dom)
+        e3 = sum(((c_pair[k] - tot_pair[k] * frac) / max(1.0, tot_pair[k] * frac)) ** 2 for k in tot_pair)
+        return 3.0 * e1 + 2.0 * e2 + 1.0 * e3
+
+    for grp in comp_list:
+        g_ct = _Counter(it.conflict_type.value for it in grp)
+        g_dom = _Counter(it.domain.value for it in grp)
+        g_pair = _Counter((it.domain.value, it.conflict_type.value) for it in grp)
+        best_sp, best_delta = "test", float("inf")
+        for sp, frac in targets.items():
+            before = _err(cur_ct[sp], cur_dom[sp], cur_pair[sp], frac)
+            n_ct = _Counter(cur_ct[sp]); n_ct.update(g_ct)
+            n_dom = _Counter(cur_dom[sp]); n_dom.update(g_dom)
+            n_pair = _Counter(cur_pair[sp]); n_pair.update(g_pair)
+            delta = _err(n_ct, n_dom, n_pair, frac) - before
+            if delta < best_delta:
+                best_delta, best_sp = delta, sp
+        buckets[best_sp].extend(grp)
+        cur_ct[best_sp].update(g_ct)
+        cur_dom[best_sp].update(g_dom)
+        cur_pair[best_sp].update(g_pair)
+
+    cal, test = buckets["cal"], buckets["test"]
+    d_c = {f"{it.domain.value}::{p.doc_id}" for it in cal for p in it.passages}
+    d_t = {f"{it.domain.value}::{p.doc_id}" for it in test for p in it.passages}
+    assert not (d_c & d_t), "Document overlap between cal and test!"
+    return cal, test
+
+
 def expected_calibration_error(posteriors: list[dict[str, float]], items: list[RealConflictItem], n_bins: int = 10) -> float:
     """Compute multi-class Expected Calibration Error (ECE)."""
     confs = []

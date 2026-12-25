@@ -40,6 +40,8 @@ configs:
 
 # RealConflict-1000 (v1.1): Header-Free Multi-Domain Typed Knowledge Conflicts & Training-Free CE-LCRC
 
+> **Audit Notice (v1.1 -> v1.2 in progress):** An independent audit of v1.1 discovered a passage-geometry shortcut (a 4-feature TF-IDF word-overlap classifier reaches 0.706 Macro-F1 because distractors were low-overlap rather than hard retrieval negatives), date-field leakage (`Date: unknown` on all 78 Wikipedia active conflicts), circular SQuAD-2.0 unanswerable filtering, an incomplete Track B prompt, and inactive conformal calibration ($\hat{\lambda}=0$) under the Balanced cost table. **v1.2** (hard-negative BM25/embedding distractors, no-dates Track A, multi-domain active conflicts, non-circular unanswerable verification, matched Track A/B prompts, and fair cost-aware baselines) is being validated on a small smoke benchmark first. Please do not cite v1.1 leaderboard numbers as final.
+
 **RealConflict-1000 v1.1** is a rigorously audited, shortcut-filtered, real-world multi-domain benchmark (**623 strictly verified items**, `558` unique document-disjoint groups; `cal = 130`, `dev = 87`, `test = 406`) across **six public domains**, accompanied by **CE-LCRC** (*Counterfactual Epistemic Factor-Graph & Lagrangian Conformal Decision Control*) — a **100% training-free, zero-fine-tuning** mathematical framework for header-free conflict resolution.
 
 - **Code, Miners, CE-LCRC Math, & Evaluation Harness:** [github.com/dhariwal2792/deco-rag](https://github.com/dhariwal2792/deco-rag/tree/main/benchmarks/realconflict)

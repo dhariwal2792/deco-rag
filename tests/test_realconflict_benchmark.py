@@ -240,3 +240,34 @@ def test_oracle_zero_stale_leak_and_always_escalate_zero_content_credit() -> Non
     assert em["expected_cost"] > 3.0
 
 
+def test_ce_lcrc_v2_factor_graph_and_doc_disjoint_split() -> None:
+    from pathlib import Path
+
+    from benchmarks.realconflict.ce_lcrc import (
+        TYPES,
+        factor_graph_v2,
+        make_doc_disjoint_stratified_split,
+        pool_posteriors,
+    )
+
+    f_llm = {"a1_llm": 0.90, "a2_llm": 0.85, "k_raw": 0.80, "k_scoped": 0.10, "delta_cf_llm": 0.82, "s_llm": 0.85, "t_llm": 0.15}
+    p_pure = factor_graph_v2(f_llm, None)
+    assert abs(sum(p_pure.values()) - 1.0) < 1e-6
+    assert max(TYPES, key=lambda t: p_pure[t]) == "SCOPE_DISJOINT"
+
+    p_sq = factor_graph_v2(f_llm, {"s_ans_1": 0.92, "s_ans_2": 0.88})
+    p_pool = pool_posteriors(p_pure, p_sq)
+    assert abs(sum(p_pool.values()) - 1.0) < 1e-6
+
+    v12_path = Path("results/realconflict_v12_final/v12_full.jsonl")
+    if v12_path.exists():
+        items = [RealConflictItem.model_validate_json(l) for l in v12_path.read_text().splitlines() if l.strip()]
+        for seed in (0, 7, 19):
+            cal, test = make_doc_disjoint_stratified_split(items, seed=seed, cal_frac=0.35)
+            d_c = {f"{it.domain.value}::{p.doc_id}" for it in cal for p in it.passages}
+            d_t = {f"{it.domain.value}::{p.doc_id}" for it in test for p in it.passages}
+            assert not (d_c & d_t), f"Doc overlap on seed {seed}!"
+            assert len(cal) > 100 and len(test) > 250
+
+
+
