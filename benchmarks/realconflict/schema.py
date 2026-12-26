@@ -173,6 +173,18 @@ _RFC_PAGE_BREAK_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
+_RFC_SYNTHETIC_ERRATA_PREFIX_RE = re.compile(
+    r"^(?:Technical specification note for |Specification clause for )?RFC\s+\d+\s+\([^)]*\),?\s*Section\s+[^:\n]+:\s*",
+    re.IGNORECASE,
+)
+
+_RFC_SYNTHETIC_RATIONALE_RE = re.compile(
+    r"\s+(?:Rationale|Explanation):\s*.*$",
+    re.DOTALL,
+)
+
+_RFC_SYNTHETIC_SECTION_WORD_RE = re.compile(r"^Section\s+(?=\d)", re.IGNORECASE)
+
 _YAML_FRONTMATTER_RE = re.compile(r"\A---\s*\n.*?\n---\s*\n", re.DOTALL)
 
 _DEPRECATION_BANNER_RE = re.compile(
@@ -243,7 +255,13 @@ def strip_lifecycle_headers(text: str, domain: Domain) -> str:
             if _RFC_HEADER_LINE_RE.match(ln.strip()):
                 continue
             out_lines.append(ln)
-        cleaned = "\n".join(out_lines)
+        cleaned = "\n".join(out_lines).strip()
+        # Strip synthetic errata miner prefix/rationale wrappers (Task 2A)
+        if _RFC_SYNTHETIC_ERRATA_PREFIX_RE.match(cleaned):
+            cleaned = _RFC_SYNTHETIC_ERRATA_PREFIX_RE.sub("", cleaned, count=1).strip()
+            cleaned = _RFC_SYNTHETIC_RATIONALE_RE.sub("", cleaned).strip()
+        # Strip synthetic leading "Section " word prepended before numbered RFC headings
+        cleaned = _RFC_SYNTHETIC_SECTION_WORD_RE.sub("", cleaned).strip()
 
     elif domain in (Domain.KUBERNETES_DOCS, Domain.GITLAB_HANDBOOK):
         cleaned = _DEPRECATION_BANNER_RE.sub("", cleaned)

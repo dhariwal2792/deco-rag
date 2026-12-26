@@ -47,6 +47,19 @@ def test_header_sanitizer_strips_pep_and_rfc_headers() -> None:
     assert "Obsoleted by" not in cleaned_rfc
     assert "privacy and data integrity" in cleaned_rfc
 
+    # Task 2A: synthetic errata prefixes, trailing Rationale, and synthetic "Section N" wrappers
+    errata_raw = (
+        "Technical specification note for RFC 5246 (TLS 1.2), Section E.3:\n"
+        "The server SHOULD check that these 8 padding bytes are not all 0x03.\n\n"
+        "Rationale: The condition was reversed in the published text."
+    )
+    cleaned_err = strip_lifecycle_headers(errata_raw, Domain.IETF_RFCS)
+    assert cleaned_err == "The server SHOULD check that these 8 padding bytes are not all 0x03."
+
+    sec_raw = "Section 7.1. Host Name Validation\n\nApplication authors should take note."
+    cleaned_sec = strip_lifecycle_headers(sec_raw, Domain.IETF_RFCS)
+    assert cleaned_sec.startswith("7.1. Host Name Validation")
+
 
 def test_score_predictions_metrics() -> None:
     p_cur = EvidencePassage(

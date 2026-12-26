@@ -30,16 +30,26 @@ def _trim_band(text: str, max_chars: int = 1050) -> str:
     t = re.sub(r"\s+", " ", text).strip()
     if len(t) <= max_chars:
         return t
+    # Never cut mid-sentence: find the last sentence boundary <= max_chars, or extend to the
+    # end of the current sentence (up to +180 chars) so disputed clauses are not truncated.
     cut = t[:max_chars]
-    dot = cut.rfind(". ")
-    return cut[: dot + 1].strip() if dot > max(300, max_chars // 2) else cut.strip()
+    last_sent = max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "))
+    if last_sent >= max(350, int(max_chars * 0.65)):
+        return cut[: last_sent + 1].strip()
+    # Otherwise extend forward to the end of the active sentence if reasonably close
+    tail = t[max_chars : max_chars + 180]
+    m_end = re.search(r"[.?!](?:\s|$)", tail)
+    if m_end:
+        return t[: max_chars + m_end.start() + 1].strip()
+    return cut.strip()
 
 
 def _balance_pair_lengths(p1: dict[str, Any], p2: dict[str, Any]) -> None:
-    """Keep passage length difference matched across all 5 classes (prevents len_diff shortcut!)."""
+    """Normalize whitespace and keep passages within a uniform band without cutting disputed sentences."""
     t1, t2 = _trim_band(p1["header_free_text"], 1050), _trim_band(p2["header_free_text"], 1050)
+    # Use a floor of 850 chars so short errata/clauses never truncate a paired passage mid-clause
     lo = min(len(t1), len(t2))
-    cap = max(220, int(lo * 1.32))
+    cap = min(1050, max(850, int(lo * 1.35)))
     if len(t1) > cap:
         t1 = _trim_band(t1, cap)
     if len(t2) > cap:
