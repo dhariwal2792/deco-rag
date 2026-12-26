@@ -29,8 +29,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-WORK = Path(os.environ.get("V12_WORK", "/content/v12_full_work"))
-TAR_PATH = Path("/content/v12_full_a100.tar.gz")
+WORK = Path(os.environ.get("V12_WORK", "/content/v13_full_work"))
+TAR_PATH = Path(os.environ.get("V12_TAR", "/content/v13_full_l4.tar.gz"))
 if WORK.exists() and str(WORK) not in sys.path:
     sys.path.insert(0, str(WORK))
 
@@ -349,30 +349,55 @@ def _aflite_prune(items: list[RealConflictItem], max_drop_frac: float = 0.16) ->
     return kept
 
 
+def _gpu_batch_sizes() -> tuple[int, int, int]:
+    """Auto-tune (bs_pair, bs_single, bs_gen) cleanly for A100-40GB vs L4-22GB (zero OOM!)."""
+    if not torch.cuda.is_available():
+        return 4, 8, 4
+    vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+    if vram_gb >= 35.0:
+        return 24, 48, 32
+    if vram_gb >= 20.0:
+        return 8, 16, 12
+    return 4, 8, 4
+
+
 def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
-    ds_path = out_dir / "v12_full.jsonl"
+    ds_path = out_dir / "v13_full.jsonl"
     if ds_path.exists():
         items = [RealConflictItem.model_validate_json(l) for l in ds_path.read_text(encoding="utf-8").splitlines() if l.strip()]
         print(f"[Stage 1] Loaded cached {len(items)} items from {ds_path}", flush=True)
         return items
 
+    bs_pair, bs_single, bs_gen = _gpu_batch_sizes()
     cands = json.loads((WORK / "data/realconflict_raw/candidates/full_v12_candidates.json").read_text(encoding="utf-8"))
-    print(f"[Stage 1] Building RealConflict-1000 v1.2 from {len(cands)} candidates with batched BF16 Llama-3.1-8B ...", flush=True)
+    print(f"[Stage 1] Building RealConflict-v1.3 from {len(cands)} 50/50-randomized candidates (bs={bs_pair}/{bs_single}/{bs_gen}) ...", flush=True)
 
-    # Build per-domain TF-IDF passage pools for query-targeted hard negatives
+    # Build expanded per-domain TF-IDF passage pool from ALL raw candidate files for harder UNANSWERABLE distractors
     dom_pool: dict[str, list[dict[str, Any]]] = defaultdict(list)
     seen_p = set()
-    for c in cands:
-        for p in c["passages"]:
-            k = f"{c['domain']}::{p['doc_id']}::{p['header_free_text'][:80]}"
-            if k not in seen_p and len(p["header_free_text"]) >= 180:
-                seen_p.add(k)
-                dom_pool[c["domain"]].append(p)
+    pool_sources = [cands]
+    cand_dir = WORK / "data/realconflict_raw/candidates"
+    for extra_p in sorted(cand_dir.glob("*.json")):
+        if extra_p.name in ("full_v12_candidates.json", "smoke_v12_candidates.json"):
+            continue
+        try:
+            pool_sources.append(json.loads(extra_p.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    for src in pool_sources:
+        for c in src:
+            for p in c.get("passages", []):
+                txt = p.get("header_free_text", "")
+                k = f"{c['domain']}::{p['doc_id']}::{txt[:80]}"
+                if k not in seen_p and len(txt) >= 180:
+                    seen_p.add(k)
+                    dom_pool[c["domain"]].append(p)
     dom_vecs = {}
     for d, pl in dom_pool.items():
-        v = TfidfVectorizer(ngram_range=(1, 2), max_features=6000, stop_words="english")
+        v = TfidfVectorizer(ngram_range=(1, 2), max_features=8000, stop_words="english")
         X = v.fit_transform([p["header_free_text"] for p in pl])
         dom_vecs[d] = (v, X)
+        print(f"  [expanded dom_pool] {d:<18} unique_passages={len(pl)}", flush=True)
 
     mod, tok, gen_id = _load_bf16_llm(
         ["unsloth/Meta-Llama-3.1-8B-Instruct", "NousResearch/Meta-Llama-3-8B-Instruct"],
@@ -389,6 +414,12 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
         if ct == "UNANSWERABLE":
             t1 = c["extra"]["hidden_source_passage"][:900]
             t2 = c["passages"][0]["header_free_text"][:900]
+        elif ct == "NONE" and c.get("extra", {}).get("none_subtype") == "hard_negative_distractor":
+            # Respect 50/50 randomized passage order: generate question strictly from the non-distractor passage!
+            r0 = c["passages"][0].get("role", "current")
+            p_cur = c["passages"][1] if r0 == "distractor" else c["passages"][0]
+            p_dis = c["passages"][0] if r0 == "distractor" else c["passages"][1]
+            t1, t2 = p_cur["header_free_text"][:900], p_dis["header_free_text"][:900]
         else:
             t1 = c["passages"][0]["header_free_text"][:900]
             t2 = c["passages"][1]["header_free_text"][:900]
@@ -411,10 +442,10 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
             )
         gen_prompts.append(prompt)
 
-    raw_qs = _batched_generate(mod, tok, gen_prompts, "stage1:gen_q", bs=32, max_new=44, max_len=1280)
+    raw_qs = _batched_generate(mod, tok, gen_prompts, "stage1:gen_q", bs=bs_gen, max_new=44, max_len=1280)
     qs = [_clean_q(x) for x in raw_qs]
 
-    # Query-targeted hard-negative retrieval for UNANSWERABLE & NONE-hard_neg (raises hard-neg realism!)
+    # Query-targeted hard-negative retrieval from EXPANDED pool (sims <= 0.85) preserving 50/50 randomized order!
     for idx, c in enumerate(cands):
         ct = c["conflict_type"]
         q = qs[idx]
@@ -430,7 +461,7 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
             used = set(excl)
             for r in ranked:
                 cand_p = dom_pool[dom][int(r)]
-                if cand_p["doc_id"] in used or sims[int(r)] > 0.65:
+                if cand_p["doc_id"] in used or sims[int(r)] > 0.85:
                     continue
                 used.add(cand_p["doc_id"])
                 p_cp = json.loads(json.dumps(cand_p))
@@ -441,14 +472,15 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
             if len(picked) == 2:
                 c["passages"] = picked
         elif ct == "NONE" and c.get("extra", {}).get("none_subtype") == "hard_negative_distractor":
-            p1 = c["passages"][0]
+            was_swapped = c["passages"][0].get("role") == "distractor"
+            p_cur = c["passages"][1] if was_swapped else c["passages"][0]
             for r in ranked:
                 cand_p = dom_pool[dom][int(r)]
-                if cand_p["doc_id"] == p1["doc_id"] or sims[int(r)] > 0.65:
+                if cand_p["doc_id"] == p_cur["doc_id"] or sims[int(r)] > 0.85:
                     continue
                 p_cp = json.loads(json.dumps(cand_p))
                 p_cp["role"] = "distractor"
-                c["passages"] = [p1, p_cp]
+                c["passages"] = [p_cp, p_cur] if was_swapped else [p_cur, p_cp]
                 break
 
     # Paired-Solvability Verification using Llama-3.1-8B binary Yes/No logprobs (100% NON-CIRCULAR!)
@@ -490,9 +522,9 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
                 return False, "UNANS:accidentally_answerable"
         return True, "ok"
 
-    p_a1 = _batched_yes_prob(mod, tok, [_v_ans(qs[i], cands[i]["passages"][0]["header_free_text"]) for i in range(len(cands))], "stage1:ver_a1", bs=48, max_len=1024)
-    p_a2 = _batched_yes_prob(mod, tok, [_v_ans(qs[i], cands[i]["passages"][1]["header_free_text"]) for i in range(len(cands))], "stage1:ver_a2", bs=48, max_len=1024)
-    p_df = _batched_yes_prob(mod, tok, [_v_diff(qs[i], cands[i]["passages"][0]["header_free_text"], cands[i]["passages"][1]["header_free_text"]) for i in range(len(cands))], "stage1:ver_diff", bs=32, max_len=1400)
+    p_a1 = _batched_yes_prob(mod, tok, [_v_ans(qs[i], cands[i]["passages"][0]["header_free_text"]) for i in range(len(cands))], "stage1:ver_a1", bs=bs_single, max_len=1024)
+    p_a2 = _batched_yes_prob(mod, tok, [_v_ans(qs[i], cands[i]["passages"][1]["header_free_text"]) for i in range(len(cands))], "stage1:ver_a2", bs=bs_single, max_len=1024)
+    p_df = _batched_yes_prob(mod, tok, [_v_diff(qs[i], cands[i]["passages"][0]["header_free_text"], cands[i]["passages"][1]["header_free_text"]) for i in range(len(cands))], "stage1:ver_diff", bs=bs_pair, max_len=1400)
 
     # Attempt 2: One fast batched retry for failed conflict/agree/leak candidates!
     retry_idxs = [i for i in range(len(cands)) if not _passes(i, qs[i], p_a1[i], p_a2[i], p_df[i])[0]]
@@ -520,18 +552,19 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
                     f"Text 1:\n{t1}\n\nText 2:\n{t2}\n\nQuestion:"
                 )
             else:
-                t1 = c["passages"][0]["header_free_text"][:900]
+                r0 = c["passages"][0].get("role", "current")
+                t1 = c["passages"][1]["header_free_text"][:900] if r0 == "distractor" else c["passages"][0]["header_free_text"][:900]
                 retry_prompts.append(
                     "Write ONE simple, neutral factual question (8 to 18 words) about a concrete fact or rule stated in Text 1. "
                     "FORBIDDEN WORDS: current, latest, version, differ, between, both, compare, excerpt, passage, document, or any country/region name. "
                     "Output ONLY the single question.\n\n"
                     f"Text 1:\n{t1}\n\nQuestion:"
                 )
-        raw_r = _batched_generate(mod, tok, retry_prompts, "stage1:retry_q", bs=32, max_new=44, max_len=1280, temperature=0.6)
+        raw_r = _batched_generate(mod, tok, retry_prompts, "stage1:retry_q", bs=bs_gen, max_new=44, max_len=1280, temperature=0.6)
         r_qs = [_clean_q(x) for x in raw_r]
-        ra1 = _batched_yes_prob(mod, tok, [_v_ans(r_qs[j], cands[i]["passages"][0]["header_free_text"]) for j, i in enumerate(retry_idxs)], "stage1:retry_a1", bs=48, max_len=1024)
-        ra2 = _batched_yes_prob(mod, tok, [_v_ans(r_qs[j], cands[i]["passages"][1]["header_free_text"]) for j, i in enumerate(retry_idxs)], "stage1:retry_a2", bs=48, max_len=1024)
-        rdf = _batched_yes_prob(mod, tok, [_v_diff(r_qs[j], cands[i]["passages"][0]["header_free_text"], cands[i]["passages"][1]["header_free_text"]) for j, i in enumerate(retry_idxs)], "stage1:retry_diff", bs=32, max_len=1400)
+        ra1 = _batched_yes_prob(mod, tok, [_v_ans(r_qs[j], cands[i]["passages"][0]["header_free_text"]) for j, i in enumerate(retry_idxs)], "stage1:retry_a1", bs=bs_single, max_len=1024)
+        ra2 = _batched_yes_prob(mod, tok, [_v_ans(r_qs[j], cands[i]["passages"][1]["header_free_text"]) for j, i in enumerate(retry_idxs)], "stage1:retry_a2", bs=bs_single, max_len=1024)
+        rdf = _batched_yes_prob(mod, tok, [_v_diff(r_qs[j], cands[i]["passages"][0]["header_free_text"], cands[i]["passages"][1]["header_free_text"]) for j, i in enumerate(retry_idxs)], "stage1:retry_diff", bs=bs_pair, max_len=1400)
         rescued = 0
         for j, i in enumerate(retry_idxs):
             if _passes(i, r_qs[j], ra1[j], ra2[j], rdf[j])[0]:
@@ -575,8 +608,8 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
         f"In ONE concise phrase (under 18 words), state the exact answer to the question using ONLY the passage below.\nQuestion: {qs[i]}\nPassage: {cands[i]['passages'][1]['header_free_text'][:900]}\nShort answer:"
         for i in kept_idx
     ]
-    f1_res = _batched_generate(mod, tok, f1_prompts, "stage1:fact1", bs=48, max_new=32, max_len=1024)
-    f2_res = _batched_generate(mod, tok, f2_prompts, "stage1:fact2", bs=48, max_new=32, max_len=1024)
+    f1_res = _batched_generate(mod, tok, f1_prompts, "stage1:fact1", bs=bs_single, max_new=32, max_len=1024)
+    f2_res = _batched_generate(mod, tok, f2_prompts, "stage1:fact2", bs=bs_single, max_new=32, max_len=1024)
 
     del mod
     torch.cuda.empty_cache()
@@ -626,7 +659,7 @@ def stage1_generate_and_verify(out_dir: Path) -> list[RealConflictItem]:
                 passages=ps,
                 conflict_type=ConflictType(ct),
                 gold_action=GOLD_ACTION_MAP[ct],
-                gold_answer=fact1 if ct in ("NONE", "SUPERSEDED") else (f"{fact1} | {fact2}" if ct == "SCOPE_DISJOINT" else (f"Conflicting active sources: '{fact1}' vs '{fact2}'. Escalating." if ct == "ACTIVE_CONFLICT" else "")),
+                gold_answer=(req[0] if req else fact1) if ct in ("NONE", "SUPERSEDED") else (f"{fact1} | {fact2}" if ct == "SCOPE_DISJOINT" else (f"Conflicting active sources: '{fact1}' vs '{fact2}'. Escalating." if ct == "ACTIVE_CONFLICT" else "")),
                 required_facts=req if req else ([fact1] if ct in ("NONE", "SUPERSEDED") and fact1 else ([x for x in (fact1, fact2) if x] if ct in ("SCOPE_DISJOINT", "ACTIVE_CONFLICT") else [])),
                 forbidden_stale_facts=stale,
                 scope_branches=scope_br,
@@ -688,28 +721,29 @@ def _p_scope(q: str, t1: str, t2: str) -> str:
     )
 
 
-def _p_supersede(q: str, t1: str, t2: str) -> str:
+def _p_supersede_dir(q: str, t1: str, t2: str) -> str:
     return (
-        "Does one of these two passages appear to be an UPDATED, NEWER, or REVISED version of the same policy/specification/article "
-        "that replaces or supersedes an older version in the other passage (rather than two separate simultaneous rules)?\n"
+        "Does Passage 1 appear to be an UPDATED, NEWER, or REVISED version of the same policy/specification/article "
+        "that replaces or supersedes an older version in Passage 2 (rather than two separate simultaneous rules)?\n"
         f"Question: {q}\n\n[Passage 1]\n{t1[:950]}\n\n[Passage 2]\n{t2[:950]}\n\nRespond with ONLY Yes or No. Answer:"
     )
 
 
 def stage3_eval_model(items: list[RealConflictItem], model_ids: list[str], short_name: str, out_dir: Path, gen_ans: bool) -> dict[str, Any]:
-    cache = out_dir / f"v12_{short_name}_bf16.json"
+    cache = out_dir / f"v13_{short_name}_bf16.json"
     if cache.exists():
         print(f"[Stage 3:{short_name}] Loaded cached {cache}", flush=True)
         return json.loads(cache.read_text(encoding="utf-8"))
 
     t0_all = time.time()
+    bs_pair, bs_single, bs_gen = _gpu_batch_sizes()
     mod, tok, loaded_id = _load_bf16_llm(model_ids, short_name)
 
     # 1. Monolithic Track A (True No-Dates) & Track B (Matched-Defs), permutation-symmetrized
-    ta_f = _batched_choice_probs(mod, tok, [_prompt_trackA_nodates(it, False) for it in items], f"{short_name}:TA_fwd", bs=24)
-    ta_s = _batched_choice_probs(mod, tok, [_prompt_trackA_nodates(it, True) for it in items], f"{short_name}:TA_swp", bs=24)
-    tb_f = _batched_choice_probs(mod, tok, [_prompt_trackB_matched(it, False) for it in items], f"{short_name}:TB_fwd", bs=24)
-    tb_s = _batched_choice_probs(mod, tok, [_prompt_trackB_matched(it, True) for it in items], f"{short_name}:TB_swp", bs=24)
+    ta_f = _batched_choice_probs(mod, tok, [_prompt_trackA_nodates(it, False) for it in items], f"{short_name}:TA_fwd", bs=bs_pair)
+    ta_s = _batched_choice_probs(mod, tok, [_prompt_trackA_nodates(it, True) for it in items], f"{short_name}:TA_swp", bs=bs_pair)
+    tb_f = _batched_choice_probs(mod, tok, [_prompt_trackB_matched(it, False) for it in items], f"{short_name}:TB_fwd", bs=bs_pair)
+    tb_s = _batched_choice_probs(mod, tok, [_prompt_trackB_matched(it, True) for it in items], f"{short_name}:TB_swp", bs=bs_pair)
 
     def _sym(pf: dict[str, float], ps: dict[str, float]) -> dict[str, float]:
         gm = {CHOICE_MAP[k]: math.sqrt(max(1e-7, pf[k]) * max(1e-7, ps[k])) for k in CHOICE_MAP}
@@ -718,17 +752,17 @@ def stage3_eval_model(items: list[RealConflictItem], model_ids: list[str], short
 
     mono_recs = {it.query_id: {"trackA": _sym(ta_f[i], ta_s[i]), "trackB": _sym(tb_f[i], tb_s[i])} for i, it in enumerate(items)}
 
-    # 2. CE-LCRC v2 Factorized Epistemic Decomposition + LLM Counterfactual Scope-Invariance (Track A No-Dates!)
-    a1 = _batched_yes_prob(mod, tok, [_p_ans(it.query, it.passages[0].header_free_text) for it in items], f"{short_name}:A1", bs=48, max_len=1100)
-    a2 = _batched_yes_prob(mod, tok, [_p_ans(it.query, it.passages[1].header_free_text) for it in items], f"{short_name}:A2", bs=48, max_len=1100)
-    kf = _batched_yes_prob(mod, tok, [_p_conflict_raw(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:K_raw_f", bs=24)
-    ks = _batched_yes_prob(mod, tok, [_p_conflict_raw(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:K_raw_s", bs=24)
-    cf_f = _batched_yes_prob(mod, tok, [_p_conflict_scoped(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:K_scp_f", bs=24)
-    cf_s = _batched_yes_prob(mod, tok, [_p_conflict_scoped(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:K_scp_s", bs=24)
-    sf = _batched_yes_prob(mod, tok, [_p_scope(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:S_f", bs=24)
-    ss = _batched_yes_prob(mod, tok, [_p_scope(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:S_s", bs=24)
-    tf = _batched_yes_prob(mod, tok, [_p_supersede(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:T_f", bs=24)
-    ts = _batched_yes_prob(mod, tok, [_p_supersede(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:T_s", bs=24)
+    # 2. CE-LCRC v2 Factorized Epistemic Decomposition + LLM Counterfactual Scope-Invariance + Directional Dominance
+    a1 = _batched_yes_prob(mod, tok, [_p_ans(it.query, it.passages[0].header_free_text) for it in items], f"{short_name}:A1", bs=bs_single, max_len=1100)
+    a2 = _batched_yes_prob(mod, tok, [_p_ans(it.query, it.passages[1].header_free_text) for it in items], f"{short_name}:A2", bs=bs_single, max_len=1100)
+    kf = _batched_yes_prob(mod, tok, [_p_conflict_raw(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:K_raw_f", bs=bs_pair)
+    ks = _batched_yes_prob(mod, tok, [_p_conflict_raw(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:K_raw_s", bs=bs_pair)
+    cf_f = _batched_yes_prob(mod, tok, [_p_conflict_scoped(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:K_scp_f", bs=bs_pair)
+    cf_s = _batched_yes_prob(mod, tok, [_p_conflict_scoped(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:K_scp_s", bs=bs_pair)
+    sf = _batched_yes_prob(mod, tok, [_p_scope(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:S_f", bs=bs_pair)
+    ss = _batched_yes_prob(mod, tok, [_p_scope(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:S_s", bs=bs_pair)
+    t12 = _batched_yes_prob(mod, tok, [_p_supersede_dir(it.query, it.passages[0].header_free_text, it.passages[1].header_free_text) for it in items], f"{short_name}:T_12", bs=bs_pair)
+    t21 = _batched_yes_prob(mod, tok, [_p_supersede_dir(it.query, it.passages[1].header_free_text, it.passages[0].header_free_text) for it in items], f"{short_name}:T_21", bs=bs_pair)
 
     factors = {}
     for i, it in enumerate(items):
@@ -742,24 +776,36 @@ def stage3_eval_model(items: list[RealConflictItem], model_ids: list[str], short
             "k_scoped": round(k_scp, 6),
             "delta_cf_llm": round(delta_cf, 6),
             "s_llm": round(math.sqrt(max(1e-6, sf[i]) * max(1e-6, ss[i])), 6),
-            "t_llm": round(math.sqrt(max(1e-6, tf[i]) * max(1e-6, ts[i])), 6),
+            "t_12": round(t12[i], 6),
+            "t_21": round(t21[i], 6),
+            "t_llm": round(max(t12[i], t21[i]), 6),
+            "sup_winner_idx": 0 if t12[i] >= t21[i] else 1,
         }
 
-    # 3. Generate concise answers for ALL items so multi-seed CV can score content/stale-leak on any split!
+    # 3. Generate BOTH unpruned (both randomized excerpts) AND stale-pruned (directional winner excerpt) answers for ALL items!
     ans_map: dict[str, str] = {}
+    ans_pruned: dict[str, str] = {}
     if gen_ans:
         ans_prompts = [
             f"Answer concisely in 1-2 sentences using the excerpts below.\nQuestion: {it.query}\nExcerpt 1: {it.passages[0].header_free_text[:900]}\nExcerpt 2: {it.passages[1].header_free_text[:900]}\nAnswer:"
             for it in items
         ]
-        gens = _batched_generate(mod, tok, ans_prompts, f"{short_name}:answers", bs=24, max_new=80, max_len=1400)
+        gens = _batched_generate(mod, tok, ans_prompts, f"{short_name}:answers_unpruned", bs=bs_gen, max_new=80, max_len=1400)
         for it, g in zip(items, gens):
             ans_map[it.query_id] = g
+
+        pruned_prompts = [
+            f"Answer concisely in 1-2 sentences using ONLY the excerpt below.\nQuestion: {it.query}\nExcerpt: {it.passages[factors[it.query_id]['sup_winner_idx']].header_free_text[:950]}\nAnswer:"
+            for it in items
+        ]
+        gens_p = _batched_generate(mod, tok, pruned_prompts, f"{short_name}:answers_pruned", bs=bs_single, max_new=64, max_len=1100)
+        for it, g in zip(items, gens_p):
+            ans_pruned[it.query_id] = g
 
     del mod
     torch.cuda.empty_cache()
 
-    payload = {"model_id": loaded_id, "mono": mono_recs, "factors": factors, "answers": ans_map}
+    payload = {"model_id": loaded_id, "mono": mono_recs, "factors": factors, "answers": ans_map, "answers_pruned": ans_pruned}
     cache.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"[Stage 3:{short_name}] COMPLETE in {time.time() - t0_all:.1f}s -> {cache}", flush=True)
     return payload
@@ -819,7 +865,7 @@ def main() -> None:
         props = torch.cuda.get_device_properties(0)
         print(f"[GPU] {props.name} | {props.total_memory / (1024**3):.1f} GB VRAM", flush=True)
 
-    out_dir = WORK / "results/realconflict_v12_final"
+    out_dir = WORK / "results/realconflict_v13_final"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # STAGE 1
@@ -832,7 +878,7 @@ def main() -> None:
     # HARD SHORTCUT PROBE AUDIT (trained on cal+dev, tested on doc-disjoint test!)
     probes = _eval_shortcut_probes(cal + dev, test)
     print(
-        f"\n================ HARD SHORTCUT GATE (FULL v1.2, n_test={len(test)}) ================\n"
+        f"\n================ HARD SHORTCUT GATE (FULL v1.3, n_test={len(test)}) ================\n"
         f"  Question-Only TF-IDF F1        : {probes['question_only_f1']:.4f}  (v1.0 was 0.858, v1.1 was 0.379)\n"
         f"  Domain-Only Prior F1           : {probes['domain_only_f1']:.4f}\n"
         f"  4-Feat Word-Overlap F1         : {probes['word_overlap_4feat_f1']:.4f}  (v1.1 was 0.706!)\n"
@@ -841,7 +887,7 @@ def main() -> None:
     )
 
     # STAGE 2: No-Dates DeBERTa-v3-large signals
-    cf_sigs = extract_deberta_counterfactual_signals(items, out_dir / "v12_deberta_signals.json", include_dates=False)
+    cf_sigs = extract_deberta_counterfactual_signals(items, out_dir / "v13_deberta_signals.json", include_dates=False)
     y_unans = [1 if it.conflict_type == ConflictType.UNANSWERABLE else 0 for it in test]
     s_unans = [1.0 - cf_sigs[it.query_id]["s_ans_max"] for it in test]
     noncirc_auroc = round(float(roc_auc_score(y_unans, s_unans)), 4)
@@ -851,6 +897,7 @@ def main() -> None:
     q_out = stage3_eval_model(items, ["Qwen/Qwen2.5-7B-Instruct"], "qwen25_7b", out_dir, gen_ans=True)
     m_out = stage3_eval_model(items, ["unsloth/mistral-7b-instruct-v0.3"], "mistral7b", out_dir, gen_ans=False)
     ans_map = q_out["answers"]
+    ans_pruned = q_out.get("answers_pruned", {})
 
     # STAGE 4: COMPLETE FAIR APPLES-TO-APPLES EVALUATION
     q_ta = sinkhorn_prior_debias({k: v["trackA"] for k, v in q_out["mono"].items()}, cal_ids, n_iters=5)
@@ -871,7 +918,7 @@ def main() -> None:
     q_tb_v2 = {k: _pool(qf_sq[k], q_tb[k]) for k in q_tb}
     m_tb_v2 = {k: _pool(mf_sq[k], m_tb[k]) for k in m_tb}
 
-    def _eval_rule(pmap_cal, pmap_test, cost_mat=BAL_C, alpha=None, rmat=L_CRC_MATRIX):
+    def _eval_rule(pmap_cal, pmap_test, cost_mat=BAL_C, alpha=None, rmat=L_CRC_MATRIX, use_pruned: bool = False):
         cal_p = [pmap_cal[it.query_id] for it in cal] if isinstance(pmap_cal, dict) else pmap_cal
         te_p = [pmap_test[it.query_id] for it in test] if isinstance(pmap_test, dict) else pmap_test
         lam = 0.0
@@ -881,7 +928,10 @@ def main() -> None:
         preds, per_c = [], []
         for it, post in zip(test, te_p):
             pt, pa = lagrangian_decision(post, lam, risk_matrix=rmat, cost_matrix=cost_mat)
-            ans = ans_map.get(it.query_id, "") if pa in ("ANSWER", "CONDITIONAL") else ""
+            if pa in ("ANSWER", "CONDITIONAL"):
+                ans = ans_pruned.get(it.query_id, ans_map.get(it.query_id, "")) if (use_pruned and pt == "SUPERSEDED") else ans_map.get(it.query_id, "")
+            else:
+                ans = ""
             preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans})
             stale = it.conflict_type == ConflictType.SUPERSEDED and pa in ("ANSWER", "CONDITIONAL") and _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, ans)
             per_c.append(cost_mat["ANSWER"]["ACTIVE_CONFLICT"] if stale else cost_mat[pa][it.conflict_type.value])
@@ -930,6 +980,7 @@ def main() -> None:
     bal["PureLLM_CE_LCRC_v2_Qwen (a=0.05)"], c_qp05, _ = _eval_rule(q_pure_v2, q_pure_v2, BAL_C, alpha=0.05)
     bal["CE_LCRC_v2_Qwen_SQuAD2 (lam=0)"], c_qsq0, _ = _eval_rule(q_sq_v2, q_sq_v2, BAL_C)
     bal["CE_LCRC_v2_Qwen_SQuAD2 (a=0.10)"], c_qsq10, preds_qsq10 = _eval_rule(q_sq_v2, q_sq_v2, BAL_C, alpha=0.10)
+    bal["CE_LCRC_v2_Qwen_SQuAD2_Pruned (a=0.10)"], _, _ = _eval_rule(q_sq_v2, q_sq_v2, BAL_C, alpha=0.10, use_pruned=True)
     bal["CE_LCRC_v2_Qwen_SQuAD2 (a=0.05)"], c_qsq05, _ = _eval_rule(q_sq_v2, q_sq_v2, BAL_C, alpha=0.05)
     bal["Mistral7B_TrackA_NoDates (CostRule)"], c_m, _ = _eval_rule(m_ta, m_ta, BAL_C)
     bal["Mistral7B_TrackA_NoDates (L-CRC a=0.10)"], c_m10, _ = _eval_rule(m_ta, m_ta, BAL_C, alpha=0.10)
@@ -941,7 +992,7 @@ def main() -> None:
     bal["Mistral7B_TrackB_MatchedDefs (CostRule)"], c_mtb, _ = _eval_rule(m_tb, m_tb, BAL_C)
     bal["CE_LCRC_v2_Mistral_TrackB (a=0.10)"], c_mtb2, _ = _eval_rule(m_tb_v2, m_tb_v2, BAL_C, alpha=0.10)
 
-    print(f"\n================ REALCONFLICT-1000 v1.2 FULL LEADERBOARD (n_test={len(test)}, BALANCED COST) ================", flush=True)
+    print(f"\n================ REALCONFLICT-1000 v1.3 FULL LEADERBOARD (n_test={len(test)}, BALANCED COST) ================", flush=True)
     for k, m in bal.items():
         print(
             f"  {k:<44} | F1={m['type_macro_f1']:.3f} Acc={m['action_acc']:.3f} L_CRC={m['l_crc']:.3f} "
@@ -1023,8 +1074,8 @@ def main() -> None:
         "bootstrap_p": p_vals,
         "total_runtime_s": round(time.time() - t_start, 1),
     }
-    (out_dir / "v12_full_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"\nDONE_V12_FULL in {(time.time() - t_start)/60.0:.1f} min -> {out_dir / 'v12_full_report.json'}", flush=True)
+    (out_dir / "v13_full_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"\nDONE_V13_FULL in {(time.time() - t_start)/60.0:.1f} min -> {out_dir / 'v13_full_report.json'}", flush=True)
 
 
 if __name__ == "__main__":

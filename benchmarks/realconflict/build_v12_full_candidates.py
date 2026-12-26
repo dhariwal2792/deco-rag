@@ -17,7 +17,6 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter, defaultdict
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -72,9 +71,16 @@ def main() -> None:
     raw_v11: list[dict[str, Any]] = json.loads((CAND_DIR / "all_candidates_v11.json").read_text(encoding="utf-8"))
     raw_all: list[dict[str, Any]] = json.loads((CAND_DIR / "all_candidates.json").read_text(encoding="utf-8"))
 
-    # Merge unique extra candidates from raw_all (e.g., extra K8s superseded) while avoiding duplicates
-    seen_cid = {c["case_id"] for c in raw_v11}
+    # Merge ALL raw candidate files for the richest possible per-domain hard-negative pool
     merged = list(raw_v11)
+    seen_cid = {c["case_id"] for c in merged}
+    for extra_file in sorted(CAND_DIR.glob("*_candidates.json")):
+        if extra_file.name in ("smoke_v12_candidates.json", "full_v12_candidates.json"):
+            continue
+        for c in json.loads(extra_file.read_text(encoding="utf-8")):
+            if c["case_id"] not in seen_cid:
+                merged.append(c)
+                seen_cid.add(c["case_id"])
     for c in raw_all:
         if c["case_id"] not in seen_cid:
             merged.append(c)
@@ -237,10 +243,12 @@ def main() -> None:
             if ("v1.26" in s0 and "v1.31" in s1) or (d0 and d1 and d0 < d1 and p0.get("role") not in ("current", "stale", "superseded")):
                 p0["role"], p1["role"] = "superseded", "current"
                 p0["native_status"], p1["native_status"] = "superseded", "active"
+                p0["scope_label"], p1["scope_label"] = None, None
                 cc["passages"] = [p1, p0]
             elif "v1.31" in s0 and "v1.26" in s1:
                 p0["role"], p1["role"] = "current", "superseded"
                 p0["native_status"], p1["native_status"] = "active", "superseded"
+                p0["scope_label"], p1["scope_label"] = None, None
             cc["extra"] = dict(cc.get("extra") or {})
             cc["extra"]["has_inline_temporal_cue"] = _has_inline_temporal_or_version_cue(
                 cc["passages"][0]["header_free_text"] + " " + cc["passages"][1]["header_free_text"]

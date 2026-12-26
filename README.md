@@ -12,7 +12,7 @@
 
 Standard vector RAG pipelines (such as Naive RAG and default LlamaIndex), scalar credibility rankers, and binary conformal RAG gates silently break when enterprise documents contain **superseded drafts**, **region- or version-scoped rules (EU vs. US, v3.2 vs. v3.12)**, **unresolved active contradictions**, **structured SKU pricing tables**, **role-based access control (RBAC/ACL)** boundaries, or **indirect prompt injections**. DECO-RAG addresses all six failure modes with **zero extra LLM calls** and a finite-sample **Conformal Risk Control** guarantee (`E[L_CRC] <= alpha`).
 
-- **NEW — RealConflict-v1.2 Companion Benchmark (`484` Header-Free Queries, 6 Public Domains, 20-Seed Doc-Disjoint CV + Zero-Fine-Tuning `CE-LCRC v2`):** [dhariwal27/RealConflict-1000](https://huggingface.co/datasets/dhariwal27/RealConflict-1000) | [`benchmarks/realconflict/README.md`](benchmarks/realconflict/README.md)
+- **NEW — RealConflict-v1.3 Companion Benchmark (`395` Clean Header-Free Queries, 50/50 Randomized Order, 0% Agreeing Superseded Pairs, 20-Seed Content-Aware CV + Zero-Fine-Tuning `CE-LCRC v2`):** [dhariwal27/RealConflict-1000](https://huggingface.co/datasets/dhariwal27/RealConflict-1000) | [`benchmarks/realconflict/README.md`](benchmarks/realconflict/README.md)
 - **Research Paper (PDF):** [`paper/deco_rag_paper.pdf`](paper/deco_rag_paper.pdf) (LaTeX source: [`paper/deco_rag_paper.tex`](paper/deco_rag_paper.tex))
 - **Enterprise Policy Benchmark (Hugging Face):** [dhariwal27/ScopeConflict-Bench-200](https://huggingface.co/datasets/dhariwal27/ScopeConflict-Bench-200)
 - **Full Experiment Report (E1-E9):** [`results/EXPERIMENT_REPORT.md`](results/EXPERIMENT_REPORT.md)

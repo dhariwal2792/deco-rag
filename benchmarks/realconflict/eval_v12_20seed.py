@@ -18,6 +18,7 @@ Reproduces every number directly from cached model outputs in results/realconfli
 
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import re
@@ -43,7 +44,12 @@ from benchmarks.realconflict.ce_lcrc import (
     sinkhorn_prior_debias,
     verify_pointwise_monotonicity,
 )
-from benchmarks.realconflict.eval_harness import _crc_threshold, score_predictions
+from benchmarks.realconflict.eval_harness import (
+    _crc_threshold,
+    _fact_present,
+    _stale_fact_leaked,
+    score_predictions,
+)
 from benchmarks.realconflict.run_v12_smoke_gpu import BAL_C, UTIL_C
 from benchmarks.realconflict.schema import ConflictType, GoldAction, RealConflictItem
 
@@ -151,6 +157,8 @@ def _eval_pmap(
     cost_mat: dict[str, dict[str, float]] = BAL_C,
     alpha: float | None = None,
     rmat: dict[str, dict[str, float]] = L_CRC_MATRIX,
+    ans_map: dict[str, str] | None = None,
+    ans_pruned: dict[str, str] | None = None,
 ) -> dict[str, float]:
     cal_p = [pmap[it.query_id] for it in cal_set]
     te_p = [pmap[it.query_id] for it in test_set]
@@ -158,11 +166,27 @@ def _eval_pmap(
     if alpha is not None:
         assert verify_pointwise_monotonicity(cal_p, cal_set, rmat, cost_matrix=cost_mat)
         lam = calibrate_lagrangian_crc(cal_set, cal_p, alpha=alpha, risk_matrix=rmat, cost_matrix=cost_mat)
-    preds, per_c, argmax_p = [], [], []
+    preds, per_c, per_c_content, argmax_p = [], [], [], []
+    sup_ans, sup_leaks = 0, 0
     for it, post in zip(test_set, te_p):
         pt, pa = lagrangian_decision(post, lam, risk_matrix=rmat, cost_matrix=cost_mat)
-        preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ""})
-        per_c.append(cost_mat[pa][it.conflict_type.value])
+        if ans_map is not None and pa in ("ANSWER", "CONDITIONAL"):
+            if ans_pruned is not None and pt == "SUPERSEDED" and it.query_id in ans_pruned:
+                ans = ans_pruned[it.query_id]
+            else:
+                ans = ans_map.get(it.query_id, "")
+        else:
+            ans = ""
+        preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans})
+        base_c = cost_mat[pa][it.conflict_type.value]
+        per_c.append(base_c)
+        stale = False
+        if ans_map is not None and it.conflict_type == ConflictType.SUPERSEDED and pa in ("ANSWER", "CONDITIONAL"):
+            sup_ans += 1
+            stale = _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, ans)
+            if stale:
+                sup_leaks += 1
+        per_c_content.append(cost_mat["ANSWER"]["ACTIVE_CONFLICT"] if stale else base_c)
         argmax_p.append(max(TYPES, key=lambda t: post.get(t, 0.0)))
     m = score_predictions(test_set, preds)
     af1 = float(f1_score([it.conflict_type.value for it in test_set], argmax_p, labels=TYPES, average="macro", zero_division=0))
@@ -173,6 +197,9 @@ def _eval_pmap(
         "l_crc": m["l_crc"],
         "l_full": m["l_full"],
         "cost": float(np.mean(per_c)),
+        "content_cost": float(np.mean(per_c_content)),
+        "fact_hit": float(m["fact_hit"]),
+        "cond_stale_leak": float(sup_leaks / sup_ans) if sup_ans > 0 else 0.0,
         "ans_rt": m["answer_rate_on_answerable"],
         "lam": lam,
     }
@@ -182,7 +209,8 @@ def _eval_cabin(
     sigs: dict[str, dict[str, Any]],
     cal_set: list[RealConflictItem],
     test_set: list[RealConflictItem],
-) -> tuple[dict[str, Any], float, float, float]:
+    ans_map: dict[str, str] | None = None,
+) -> tuple[dict[str, Any], float, float, float, float, float]:
     grid_cov = [round(x, 3) for x in np.linspace(0.0, 1.0, 201)]
     grid_conf = [round(x, 3) for x in np.linspace(1.0, 0.0, 201)]
     lam_cov = _crc_threshold(
@@ -205,22 +233,60 @@ def _eval_cabin(
     cab_preds = [
         {"query_id": it.query_id, "pred_type": "UNANSWERABLE", "pred_action": "ABSTAIN", "answer": ""} if sigs[it.query_id]["s_ans_max"] < lam_cov
         else ({"query_id": it.query_id, "pred_type": "ACTIVE_CONFLICT", "pred_action": "ESCALATE_CONFLICT", "answer": ""} if _cab_c(it.query_id) >= lam_conf
-              else {"query_id": it.query_id, "pred_type": "NONE", "pred_action": "ANSWER", "answer": ""})
+              else {"query_id": it.query_id, "pred_type": "NONE", "pred_action": "ANSWER", "answer": (ans_map.get(it.query_id, "") if ans_map else "")})
         for it in test_set
     ]
     sc = score_predictions(test_set, cab_preds)
     c_bal = float(np.mean([BAL_C[p["pred_action"]][it.conflict_type.value] for it, p in zip(test_set, cab_preds)]))
     c_util = float(np.mean([UTIL_C[p["pred_action"]][it.conflict_type.value] for it, p in zip(test_set, cab_preds)]))
     c_safe = float(np.mean([SAFE_C[p["pred_action"]][it.conflict_type.value] for it, p in zip(test_set, cab_preds)]))
-    return sc, c_bal, c_util, c_safe
+    sup_ans, sup_leaks, per_cc = 0, 0, []
+    for it, p in zip(test_set, cab_preds):
+        base = BAL_C[p["pred_action"]][it.conflict_type.value]
+        stale = False
+        if ans_map is not None and it.conflict_type == ConflictType.SUPERSEDED and p["pred_action"] == "ANSWER":
+            sup_ans += 1
+            stale = _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, p["answer"])
+            if stale:
+                sup_leaks += 1
+        per_cc.append(BAL_C["ANSWER"]["ACTIVE_CONFLICT"] if stale else base)
+    c_bal_content = float(np.mean(per_cc))
+    c_stale = float(sup_leaks / sup_ans) if sup_ans > 0 else 0.0
+    return sc, c_bal, c_util, c_safe, c_bal_content, c_stale
 
 
 def main() -> None:
-    out_dir = Path("results/realconflict_v12_final")
-    items = [RealConflictItem.model_validate_json(l) for l in (out_dir / "v12_full.jsonl").read_text().splitlines() if l.strip()]
-    sigs = json.loads((out_dir / "v12_deberta_signals.json").read_text())
-    q_out = json.loads((out_dir / "v12_qwen25_7b_bf16.json").read_text())
-    m_out = json.loads((out_dir / "v12_mistral7b_bf16.json").read_text())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", choices=["v12", "v13"], default="v12")
+    args = parser.parse_args()
+    ver = args.version
+    out_dir = Path(f"results/realconflict_{ver}_final")
+    items = [RealConflictItem.model_validate_json(l) for l in (out_dir / f"{ver}_full.jsonl").read_text().splitlines() if l.strip()]
+    sigs = json.loads((out_dir / f"{ver}_deberta_signals.json").read_text())
+    q_out = json.loads((out_dir / f"{ver}_qwen25_7b_bf16.json").read_text())
+    m_out = json.loads((out_dir / f"{ver}_mistral7b_bf16.json").read_text())
+    has_all_answers = len(q_out.get("answers", {})) == len(items)
+    ans_map = q_out.get("answers") if has_all_answers else None
+    ans_pruned = q_out.get("answers_pruned") if (has_all_answers and len(q_out.get("answers_pruned", {})) == len(items)) else None
+
+    # Data quality audit (passage order balance, SUPERSEDED agreement rate, temporal cue parity)
+    sup_items = [it for it in items if it.conflict_type == ConflictType.SUPERSEDED]
+    sup_p0_stale = sum(1 for it in sup_items if it.passages[0].role in ("stale", "superseded", "old"))
+    sup_agree_facts = sum(
+        1 for it in sup_items
+        if it.forbidden_stale_facts and it.required_facts
+        and (_fact_present(it.forbidden_stale_facts[0], " ".join(it.required_facts)) or _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, " ".join(it.required_facts)))
+    )
+    hneg_items = [it for it in items if it.conflict_type == ConflictType.NONE and any(p.role == "distractor" for p in it.passages)]
+    hneg_p0_dis = sum(1 for it in hneg_items if it.passages[0].role == "distractor")
+    data_audit = {
+        "n_total": len(items),
+        "has_all_item_answers": has_all_answers,
+        "has_pruned_answers": ans_pruned is not None,
+        "superseded_p0_stale_rate": f"{sup_p0_stale}/{len(sup_items)} ({100*sup_p0_stale/max(1,len(sup_items)):.1f}%)",
+        "none_hneg_p0_distractor_rate": f"{hneg_p0_dis}/{len(hneg_items)} ({100*hneg_p0_dis/max(1,len(hneg_items)):.1f}%)",
+        "superseded_agreeing_facts_rate": f"{sup_agree_facts}/{len(sup_items)} ({100*sup_agree_facts/max(1,len(sup_items)):.1f}%)",
+    }
 
     # Temporal cue rates including NONE-agree specifically
     cue_rates: dict[str, str] = {}
@@ -282,44 +348,47 @@ def main() -> None:
         q_tb2 = {k: pool_posteriors(qf_s[k], q_tb[k]) for k in q_tb}
         m_tb2 = {k: pool_posteriors(mf_s[k], m_tb[k]) for k in m_tb}
 
-        cab_sc, cab_bal_c, cab_util_c, cab_safe_c = _eval_cabin(sigs, cal, test)
+        cab_sc, cab_bal_c, cab_util_c, cab_safe_c, cab_bal_cc, cab_c_stale = _eval_cabin(sigs, cal, test, ans_map=ans_map)
 
         def _ae(cost_mat: dict[str, dict[str, float]], ts: list[RealConflictItem] = test) -> dict[str, float]:
+            c_val = float(np.mean([cost_mat["ESCALATE_CONFLICT"][it.conflict_type.value] for it in ts]))
             return {
                 "argmax_f1": 0.06, "dec_f1": 0.06,
                 "acc": sum(1 for it in ts if it.gold_action == GoldAction.ESCALATE_CONFLICT) / len(ts),
                 "l_crc": 0.0, "l_full": 0.0,
-                "cost": float(np.mean([cost_mat["ESCALATE_CONFLICT"][it.conflict_type.value] for it in ts])),
+                "cost": c_val, "content_cost": c_val,
+                "fact_hit": 0.0, "cond_stale_leak": 0.0,
                 "ans_rt": 0.0, "lam": 0.0,
             }
 
         bal_r = {
             "Always_Escalate": _ae(BAL_C),
-            "CA_Bin_Fixed_ESCALATE (a=0.10)": {"argmax_f1": cab_sc["type_macro_f1"], "dec_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_bal_c, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0},
-            "WordOverlap_4Feat_Unweighted (L-CRC)": _eval_pmap(w4_unw, cal, test, BAL_C, alpha=0.10),
-            "WordOverlap_4Feat_Balanced (L-CRC)": _eval_pmap(w4_bal, cal, test, BAL_C, alpha=0.10),
-            "Qwen25_7B TrackA (CostRule)": _eval_pmap(q_ta, cal, test, BAL_C),
-            "Qwen25_7B TrackA (L-CRC a=0.10)": _eval_pmap(q_ta, cal, test, BAL_C, alpha=0.10),
-            "PureLLM CE-LCRC v2 Qwen (a=0.10)": _eval_pmap(q_pv2, cal, test, BAL_C, alpha=0.10),
-            "CE-LCRC v2 Qwen+SQuAD2 (lam=0, uncal)": _eval_pmap(q_sv2, cal, test, BAL_C),
-            "CE-LCRC v2 Qwen+SQuAD2 (a=0.10)": _eval_pmap(q_sv2, cal, test, BAL_C, alpha=0.10),
-            "CE-LCRC v2 Qwen+SQuAD2 (a=0.05)": _eval_pmap(q_sv2, cal, test, BAL_C, alpha=0.05),
-            "Mistral7B TrackA (CostRule)": _eval_pmap(m_ta, cal, test, BAL_C),
-            "Mistral7B TrackA (L-CRC a=0.10)": _eval_pmap(m_ta, cal, test, BAL_C, alpha=0.10),
-            "PureLLM CE-LCRC v2 Mistral (a=0.10)": _eval_pmap(m_pv2, cal, test, BAL_C, alpha=0.10),
-            "CE-LCRC v2 Mistral+SQuAD2 (a=0.10)": _eval_pmap(m_sv2, cal, test, BAL_C, alpha=0.10),
-            "MetadataRule_SPODEG TrackB": _eval_pmap(meta_tb, cal, test, BAL_C),
-            "Qwen25_7B TrackB (CostRule)": _eval_pmap(q_tb, cal, test, BAL_C),
-            "CE-LCRC v2 Qwen TrackB (a=0.10)": _eval_pmap(q_tb2, cal, test, BAL_C, alpha=0.10),
-            "Mistral7B TrackB (CostRule)": _eval_pmap(m_tb, cal, test, BAL_C),
-            "CE-LCRC v2 Mistral TrackB (a=0.10)": _eval_pmap(m_tb2, cal, test, BAL_C, alpha=0.10),
+            "CA_Bin_Fixed_ESCALATE (a=0.10)": {"argmax_f1": cab_sc["type_macro_f1"], "dec_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_bal_c, "content_cost": cab_bal_cc, "fact_hit": float(cab_sc["fact_hit"]), "cond_stale_leak": cab_c_stale, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0},
+            "WordOverlap_4Feat_Unweighted (L-CRC)": _eval_pmap(w4_unw, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "WordOverlap_4Feat_Balanced (L-CRC)": _eval_pmap(w4_bal, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "Qwen25_7B TrackA (CostRule)": _eval_pmap(q_ta, cal, test, BAL_C, ans_map=ans_map),
+            "Qwen25_7B TrackA (L-CRC a=0.10)": _eval_pmap(q_ta, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "PureLLM CE-LCRC v2 Qwen (a=0.10)": _eval_pmap(q_pv2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "CE-LCRC v2 Qwen+SQuAD2 (lam=0, uncal)": _eval_pmap(q_sv2, cal, test, BAL_C, ans_map=ans_map),
+            "CE-LCRC v2 Qwen+SQuAD2 (a=0.10)": _eval_pmap(q_sv2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "CE-LCRC v2 Qwen+SQuAD2_Pruned (a=0.10)": _eval_pmap(q_sv2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map, ans_pruned=ans_pruned),
+            "CE-LCRC v2 Qwen+SQuAD2 (a=0.05)": _eval_pmap(q_sv2, cal, test, BAL_C, alpha=0.05, ans_map=ans_map),
+            "Mistral7B TrackA (CostRule)": _eval_pmap(m_ta, cal, test, BAL_C, ans_map=ans_map),
+            "Mistral7B TrackA (L-CRC a=0.10)": _eval_pmap(m_ta, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "PureLLM CE-LCRC v2 Mistral (a=0.10)": _eval_pmap(m_pv2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "CE-LCRC v2 Mistral+SQuAD2 (a=0.10)": _eval_pmap(m_sv2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
+            "MetadataRule_SPODEG TrackB": _eval_pmap(meta_tb, cal, test, BAL_C, ans_map=ans_map),
+            "Qwen25_7B TrackB (CostRule)": _eval_pmap(q_tb, cal, test, BAL_C, ans_map=ans_map),
+            "CE-LCRC v2 Qwen TrackB (a=0.10)": _eval_pmap(q_tb2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map, ans_pruned=ans_pruned),
+            "Mistral7B TrackB (CostRule)": _eval_pmap(m_tb, cal, test, BAL_C, ans_map=ans_map),
+            "CE-LCRC v2 Mistral TrackB (a=0.10)": _eval_pmap(m_tb2, cal, test, BAL_C, alpha=0.10, ans_map=ans_map),
         }
         for k, v in bal_r.items():
             metrics_bal[k].append(v)
 
         util_r = {
             "Always_Escalate (Util)": _ae(UTIL_C),
-            "CA_Bin_Fixed_ESCALATE (Util)": {"argmax_f1": cab_sc["type_macro_f1"], "dec_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_util_c, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0},
+            "CA_Bin_Fixed_ESCALATE (Util)": {"argmax_f1": cab_sc["type_macro_f1"], "dec_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_util_c, "content_cost": cab_util_c, "fact_hit": float(cab_sc["fact_hit"]), "cond_stale_leak": cab_c_stale, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0},
             "Qwen25_7B TrackA Util (L-CRC a=0.10)": _eval_pmap(q_ta, cal, test, UTIL_C, alpha=0.10),
             "CE-LCRC v2 Qwen Util (lam=0)": _eval_pmap(q_sv2, cal, test, UTIL_C),
             "CE-LCRC v2 Qwen Util (L_CRC a=0.10)": _eval_pmap(q_sv2, cal, test, UTIL_C, alpha=0.10, rmat=L_CRC_MATRIX),
@@ -330,7 +399,7 @@ def main() -> None:
 
         safe_r = {
             "Always_Escalate (Safe)": _ae(SAFE_C),
-            "CA_Bin_Fixed_ESCALATE (Safe)": {"argmax_f1": cab_sc["type_macro_f1"], "dec_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_safe_c, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0},
+            "CA_Bin_Fixed_ESCALATE (Safe)": {"argmax_f1": cab_sc["type_macro_f1"], "dec_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_safe_c, "content_cost": cab_safe_c, "fact_hit": float(cab_sc["fact_hit"]), "cond_stale_leak": cab_c_stale, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0},
             "Qwen25_7B TrackA Safe (L-CRC a=0.05)": _eval_pmap(q_ta, cal, test, SAFE_C, alpha=0.05),
             "CE-LCRC v2 Qwen Safe (L-CRC a=0.05)": _eval_pmap(q_sv2, cal, test, SAFE_C, alpha=0.05),
         }
@@ -354,6 +423,15 @@ def main() -> None:
             split_diffs[label].append(d)
             if d < 0:
                 wins[label] += 1
+        if has_all_answers:
+            for label, a, b in [
+                ("ContentCost_QwenSQ_Pruned_vs_Qwen_a10", "CE-LCRC v2 Qwen+SQuAD2_Pruned (a=0.10)", "Qwen25_7B TrackA (L-CRC a=0.10)"),
+                ("ContentCost_QwenSQ_Pruned_vs_Unpruned", "CE-LCRC v2 Qwen+SQuAD2_Pruned (a=0.10)", "CE-LCRC v2 Qwen+SQuAD2 (a=0.10)"),
+            ]:
+                d = bal_r[a]["content_cost"] - bal_r[b]["content_cost"]
+                split_diffs[label].append(d)
+                if d < 0:
+                    wins[label] += 1
 
         # Realistic Non-Uniform Traffic Stress Test (60% NONE, 10% each other class)
         rng_nu = random.Random(1000 + seed)
@@ -402,7 +480,7 @@ def main() -> None:
         q_v2_d = {k: pool_posteriors(qf_d[k], q_d[k]) for k in q_d}
         r_q = _eval_pmap(q_d, ca_d, te_d, BAL_C, alpha=0.10)
         r_v2 = _eval_pmap(q_v2_d, ca_d, te_d, BAL_C, alpha=0.10)
-        _, cab_d_cost, _, _ = _eval_cabin(sigs, ca_d, te_d)
+        _, cab_d_cost, _, _, _, _ = _eval_cabin(sigs, ca_d, te_d)
         ae_d_cost = float(np.mean([BAL_C["ESCALATE_CONFLICT"][it.conflict_type.value] for it in te_d]))
         lodo[dom] = {
             "n_test": len(te_d),
@@ -431,6 +509,9 @@ def main() -> None:
                 "l_full_mean": round(float(np.mean([x["l_full"] for x in lst])), 3),
                 "cost_mean": round(float(np.mean([x["cost"] for x in lst])), 2),
                 "cost_std": round(float(np.std([x["cost"] for x in lst])), 2),
+                "content_cost_mean": round(float(np.mean([x.get("content_cost", x["cost"]) for x in lst])), 2),
+                "fact_hit_mean": round(float(np.mean([x.get("fact_hit", 0.0) for x in lst])), 3),
+                "cond_stale_leak_mean": round(float(np.mean([x.get("cond_stale_leak", 0.0) for x in lst])), 3),
                 "ans_rt_mean": round(float(np.mean([x["ans_rt"] for x in lst])), 3),
                 "lam_active_pct": round(float(np.mean([x["lam"] > 0 for x in lst])) * 100, 1),
             }
@@ -447,11 +528,13 @@ def main() -> None:
     nu_p = _nadeau_bengio_corrected_p(nu_diffs, mean_ncal * 0.5, mean_ntest * 0.5)
     nu_wins = int(sum(1 for d in nu_diffs if d < 0))
 
-    print("=== REALCONFLICT-v1.2 (n=484) 20-SEED DOC-DISJOINT STRATIFIED CV — BALANCED COST (EXACT EQ. 5) ===")
+    print(f"=== REALCONFLICT-{ver} (n={len(items)}) 20-SEED DOC-DISJOINT STRATIFIED CV — BALANCED COST (EXACT EQ. 5) ===")
+    print(f"  Data Audit: {data_audit}")
     for k, m in bal_agg.items():
+        extra_c = f" CCost={m['content_cost_mean']:.2f} FH={m['fact_hit_mean']:.3f} CStl={m['cond_stale_leak_mean']:.3f}" if has_all_answers else ""
         print(
             f"  {k:<38} | ArgF1={m['argmax_f1_mean']:.3f}+-{m['argmax_f1_std']:.3f} Acc={m['acc_mean']:.3f}+-{m['acc_std']:.3f} "
-            f"L_CRC={m['l_crc_mean']:.3f} (>0.10:{m['seeds_above_010']:2d}/20) Cost={m['cost_mean']:.2f}+-{m['cost_std']:.2f} "
+            f"L_CRC={m['l_crc_mean']:.3f} (>0.10:{m['seeds_above_010']:2d}/20) Cost={m['cost_mean']:.2f}+-{m['cost_std']:.2f}{extra_c} "
             f"AnsRt={m['ans_rt_mean']:.3f} lam>0:{m['lam_active_pct']:5.1f}%"
         )
 
@@ -463,14 +546,38 @@ def main() -> None:
     for dom, d in lodo.items():
         print(f"  {dom:<20} n={d['n_test']:>3} | CE-LCRC={d['ce_lcrc_v2_qwen_cost']:.2f} (L_CRC={d['ce_lcrc_v2_qwen_l_crc']:.3f}) vs Qwen={d['qwen_mono_a10_cost']:.2f} | CA-Bin={d['ca_bin_cost']:.2f} | AlwaysEsc={d['always_escalate_cost']:.2f}")
 
-    print(f"\n=== NON-UNIFORM 60% NONE TRAFFIC: Prior-Aware CE-LCRC vs Qwen Mono -> wins={nu_wins}/20, corr_p={nu_p:.3f} (NO SIGNIFICANT DIFFERENCE) ===")
+    nu_sig = "SIGNIFICANT" if nu_p < 0.05 else "NO SIGNIFICANT DIFFERENCE"
+    print(f"\n=== NON-UNIFORM 60% NONE TRAFFIC: Prior-Aware CE-LCRC vs Qwen Mono -> wins={nu_wins}/20, corr_p={nu_p:.3f} ({nu_sig}) ===")
     for k, m in nu_agg.items():
-        print(f"  {k:<48} | ArgF1={m['argmax_f1_mean']:.3f} Acc={m['acc_mean']:.3f} L_CRC={m['l_crc_mean']:.3f} Cost={m['cost_mean']:.2f} AnsRt={m['ans_rt_mean']:.3f}")
+        print(
+            f"  {k:<48} | ArgF1={m['argmax_f1_mean']:.3f} Acc={m['acc_mean']:.3f} L_CRC={m['l_crc_mean']:.3f} "
+            f"Cost={m['cost_mean']:.2f} AnsRt={m['ans_rt_mean']:.3f}"
+        )
+
+    nu_interp = (
+        f"Cal-estimated prior-aware CE-LCRC v2 beats monolithic Qwen on {nu_wins}/20 splits (Nadeau-Bengio corr_p={nu_p:.4f}) under 60%-NONE traffic; prior-shift row (Uniform cal -> 60% NONE) stays strictly safe (L_CRC={nu_agg['CE-LCRC v2 Qwen (Prior Shift: Unif cal -> 60% NONE)']['l_crc_mean']:.3f})."
+        if nu_p < 0.05
+        else f"No statistically significant difference vs. monolithic Qwen under 60%-NONE traffic (wins={nu_wins}/20, corr_p={nu_p:.4f}); prior-aware Sinkhorn estimates the class prior from labeled cal_nu."
+    )
+    v12_only_disc = (
+        {
+            "dataset_size": f"{len(items)} doc-disjoint items (RealConflict-v1.3 clean rebuild, 50/50 randomized passage order, 0% agreeing SUPERSEDED pairs, all-item unpruned & pruned answers).",
+            "temporal_cue_parity": f"Balanced across SUPERSEDED vs NONE-agree after pre-split shuffling: {cue_rates}.",
+            "k8s_role_inversion_note": "Fixed in v1.3: 0 stray scope_labels on reclassified K8s SUPERSEDED items.",
+        }
+        if ver == "v13"
+        else {
+            "dataset_size": "484 doc-disjoint items (named RealConflict-v1.2, not 1,000).",
+            "temporal_cue_sort_artifact": "In this cached 484-item artifact, SUPERSEDED pairs were selected before NONE-agree from a temporal-cue-sorted pool (2/32 NONE-agree items contain a cue vs 52/103 SUPERSEDED items); fixed in build_v12_full_candidates.py for v1.3.",
+            "k8s_role_inversion_note": "13 reclassified Kubernetes v1.26 vs v1.31 SUPERSEDED items have inverted gold vs stale facts in this cached artifact (affects fact-hit/stale-leak only, not routing); fixed in v1.3.",
+        }
+    )
 
     report = {
-        "benchmark_name": "RealConflict-v1.2 (484 source-metadata-certified & Llama-3.1-8B-verified items, 20-seed doc-disjoint CV)",
+        "benchmark_name": f"RealConflict-{ver} ({len(items)} source-metadata-certified & Llama-3.1-8B-verified items, 20-seed doc-disjoint CV)",
         "n_total": len(items),
         "n_seeds": n_seeds,
+        "data_audit": data_audit,
         "noncircular_squad2_unans_auroc_full": full_auroc,
         "balanced_20seed": bal_agg,
         "utility_first_20seed": util_agg,
@@ -480,22 +587,20 @@ def main() -> None:
             "rows": nu_agg,
             "prior_aware_vs_qwen_wins": f"{nu_wins}/20",
             "nadeau_bengio_corrected_p": round(nu_p, 4),
-            "interpretation": "No statistically significant difference vs. monolithic Qwen under 60%-NONE traffic; prior-aware Sinkhorn also requires the deployment class prior as input.",
+            "interpretation": nu_interp,
         },
         "win_rates_20seed": dict(wins),
         "nadeau_bengio_holm_20seed": holm_ps,
         "disclosures": {
-            "dataset_size": "484 doc-disjoint items (named RealConflict-v1.2, not 1,000).",
+            **v12_only_disc,
             "label_provenance": "Deterministic source-metadata certification + Llama-3.1-8B paired solvability verification; no human annotators yet (150-item audit sheet pending).",
             "calibration_note": "Zero neural fine-tuning (frozen LLM weights); scalar conformal multiplier lambda is calibrated on labeled D_cal.",
             "shared_prompt_phrasing": "CE-LCRC v2 A1/A2/K binary prompts mirror Stage-1 verification phrasing; independent audit confirmed Stage-1 threshold-copying on Qwen scores 0.40 coarse acc vs 0.61 monolithic Qwen.",
             "compute_cost": "CE-LCRC v2 uses 12 single-token prefill forward passes per item (2 monolithic + 10 binary factor passes, 0 extra token generation) vs 2 passes for the single 5-way prompt.",
-            "temporal_cue_sort_artifact": "In this cached 484-item artifact, SUPERSEDED pairs were selected before NONE-agree from a temporal-cue-sorted pool (2/32 NONE-agree items contain a cue vs 52/103 SUPERSEDED items); fixed in build_v12_full_candidates.py for the next rebuild.",
-            "k8s_role_inversion_note": "13 reclassified Kubernetes v1.26 vs v1.31 SUPERSEDED items have inverted gold vs stale facts in this cached artifact (affects fact-hit/stale-leak only, not routing); fixed in build_v12_full_candidates.py for the next rebuild.",
             "temporal_cue_rates": cue_rates,
         },
     }
-    out_path = out_dir / "v12_20seed_report.json"
+    out_path = out_dir / f"{ver}_20seed_report.json"
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nSaved -> {out_path}")
 
