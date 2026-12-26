@@ -654,6 +654,68 @@ def test_v14_giveaway_checker_passes_and_catches_shortcuts() -> None:
         assert rep_v13["domains"]["ietf_rfcs"]["start_end_formatting"]["max"] > 0.90
 
 
+def test_phase5b_grouped_lagrangian_crc() -> None:
+    """Phase 5B: verify calibrate_grouped_lagrangian_crc respects document-cluster floor 1/(G+1)."""
+    from benchmarks.realconflict.ce_lcrc import (
+        L_CRC_MATRIX,
+        calibrate_grouped_lagrangian_crc,
+        calibrate_lagrangian_crc,
+    )
+
+    def _mk_item(idx: int, doc_id: str, ct: ConflictType) -> RealConflictItem:
+        p = EvidencePassage(
+            passage_id=f"p_{idx}",
+            doc_id=doc_id,
+            domain=Domain.IETF_RFCS,
+            title=doc_id,
+            raw_text="Body",
+            header_free_text="Body",
+            role="current",
+            provenance=Provenance(
+                source_name="IETF",
+                url="https://example.org",
+                license="IETF Trust",
+                identifier=doc_id,
+                sha256_raw=sha256_text("Body"),
+            ),
+        )
+        return RealConflictItem(
+            query_id=f"q_{idx}",
+            domain=Domain.IETF_RFCS,
+            split="cal",
+            group_id=f"g_{idx}",
+            query="Q?",
+            conflict_type=ct,
+            gold_action=CONFLICT_TO_ACTION[ct],
+            passages=[p],
+            gold_answer="A",
+            verification=VerificationRecord(label_certification="source_metadata_certified"),
+        )
+
+    # 30 queries spread across only 10 document groups (3 per doc) -> G_cal=10, floor=1/11=0.0909
+    cal_items = [_mk_item(i, f"doc_{i // 3}", ConflictType.NONE) for i in range(27)] + [
+        _mk_item(27 + j, "doc_err", ConflictType.ACTIVE_CONFLICT) for j in range(3)
+    ]
+    # Posterior favors ANSWER mildly so lam=0 answers even on the 3 error items
+    posts = [
+        {"NONE": 0.65, "SUPERSEDED": 0.05, "SCOPE_DISJOINT": 0.05, "ACTIVE_CONFLICT": 0.15, "UNANSWERABLE": 0.10}
+        for _ in cal_items
+    ]
+    # At alpha=0.08 < 1/(10+1)=0.0909, grouped CRC hits finite-sample floor -> lam_max = 1e6
+    lam_grp_tight = calibrate_grouped_lagrangian_crc(cal_items, posts, alpha=0.08, risk_matrix=L_CRC_MATRIX)
+    assert lam_grp_tight == 1e6
+
+    # At alpha=0.15, grouped CRC (G=10) is at least as conservative as ungrouped (n=30)
+    lam_ung = calibrate_lagrangian_crc(cal_items, posts, alpha=0.15, risk_matrix=L_CRC_MATRIX)
+    lam_grp = calibrate_grouped_lagrangian_crc(cal_items, posts, alpha=0.15, risk_matrix=L_CRC_MATRIX)
+    assert lam_grp >= lam_ung
+
+    # When every item has a unique doc_id (G_cal == n), grouped equals ungrouped exactly
+    uniq_items = [_mk_item(i, f"uniq_{i}", it.conflict_type) for i, it in enumerate(cal_items)]
+    assert calibrate_grouped_lagrangian_crc(uniq_items, posts, alpha=0.15, risk_matrix=L_CRC_MATRIX) == lam_ung
+
+
+
 
 
 

@@ -25,6 +25,7 @@ Run in ~30s from cached RealConflict-v1.3 L4 BF16 outputs:
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -42,6 +43,7 @@ from benchmarks.realconflict.ce_lcrc import (
     L_CRC_MATRIX,
     TYPES,
     body_temporal_winner,
+    calibrate_grouped_lagrangian_crc,
     calibrate_lagrangian_crc,
     calibrate_weighted_lagrangian_crc,
     compute_label_shift_weights,
@@ -58,6 +60,8 @@ from benchmarks.realconflict.eval_v12_20seed import (
     SAFE_C,
     _eval_cabin,
     _holm_bonferroni,
+    _metadata_rule_active_newest,
+    _metadata_rule_newest_only,
     _metadata_rule_trackB,
     _nadeau_bengio_corrected_p,
     _word_overlap_4feat,
@@ -144,6 +148,7 @@ def _eval_v3_split(
     alpha: float | None = 0.10,
     use_iw_em: bool = False,
     split_exact: bool = False,
+    grouped_crc: bool = False,
     cost_mat: dict[str, dict[str, float]] = BAL_C,
     pruning_mode: str = "body_temporal",
 ) -> dict[str, float]:
@@ -209,14 +214,24 @@ def _eval_v3_split(
         )
     else:
         assert verify_pointwise_monotonicity(oof_p, cal_crc_items, L_CRC_MATRIX, cost_matrix=cost_mat)
-        lam = calibrate_lagrangian_crc(cal_crc_items, oof_p, alpha=alpha, risk_matrix=L_CRC_MATRIX, cost_matrix=cost_mat)
+        if grouped_crc:
+            lam = calibrate_grouped_lagrangian_crc(
+                cal_crc_items, oof_p, alpha=alpha, risk_matrix=L_CRC_MATRIX, cost_matrix=cost_mat
+            )
+        else:
+            lam = calibrate_lagrangian_crc(
+                cal_crc_items, oof_p, alpha=alpha, risk_matrix=L_CRC_MATRIX, cost_matrix=cost_mat
+            )
 
     preds, pc, pcc, argp = [], [], [], []
     sup_ans, sup_leaks = 0, 0
-    for it, post in zip(test, te_p):
+    te_gids = doc_component_ids(test)
+    by_te_grp: dict[str, list[float]] = defaultdict(list)
+    for it, post, gid in zip(test, te_p, te_gids):
         pt, pa = lagrangian_decision(post, lam, risk_matrix=L_CRC_MATRIX, cost_matrix=cost_mat)
         ans = _pick_answer(it, pt, pa, ans_map, ans_p0, ans_p1, q_factors, pruning_mode)
         preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans})
+        by_te_grp[gid].append(L_CRC_MATRIX[pa][it.conflict_type.value])
         c0 = cost_mat[pa][it.conflict_type.value]
         pc.append(c0)
         stale = False
@@ -228,11 +243,13 @@ def _eval_v3_split(
         pcc.append(cost_mat["ANSWER"]["ACTIVE_CONFLICT"] if stale else c0)
         argp.append(max(TYPES, key=lambda t: post[t]))
     ms = score_predictions(test, preds)
+    cluster_l_crc = float(np.mean([float(np.mean(vs)) for vs in by_te_grp.values()])) if by_te_grp else 0.0
     af1 = float(f1_score([it.conflict_type.value for it in test], argp, labels=TYPES, average="macro", zero_division=0))
     return {
         "argmax_f1": af1,
         "acc": float(ms["action_acc"]),
         "l_crc": float(ms["l_crc"]),
+        "cluster_l_crc": cluster_l_crc,
         "l_full": float(ms["l_full"]),
         "cost": float(np.mean(pc)),
         "content_cost": float(np.mean(pcc)),
@@ -253,6 +270,7 @@ def _agg(d: dict[str, list[dict[str, float]]]) -> dict[str, dict[str, Any]]:
             "acc_std": round(float(np.std([x["acc"] for x in lst])), 3),
             "l_crc_mean": round(float(np.mean([x["l_crc"] for x in lst])), 3),
             "l_crc_std": round(float(np.std([x["l_crc"] for x in lst])), 3),
+            "cluster_l_crc_mean": round(float(np.mean([x.get("cluster_l_crc", x["l_crc"]) for x in lst])), 3),
             "seeds_above_010": int(sum(1 for x in lst if x["l_crc"] > 0.10)),
             "seeds_above_005": int(sum(1 for x in lst if x["l_crc"] > 0.05)),
             "cost_mean": round(float(np.mean([x["cost"] for x in lst])), 2),
@@ -267,15 +285,22 @@ def _agg(d: dict[str, list[dict[str, float]]]) -> dict[str, dict[str, Any]]:
 
 
 def main() -> None:
-    out_dir = Path("results/realconflict_v13_final")
-    items = [RealConflictItem.model_validate_json(l) for l in (out_dir / "v13_full.jsonl").read_text().splitlines() if l.strip()]
-    sigs = json.loads((out_dir / "v13_deberta_signals.json").read_text())
-    q = json.loads((out_dir / "v13_qwen25_7b_bf16.json").read_text())
-    m = json.loads((out_dir / "v13_mistral7b_bf16.json").read_text())
-    q14_path = out_dir / "v13_qwen25_14b_4bit.json"
+    parser = argparse.ArgumentParser(description="Evaluate CE-LCRC v3 + IW-EM-LCRC on RealConflict.")
+    parser.add_argument("--out-dir", type=Path, default=Path("results/realconflict_v13_final"), help="Directory holding dataset and cached model outputs")
+    parser.add_argument("--prefix", type=str, default="v13", help="Artifact filename prefix (e.g. v13 or v14)")
+    parser.add_argument("--report-out", type=Path, default=None, help="Optional explicit report JSON output path (avoids overwriting existing reports)")
+    args = parser.parse_args()
+
+    out_dir = args.out_dir
+    pref = args.prefix
+    items = [RealConflictItem.model_validate_json(l) for l in (out_dir / f"{pref}_full.jsonl").read_text().splitlines() if l.strip()]
+    sigs = json.loads((out_dir / f"{pref}_deberta_signals.json").read_text())
+    q = json.loads((out_dir / f"{pref}_qwen25_7b_bf16.json").read_text())
+    m = json.loads((out_dir / f"{pref}_mistral7b_bf16.json").read_text())
+    q14_path = out_dir / f"{pref}_qwen25_14b_4bit.json"
     q14 = json.loads(q14_path.read_text()) if q14_path.exists() else None
     ans_map: dict[str, str] = q["answers"]
-    p0p1_path = out_dir / "v13_qwen25_7b_p0p1_answers.json"
+    p0p1_path = out_dir / f"{pref}_qwen25_7b_p0p1_answers.json"
     p0p1 = json.loads(p0p1_path.read_text()) if p0p1_path.exists() else {}
     ans_p0: dict[str, str] | None = p0p1.get("ans_p0")
     ans_p1: dict[str, str] | None = p0p1.get("ans_p1")
@@ -313,6 +338,8 @@ def main() -> None:
     fn_tb_q14_nodec = (lambda qid: _f_mono(qid, q14, "trackB") + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])) if q14 is not None else None
 
     meta_tb_pmap = _metadata_rule_trackB(items, sigs)
+    newest_tb_pmap = _metadata_rule_newest_only(items, sigs)
+    act_newest_tb_pmap = _metadata_rule_active_newest(items, sigs)
     bal: dict[str, list[dict[str, float]]] = defaultdict(list)
     active_crc: dict[str, list[dict[str, float]]] = defaultdict(list)
     cal_sz, te_sz = [], []
@@ -347,6 +374,7 @@ def main() -> None:
         bal["CE-LCRC_v3 Pure-Qwen (a=0.10)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q) + fg_nonlinear_features(q["factors"][qid], None), cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Qwen+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Qwen+DeB (ExactSplit Thm1)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, split_exact=True, pruning_mode="body_temporal"))
+        bal["CE-LCRC_v3 Qwen+DeB (GroupedExactSplit)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, split_exact=True, grouped_crc=True, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Mistral+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_m_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_d_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, pruning_mode="body_temporal"))
         if q14 is not None and fn_q14_fg is not None:
@@ -355,26 +383,32 @@ def main() -> None:
             bal["CE-LCRC_v3 Pure-Qwen14B (a=0.10)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14) + fg_nonlinear_features(q14["factors"][qid], None), cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.20, pruning_mode="body_temporal"))
             bal["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_q14_fg, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, pruning_mode="body_temporal"))
             bal["CE-LCRC_v3 Qwen14B+DeB (ExactSplit Thm1)"].append(_eval_v3_split(fn_q14_fg, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, split_exact=True, pruning_mode="body_temporal"))
+            bal["CE-LCRC_v3 Qwen14B+DeB (GroupedExactSplit)"].append(_eval_v3_split(fn_q14_fg, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, split_exact=True, grouped_crc=True, pruning_mode="body_temporal"))
 
-        # Track B: Give BOTH MetadataRule_SPODEG and Track B CE-LCRC v3 exact metadata_temporal_winner pruning!
-        mt_preds, mt_c, mt_cc = [], [], []
-        sup_a, sup_l = 0, 0
-        for it in test:
-            pt, pa = lagrangian_decision(meta_tb_pmap[it.query_id], 0.0, L_CRC_MATRIX, BAL_C)
-            ans = _pick_answer(it, pt, pa, ans_map, ans_p0, ans_p1, q["factors"], pruning_mode="metadata")
-            mt_preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans})
-            c0 = BAL_C[pa][it.conflict_type.value]
-            mt_c.append(c0)
-            stale = False
-            if it.conflict_type == ConflictType.SUPERSEDED and pa in ("ANSWER", "CONDITIONAL"):
-                sup_a += 1
-                stale = _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, ans)
-                if stale:
-                    sup_l += 1
-            mt_cc.append(BAL_C["ANSWER"]["ACTIVE_CONFLICT"] if stale else c0)
-        ms_mt = score_predictions(test, mt_preds)
-        mt_af1 = float(f1_score([it.conflict_type.value for it in test], [max(TYPES, key=lambda t: meta_tb_pmap[it.query_id][t]) for it in test], labels=TYPES, average="macro", zero_division=0))
-        bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"].append({"argmax_f1": mt_af1, "acc": ms_mt["action_acc"], "l_crc": ms_mt["l_crc"], "l_full": ms_mt["l_full"], "cost": float(np.mean(mt_c)), "content_cost": float(np.mean(mt_cc)), "fact_hit": ms_mt["fact_hit"], "cond_stale_leak": float(sup_l / sup_a) if sup_a else 0.0, "ans_rt": ms_mt["answer_rate_on_answerable"], "lam": 0.0})
+        # Track B: Score SPODEG, newest_only, and active_newest rules with exact metadata_temporal_winner pruning!
+        for rule_label, r_pmap in (
+            ("TrackB NewestOnly (Meta-Pruned)", newest_tb_pmap),
+            ("TrackB ActiveNewest (Meta-Pruned)", act_newest_tb_pmap),
+            ("TrackB MetadataRule_SPODEG (Meta-Pruned)", meta_tb_pmap),
+        ):
+            mt_preds, mt_c, mt_cc = [], [], []
+            sup_a, sup_l = 0, 0
+            for it in test:
+                pt, pa = lagrangian_decision(r_pmap[it.query_id], 0.0, L_CRC_MATRIX, BAL_C)
+                ans = _pick_answer(it, pt, pa, ans_map, ans_p0, ans_p1, q["factors"], pruning_mode="metadata")
+                mt_preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans})
+                c0 = BAL_C[pa][it.conflict_type.value]
+                mt_c.append(c0)
+                stale = False
+                if it.conflict_type == ConflictType.SUPERSEDED and pa in ("ANSWER", "CONDITIONAL"):
+                    sup_a += 1
+                    stale = _stale_fact_leaked(it.forbidden_stale_facts, it.required_facts, ans)
+                    if stale:
+                        sup_l += 1
+                mt_cc.append(BAL_C["ANSWER"]["ACTIVE_CONFLICT"] if stale else c0)
+            ms_mt = score_predictions(test, mt_preds)
+            mt_af1 = float(f1_score([it.conflict_type.value for it in test], [max(TYPES, key=lambda t: r_pmap[it.query_id][t]) for it in test], labels=TYPES, average="macro", zero_division=0))
+            bal[rule_label].append({"argmax_f1": mt_af1, "acc": ms_mt["action_acc"], "l_crc": ms_mt["l_crc"], "l_full": ms_mt["l_full"], "cost": float(np.mean(mt_c)), "content_cost": float(np.mean(mt_cc)), "fact_hit": ms_mt["fact_hit"], "cond_stale_leak": float(sup_l / sup_a) if sup_a else 0.0, "ans_rt": ms_mt["answer_rate_on_answerable"], "lam": 0.0})
         bal["TrackB Qwen7B_Mono+DeB+Meta (2-pass)"].append(_eval_v3_split(fn_tb_q_nodec, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="metadata"))
         bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_q, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="metadata"))
         bal["TrackB CE-LCRC_v3 Dual+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_d, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.15, pruning_mode="metadata"))
@@ -387,6 +421,8 @@ def main() -> None:
         active_crc["UtilCost Bayes (lam=0, uncal)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=None, cost_mat=UTIL_C))
         active_crc["UtilCost L-CRC (OOF a=0.05)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.05, cost_mat=UTIL_C))
         active_crc["UtilCost L-CRC (ExactSplit Thm1 a=0.05)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.05, split_exact=True, cost_mat=UTIL_C))
+        active_crc["UtilCost L-CRC (GroupedExactSplit a=0.05)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.05, split_exact=True, grouped_crc=True, cost_mat=UTIL_C))
+        active_crc["UtilCost L-CRC (GroupedExactSplit a=0.10)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.10, split_exact=True, grouped_crc=True, cost_mat=UTIL_C))
         active_crc["BalCost Bayes (lam=0, uncal)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=None, cost_mat=BAL_C))
         active_crc["BalCost L-CRC (OOF a=0.03)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.03, cost_mat=BAL_C))
         active_crc["BalCost L-CRC (OOF a=0.02)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.02, cost_mat=BAL_C))
@@ -559,7 +595,8 @@ def main() -> None:
         "unlabeled_prior_shift_60pct_none": ps_agg,
         "adversarial_unsafe_prior_shift_70pct_unsafe": ups_agg,
     }
-    out_path = out_dir / "v13_celcrc_v3_report.json"
+    out_path = args.report_out if args.report_out is not None else (out_dir / f"{pref}_celcrc_v3_report.json")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nSaved -> {out_path}")
 

@@ -317,6 +317,65 @@ def calibrate_lagrangian_crc(
     return float(crit_lams[-1])
 
 
+def calibrate_grouped_lagrangian_crc(
+    cal_items: list[RealConflictItem],
+    cal_posteriors: list[dict[str, float]],
+    alpha: float,
+    group_ids: list[str] | None = None,
+    risk_matrix: dict[str, dict[str, float]] = L_CRC_MATRIX,
+    cost_matrix: dict[str, dict[str, float]] = DEFAULT_COST_MATRIX,
+) -> float:
+    """Grouped / Cluster-Exchangeable 1D Lagrangian CRC over document clusters (Phase 5B).
+
+    Applies grouped-data conformal inference (Dunn, Wasserman & Ramdas, 2023; Lee, Barber &
+    Willett, 2023) to Theorem 1 of Angelopoulos et al. (2024): groups items by connected
+    document components (default: doc_component_ids(cal_items)), computes the bounded per-group
+    mean loss L_bar_g(lambda) in [0, 1] for each of the G_cal exchangeable clusters, and selects
+    the smallest critical breakpoint satisfying:
+        (sum_{g=1}^{G_cal} L_bar_g(lambda) + 1) / (G_cal + 1) <= alpha.
+    Note: finite-sample floor is 1 / (G_cal + 1), so small G_cal (e.g. ~25 groups in a 50/50
+    calibration split) requires alpha > 1 / (G_cal + 1) (~0.04) to avoid full abstention.
+    """
+    if not cal_items:
+        return 1e6
+    gids = group_ids if group_ids is not None else doc_component_ids(cal_items)
+    if len(gids) != len(cal_items) or len(cal_posteriors) != len(cal_items):
+        raise ValueError("cal_items, cal_posteriors, and group_ids must have identical length")
+
+    by_group: dict[str, list[tuple[RealConflictItem, dict[str, float]]]] = {}
+    for it, post, gid in zip(cal_items, cal_posteriors, gids):
+        by_group.setdefault(gid, []).append((it, post))
+    g_cal = len(by_group)
+
+    crit_lams: list[float] = [0.0]
+    for p in cal_posteriors:
+        e_c = {a: sum(p[t] * cost_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        e_r = {a: sum(p[t] * risk_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        for a1 in ACTIONS:
+            for a2 in ACTIONS:
+                dr = e_r[a1] - e_r[a2]
+                if dr <= 1e-12:
+                    continue
+                if e_c[a2] > e_c[a1]:
+                    crit_lams.append((e_c[a2] - e_c[a1]) / dr + 1e-6)
+    crit_lams.append(1e6)
+    crit_lams = sorted(set(crit_lams))
+
+    for lam in crit_lams:
+        group_loss_sum = 0.0
+        for grp_pairs in by_group.values():
+            g_losses = [
+                risk_matrix[
+                    lagrangian_decision(p, lam, risk_matrix=risk_matrix, cost_matrix=cost_matrix)[1]
+                ][it.conflict_type.value]
+                for it, p in grp_pairs
+            ]
+            group_loss_sum += sum(g_losses) / len(g_losses)
+        if (group_loss_sum + 1.0) / (g_cal + 1.0) <= alpha:
+            return float(lam)
+    return float(crit_lams[-1])
+
+
 def tune_pooling_on_dev(
     dev_items: list[RealConflictItem],
     signals: dict[str, dict[str, Any]],
