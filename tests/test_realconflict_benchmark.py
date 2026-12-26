@@ -628,30 +628,51 @@ def test_v16_rank_fusion_2d_ltt_and_topk_aggregation() -> None:
 
 
 def test_v14_giveaway_checker_passes_and_catches_shortcuts() -> None:
-    """Task 2D regression test: v1.3 fails giveaway check while v1.4 passes all reliable domains <= 0.65."""
+    """Task 2D + v1.4.1 Step 3/4 regression test:
+    - v1.3 fails formatting giveaway (>0.90)
+    - v1.4 passes Track A text giveaways but FAILS Track B metadata_dates (>0.95 same-date leak)
+    - v1.4.1 fixes metadata_dates (<=0.65) and metadata_active_vs_none (<=0.65)
+    - human_audit_sample_v14.csv is strictly blind (opaque AUDIT_### IDs, zero dates, zero gold)
+    """
     from pathlib import Path
 
     from benchmarks.realconflict.check_giveaways import evaluate_giveaways
 
     v13_path = Path("results/realconflict_v13_final/v13_full.jsonl")
     v14_path = Path("results/realconflict_v14_final/v14_full.jsonl")
+    v14_1_path = Path("results/realconflict_v14_1_prep/v14_1_full.jsonl")
     assert v14_path.exists(), "v14_full.jsonl must exist"
 
     rep_v14 = evaluate_giveaways(v14_path)
-    assert rep_v14["all_reliable_pass"] is True
-    for dom in ("ietf_rfcs", "python_peps"):
-        d = rep_v14["domains"][dom]
-        assert d["reliable"] is True
-        assert d["start_end_formatting"]["max"] <= 0.65
-        assert d["passage_length"]["max"] <= 0.65
-        assert d["word_overlap"]["max"] <= 0.65
+    d14_ietf = rep_v14["domains"]["ietf_rfcs"]
+    assert d14_ietf["reliable"] is True
+    assert d14_ietf["pass_text"] is True
+    # New Step 3 metadata probe must catch v1.4's same-date RFC Track B giveaway!
+    assert d14_ietf["metadata_dates"]["max"] > 0.95
+    assert d14_ietf["pass_metadata_dates"] is False
     assert rep_v14["domains"]["wikipedia_matched"]["reliable"] is False
+
+    if v14_1_path.exists():
+        rep_v14_1 = evaluate_giveaways(v14_1_path)
+        d141_ietf = rep_v14_1["domains"]["ietf_rfcs"]
+        assert d141_ietf["reliable"] is True
+        assert d141_ietf["metadata_dates"]["max"] <= 0.65
+        assert d141_ietf["metadata_active_vs_none"]["max"] <= 0.65
+        assert d141_ietf["pass_metadata_dates"] is True
 
     # Verify checker genuinely catches v1.3's known IETF formatting/length shortcuts
     if v13_path.exists():
         rep_v13 = evaluate_giveaways(v13_path)
         assert rep_v13["all_reliable_pass"] is False
         assert rep_v13["domains"]["ietf_rfcs"]["start_end_formatting"]["max"] > 0.90
+
+    # Verify Step 4 blind human audit sheet has zero ID/date/gold leaks
+    audit_csv = Path("data/benchmarks/realconflict_1000/human_audit_sample_v14.csv")
+    if audit_csv.exists():
+        txt = audit_csv.read_text(encoding="utf-8")
+        assert txt.startswith("audit_id,domain,query,passage_1_header_free,passage_2_header_free,")
+        for leaked in ("v12_act", "v12_sup", "v12_scope", "v12_none", "v12_unans", "v14_ietf_ed", "passage_1_date", "passage_2_date"):
+            assert leaked not in txt, f"Blinding leak found in audit CSV: {leaked}"
 
 
 def test_phase5b_grouped_lagrangian_crc() -> None:

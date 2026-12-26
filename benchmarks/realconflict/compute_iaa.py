@@ -22,11 +22,19 @@ def cohen_kappa(y1: list[str], y2: list[str]) -> float:
 
 def main() -> None:
     if len(sys.argv) < 3:
-        print("Usage: python benchmarks/realconflict/compute_iaa.py <human_audit_filled.csv> <realconflict_1000.jsonl>")
+        print(
+            "Usage: python benchmarks/realconflict/compute_iaa.py <human_audit_filled.csv> <realconflict.jsonl> [--key .local_private/human_audit_v14_key.json]"
+        )
         sys.exit(1)
 
     csv_path = Path(sys.argv[1])
     jsonl_path = Path(sys.argv[2])
+    key_map: dict[str, dict[str, str]] = {}
+    if "--key" in sys.argv:
+        key_idx = sys.argv.index("--key")
+        if key_idx + 1 < len(sys.argv):
+            key_map = json.loads(Path(sys.argv[key_idx + 1]).read_text(encoding="utf-8"))
+
     gold_by_id: dict[str, str] = {}
     for line in jsonl_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -36,15 +44,21 @@ def main() -> None:
 
     a1_list: list[str] = []
     a2_list: list[str] = []
-    gold_a1: list[str] = []
-    gold_a2: list[str] = []
+    gold_a1: list[tuple[str, str]] = []
+    gold_a2: list[tuple[str, str]] = []
 
     with csv_path.open("r", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            qid = row["query_id"].strip()
+            if "audit_id" in row and row["audit_id"].strip():
+                aid = row["audit_id"].strip()
+                entry = key_map.get(aid, {})
+                qid = entry.get("query_id", "")
+                g = entry.get("gold_conflict_type") or gold_by_id.get(qid, "")
+            else:
+                qid = row["query_id"].strip()
+                g = gold_by_id.get(qid, "")
             v1 = row.get("annotator_1_conflict_type", "").strip().upper()
             v2 = row.get("annotator_2_conflict_type", "").strip().upper()
-            g = gold_by_id.get(qid, "")
             if v1 and v2:
                 a1_list.append(v1)
                 a2_list.append(v2)

@@ -1,18 +1,23 @@
-"""Automated shortcut/giveaway detector for RealConflict datasets (Task 2D).
+"""Automated shortcut/giveaway detector for RealConflict datasets (Task 2D + v1.4.1 Step 3).
 
 Within every domain that contains ACTIVE_CONFLICT items, evaluates document-component-
 grouped cross-validation ROC-AUC for predicting ACTIVE_CONFLICT vs. non-ACTIVE_CONFLICT
-using each of three isolated surface feature families:
+using BOTH Track A text feature families and Track B metadata feature families:
   1. start_end_formatting  (prefix/suffix character n-grams + structural start/end cues)
   2. passage_length        (min/max/sum/diff/ratio of char & word lengths)
   3. word_overlap          (token Jaccard, 4-gram Jaccard, SequenceMatcher ratio, diff counts)
+  4. metadata_dates        (exact date equality/diff, year equality/diff, date-format len diff)
+  5. metadata_status_scope (native_status active/superseded & scope_label diffs — also checked
+                            strictly on ACTIVE_CONFLICT vs. NONE where status/scope must be neutral)
+  6. metadata_all          (combined Track B dates + status + scope)
 
-Pass criterion (Phase 2D): every reliable domain's AUROC across all three feature families
-must be <= 0.65 (domains with < 15 non-conflict items, such as wikipedia_matched when
-unaugmented, are flagged as low-sample/unreliable alongside their raw AUROC).
+Pass criterion: on every reliable domain (n_pos >= 15 and n_neg >= 15), Track A text
+families (formatting, length, overlap) AND Track B `metadata_dates` AND `ACTIVE_CONFLICT vs NONE`
+metadata must all stay <= 0.65. Domains with < 15 positives or < 15 negatives are flagged
+unreliable alongside their raw AUROCs.
 
 Usage:
-    python -m benchmarks.realconflict.check_giveaways results/realconflict_v14_final/v14_full.jsonl
+    python -m benchmarks.realconflict.check_giveaways results/realconflict_v14_1_prep/v14_1_full.jsonl
 """
 
 from __future__ import annotations
@@ -38,7 +43,51 @@ from sklearn.preprocessing import StandardScaler
 warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
 
 AUROC_LIMIT = 0.65
-MIN_NEGATIVES_RELIABLE = 15
+MIN_CLASS_RELIABLE = 15
+
+
+def _parse_year(d: str) -> int:
+    m = re.match(r"(\d{4})", d or "")
+    return int(m.group(1)) if m else 0
+
+
+def _metadata_features(items: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return (X_dates, X_status_scope, X_all) Track B metadata feature matrices."""
+    sup_set = ("superseded", "obsolete", "deprecated", "draft")
+    date_rows, ss_rows, all_rows = [], [], []
+    for it in items:
+        p0, p1 = it["passages"][0], it["passages"][1]
+        d0 = str((p0.get("provenance") or {}).get("publication_date") or "").strip()
+        d1 = str((p1.get("provenance") or {}).get("publication_date") or "").strip()
+        y0, y1 = _parse_year(d0), _parse_year(d1)
+        st0 = str(p0.get("native_status") or "active").strip().lower()
+        st1 = str(p1.get("native_status") or "active").strip().lower()
+        sc0 = str(p0.get("scope_label") or "").strip().lower()
+        sc1 = str(p1.get("scope_label") or "").strip().lower()
+
+        d_feat = [
+            float(bool(d0)),
+            float(bool(d1)),
+            float(bool(d0 and d1 and d0 == d1)),
+            float(bool(d0 and d1 and d0 != d1)),
+            float(bool(y0 and y1 and y0 == y1)),
+            float(abs(y0 - y1)) if (y0 and y1) else 0.0,
+            float(len(d0) != len(d1)) if (d0 and d1) else 0.0,
+        ]
+        ss_feat = [
+            float((st0 in sup_set) != (st1 in sup_set)),
+            float(st0 == "active" and st1 == "active"),
+            float(bool(sc0) or bool(sc1)),
+            float(bool(sc0 and sc1 and sc0 != sc1)),
+        ]
+        date_rows.append(d_feat)
+        ss_rows.append(ss_feat)
+        all_rows.append(d_feat + ss_feat)
+    return (
+        np.asarray(date_rows, dtype=float),
+        np.asarray(ss_rows, dtype=float),
+        np.asarray(all_rows, dtype=float),
+    )
 
 
 def _base_doc_key(p: dict[str, Any]) -> str:
@@ -268,7 +317,7 @@ def evaluate_giveaways(jsonl_path: Path, auroc_limit: float = AUROC_LIMIT) -> di
         pos_groups = len(set(groups[y == 1]))
         neg_groups = len(set(groups[y == 0]))
         n_splits = min(5, pos_groups, neg_groups)
-        reliable = n_neg >= MIN_NEGATIVES_RELIABLE and n_pos >= 5 and n_splits >= 3
+        reliable = n_neg >= MIN_CLASS_RELIABLE and n_pos >= MIN_CLASS_RELIABLE and n_splits >= 3
 
         if n_splits < 2:
             report["domains"][dom] = {
@@ -285,11 +334,29 @@ def evaluate_giveaways(jsonl_path: Path, auroc_limit: float = AUROC_LIMIT) -> di
         len_res = _oof_auc_tabular(_length_features(ditems), y, groups, n_splits)
         ovl_res = _oof_auc_tabular(_overlap_features(ditems), y, groups, n_splits)
 
-        passed = (
+        x_dates, x_ss, x_meta_all = _metadata_features(ditems)
+        meta_dates_res = _oof_auc_tabular(x_dates, y, groups, n_splits)
+        meta_ss_res = _oof_auc_tabular(x_ss, y, groups, n_splits)
+        meta_all_res = _oof_auc_tabular(x_meta_all, y, groups, n_splits)
+
+        # Also check Track B metadata specifically on ACTIVE_CONFLICT vs. NONE
+        # (where native_status and scope_label are both neutral, isolating date leaks!)
+        an_idx = [i for i, it in enumerate(ditems) if it["conflict_type"] in ("ACTIVE_CONFLICT", "NONE")]
+        meta_an_res: dict[str, float] | None = None
+        if len(an_idx) >= 10:
+            y_an = y[an_idx]
+            g_an = groups[an_idx]
+            sp_an = min(5, len(set(g_an[y_an == 1])), len(set(g_an[y_an == 0])))
+            if sp_an >= 2 and int(y_an.sum()) >= 2 and int((1 - y_an).sum()) >= 2:
+                meta_an_res = _oof_auc_tabular(x_meta_all[an_idx], y_an, g_an, sp_an)
+
+        text_passed = (
             fmt_res["max"] <= auroc_limit
             and len_res["max"] <= auroc_limit
             and ovl_res["max"] <= auroc_limit
         )
+        date_passed = meta_dates_res["max"] <= auroc_limit
+        passed = text_passed and date_passed
         if reliable and not passed:
             report["all_reliable_pass"] = False
 
@@ -303,18 +370,29 @@ def evaluate_giveaways(jsonl_path: Path, auroc_limit: float = AUROC_LIMIT) -> di
             "start_end_formatting": fmt_res,
             "passage_length": len_res,
             "word_overlap": ovl_res,
+            "metadata_dates": meta_dates_res,
+            "metadata_status_scope": meta_ss_res,
+            "metadata_all": meta_all_res,
+            "metadata_active_vs_none": meta_an_res,
+            "pass_text": text_passed,
+            "pass_metadata_dates": date_passed,
             "pass": passed,
         }
         if not reliable:
+            reasons = []
+            if n_pos < MIN_CLASS_RELIABLE:
+                reasons.append(f"n_pos={n_pos} < {MIN_CLASS_RELIABLE}")
+            if n_neg < MIN_CLASS_RELIABLE:
+                reasons.append(f"n_neg={n_neg} < {MIN_CLASS_RELIABLE}")
             report["domains"][dom]["note"] = (
-                f"Low non-conflict sample size (n_neg={n_neg} < {MIN_NEGATIVES_RELIABLE}); AUROC unreliable"
+                f"Low class sample size ({', '.join(reasons)}); AUROC unreliable"
             )
 
     return report
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check surface giveaways for ACTIVE_CONFLICT per domain.")
+    parser = argparse.ArgumentParser(description="Check surface & metadata giveaways for ACTIVE_CONFLICT per domain.")
     parser.add_argument("jsonl", type=Path, help="Path to RealConflict JSONL file")
     parser.add_argument("--limit", type=float, default=AUROC_LIMIT, help="Max allowed AUROC (default 0.65)")
     parser.add_argument("--json-out", type=Path, default=None, help="Optional JSON output path")
@@ -323,16 +401,20 @@ def main() -> int:
     rep = evaluate_giveaways(args.jsonl, auroc_limit=args.limit)
     print(f"=== GIVEAWAY CHECK ({args.jsonl}, n={rep['n_total']}, limit <= {args.limit:.2f}) ===")
     for dom, d in rep["domains"].items():
-        rel_tag = "RELIABLE" if d["reliable"] else "UNRELIABLE (low n_neg)"
+        rel_tag = "RELIABLE" if d["reliable"] else "UNRELIABLE (low sample)"
         status = "PASS" if d.get("pass") else "FAIL"
         print(
             f"\n[{dom}] n={d['n_items']} (pos={d['n_pos']}, neg={d['n_neg']}, groups={d['n_groups']}, "
             f"folds={d.get('n_splits')}) — {rel_tag} — {status}"
         )
         if "start_end_formatting" in d:
-            print(f"  start_end_formatting : {d['start_end_formatting']}")
-            print(f"  passage_length       : {d['passage_length']}")
-            print(f"  word_overlap         : {d['word_overlap']}")
+            print(f"  start_end_formatting   : {d['start_end_formatting']}")
+            print(f"  passage_length         : {d['passage_length']}")
+            print(f"  word_overlap           : {d['word_overlap']}")
+            print(f"  metadata_dates         : {d['metadata_dates']}")
+            print(f"  metadata_status_scope  : {d['metadata_status_scope']}")
+            print(f"  metadata_all           : {d['metadata_all']}")
+            print(f"  metadata_active_vs_none: {d['metadata_active_vs_none']}")
         if "note" in d:
             print(f"  note: {d['note']}")
 

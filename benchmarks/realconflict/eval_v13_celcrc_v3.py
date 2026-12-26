@@ -371,6 +371,7 @@ def main() -> None:
         bal["DeBERTa_Only (OOF-Cal a=0.10)"].append(_eval_v3_split(lambda qid: _f_deb(qid, sigs), cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.25, pruning_mode="none"))
         bal["Qwen25_7B_Mono+DeB (OOF-Cal, 2-pass)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q) + _f_deb(qid, sigs), cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="body_temporal"))
         bal["Mistral7B_Mono+DeB (OOF-Cal, 2-pass)"].append(_eval_v3_split(lambda qid: _f_mono(qid, m) + _f_deb(qid, sigs), cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="body_temporal"))
+        bal["DualLLM_Mono+DeB (OOF-Cal, 2-pass)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q) + _f_mono(qid, m) + _f_deb(qid, sigs), cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.15, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Pure-Qwen (a=0.10)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q) + fg_nonlinear_features(q["factors"][qid], None), cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Qwen+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Qwen+DeB (ExactSplit Thm1)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, split_exact=True, pruning_mode="body_temporal"))
@@ -441,6 +442,7 @@ def main() -> None:
         "TrackA_MistralV3_vs_MistralMonoDeB": [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 Mistral+DeB (OOF a=0.10)"], bal["Mistral7B_Mono+DeB (OOF-Cal, 2-pass)"])],
         "TrackA_DualV3_vs_CABin": [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"], bal["CA_Bin_Fixed_ESCALATE (a=0.10)"])],
         "TrackA_DualV3_vs_DeBOnlyOOF": [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"], bal["DeBERTa_Only (OOF-Cal a=0.10)"])],
+        "TrackA_DualV3_vs_DualMonoDeB": [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"], bal["DualLLM_Mono+DeB (OOF-Cal, 2-pass)"])],
         "TrackB_QwenV3_vs_MetaRule": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])],
         "TrackB_QwenV3_vs_MonoDeBMeta": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"], bal["TrackB Qwen7B_Mono+DeB+Meta (2-pass)"])],
         "TrackB_DualV3_vs_MetaRule": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Dual+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])],
@@ -534,9 +536,28 @@ def main() -> None:
                 unsafe_ps_rows[f"UtilCost Qwen14B NoEM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=a_u, use_iw_em=False, cost_mat=UTIL_C))
                 unsafe_ps_rows[f"UtilCost Qwen14B IW-EM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=a_u, use_iw_em=True, cost_mat=UTIL_C))
 
-    bal_agg, act_agg, ps_agg, ups_agg = _agg(bal), _agg(active_crc), _agg(ps_rows), _agg(unsafe_ps_rows)
+    # Without-Wikipedia 20-seed table (Step 6: removes low-sample Wikipedia domain cleanly)
+    no_wiki_items = [it for it in items if it.domain.value != "wikipedia_matched"]
+    nowiki: dict[str, list[dict[str, float]]] = defaultdict(list)
+    for seed in range(20):
+        cal_nw, te_nw = make_doc_disjoint_stratified_split(no_wiki_items, seed=seed, cal_frac=0.35)
+        ae_nw = float(np.mean([BAL_C["ESCALATE_CONFLICT"][it.conflict_type.value] for it in te_nw]))
+        ae_acc_nw = sum(1 for it in te_nw if it.gold_action == GoldAction.ESCALATE_CONFLICT) / len(te_nw)
+        nowiki["Always_Escalate"].append({"argmax_f1": 0.06, "acc": ae_acc_nw, "l_crc": 0.0, "l_full": 0.0, "cost": ae_nw, "content_cost": ae_nw, "fact_hit": 0.0, "cond_stale_leak": 0.0, "ans_rt": 0.0, "lam": 0.0})
+        cab_sc, cab_c, _, _, cab_cc, cab_stl = _eval_cabin(sigs, cal_nw, te_nw, ans_map=ans_map)
+        nowiki["CA_Bin_Fixed_ESCALATE (a=0.10)"].append({"argmax_f1": cab_sc["type_macro_f1"], "acc": cab_sc["action_acc"], "l_crc": cab_sc["l_crc"], "l_full": cab_sc["l_full"], "cost": cab_c, "content_cost": cab_cc, "fact_hit": cab_sc["fact_hit"], "cond_stale_leak": cab_stl, "ans_rt": cab_sc["answer_rate_on_answerable"], "lam": 0.0})
+        nowiki["DeBERTa_Only (OOF-Cal a=0.10)"].append(_eval_v3_split(lambda qid: _f_deb(qid, sigs), cal_nw, te_nw, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.25, pruning_mode="none"))
+        nowiki["Qwen25_7B_Mono+DeB (OOF-Cal, 2-pass)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q) + _f_deb(qid, sigs), cal_nw, te_nw, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="body_temporal"))
+        nowiki["DualLLM_Mono+DeB (OOF-Cal, 2-pass)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q) + _f_mono(qid, m) + _f_deb(qid, sigs), cal_nw, te_nw, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.15, pruning_mode="body_temporal"))
+        nowiki["CE-LCRC_v3 Qwen+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_q_fg, cal_nw, te_nw, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, pruning_mode="body_temporal"))
+        nowiki["CE-LCRC_v3 Qwen+DeB (GroupedExactSplit)"].append(_eval_v3_split(fn_q_fg, cal_nw, te_nw, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, split_exact=True, grouped_crc=True, pruning_mode="body_temporal"))
+        nowiki["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_d_fg, cal_nw, te_nw, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, pruning_mode="body_temporal"))
+        if q14 is not None and fn_q14_fg is not None:
+            nowiki["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_q14_fg, cal_nw, te_nw, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, pruning_mode="body_temporal"))
 
-    print("=== 6x5 DOMAIN x CLASS COUNTS (RealConflict-v1.3, n=395) ===")
+    bal_agg, act_agg, ps_agg, ups_agg, nowiki_agg = _agg(bal), _agg(active_crc), _agg(ps_rows), _agg(unsafe_ps_rows), _agg(nowiki)
+
+    print(f"=== 6x5 DOMAIN x CLASS COUNTS (RealConflict-{pref}, n={len(items)}) ===")
     for dom, row in dom_class_table.items():
         print(f"  {dom:<18} total={row['total']:>3} | " + " ".join(f"{t[:4]}={row[t]:>2}" for t in TYPES))
 
@@ -568,9 +589,13 @@ def main() -> None:
     for k, r in ups_agg.items():
         print(f"  {k:<50} | Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} (>0.10:{r['seeds_above_010']:2d}/20) Cost={r['cost_mean']:.2f} AnsRt={r['ans_rt_mean']:.3f} lam>0:{r['lam_active_pct']:5.1f}%")
 
+    print(f"\n=== WITHOUT-WIKIPEDIA 20-SEED REPORT (n={len(no_wiki_items)}, 5 domains) ===")
+    for k, r in nowiki_agg.items():
+        print(f"  {k:<44} | ArgF1={r['argmax_f1_mean']:.3f} Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} (>0.10:{r['seeds_above_010']:2d}/20) Cost={r['cost_mean']:.2f} CCost={r['content_cost_mean']:.2f} AnsRt={r['ans_rt_mean']:.3f}")
+
     report = {
         "framework": "CE-LCRC v3 (Permutation-Invariant Factor-Graph Log-Linear Calibration + Transductive Importance-Weighted Saerens-EM Conformal Risk Control)",
-        "dataset": "RealConflict-v1.3 (n=395, 50/50 randomized, 0% agreeing SUPERSEDED, all-item unpruned + single-passage p0/p1 answers)",
+        "dataset": f"RealConflict-{pref} (n={len(items)}, 50/50 randomized, 0% agreeing SUPERSEDED, all-item unpruned + single-passage p0/p1 answers)",
         "iw_em_hyperparams": {
             "em_slack": EM_SLACK,
             "em_slack_note": "Fixed heuristic margin (not a formal finite-sample bound under estimated, capped weights).",
@@ -588,6 +613,7 @@ def main() -> None:
         },
         "has_p0p1_single_passage_answers": ans_p0 is not None and ans_p1 is not None,
         "balanced_20seed": bal_agg,
+        "without_wikipedia_20seed": nowiki_agg,
         "active_conformal_regime_sweep": act_agg,
         "nadeau_bengio_holm_20seed": holm,
         "win_rates_20seed": wins,

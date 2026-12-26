@@ -44,6 +44,7 @@ results/realconflict_1000_v11/v11_*_all.json
 results/realconflict_1000_v11/v11_deberta_signals.json
 results/realconflict_v12_smoke/
 kaggle_staging/
+.local_private/
 paper/*.aux
 paper/*.log
 paper/*.out

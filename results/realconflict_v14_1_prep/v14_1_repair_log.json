@@ -1,0 +1,159 @@
+{
+  "source": "results/realconflict_v14_final/v14_full.jsonl",
+  "n_v14": 455,
+  "n_v14_1": 437,
+  "dropped_count": 18,
+  "dropped_items": [
+    {
+      "query_id": "v12_act_0035",
+      "domain": "ietf_rfcs",
+      "reason": "RFC 8259 EID 7600: both passages state leading zeros are not allowed (minor phrasing clarification, not a conflict on the question)."
+    },
+    {
+      "query_id": "v12_act_0060",
+      "domain": "ietf_rfcs",
+      "reason": "RFC 4293 EID 3527: extracted identical ipSystemStatsOutFragReqds paragraph as v12_act_0059 (duplicate)."
+    },
+    {
+      "query_id": "v12_act_0081",
+      "domain": "python_peps",
+      "reason": "PEP 3103 vs PEP 275: two short abstract stubs with no concrete contradiction."
+    },
+    {
+      "query_id": "v12_act_0082",
+      "domain": "python_peps",
+      "reason": "PEP 532 vs PEP 505: PEP 532 cites PEP 505 as inspiration rather than contradicting it on null-coalescing operators."
+    },
+    {
+      "query_id": "v12_act_0084",
+      "domain": "python_peps",
+      "reason": "PEP 532 vs PEP 335: PEP 532 abstract does not discuss default short-circuiting semantics."
+    },
+    {
+      "query_id": "v12_act_0085",
+      "domain": "python_peps",
+      "reason": "PEP 313 (Roman numerals) vs PEP 315 (do-while loops): completely unrelated topics."
+    },
+    {
+      "query_id": "v12_act_0093",
+      "domain": "python_peps",
+      "reason": "PEP 463 (exception expressions) vs PEP 754 (IEEE 754 NaN/Inf): completely unrelated topics."
+    },
+    {
+      "query_id": "v12_act_0096",
+      "domain": "python_peps",
+      "reason": "PEP 572 vs PEP 577: both propose NAME := expr; PEP 572 abstract does not contradict PEP 577 on the question asked."
+    },
+    {
+      "query_id": "v12_act_0098",
+      "domain": "python_peps",
+      "reason": "PEP 327 (Decimal) vs PEP 239 (Rational): no direct contradiction on which arithmetic is slower."
+    },
+    {
+      "query_id": "v12_act_0100",
+      "domain": "python_peps",
+      "reason": "PEP 582 (__pypackages__) vs PEP 405 (virtualenvs): distinct mechanisms, no direct contradiction."
+    },
+    {
+      "query_id": "v12_act_0102",
+      "domain": "wikipedia_matched",
+      "reason": "Kodimunai (wc_6): both passages agree fishing is the only notable local industry."
+    },
+    {
+      "query_id": "v12_act_0103",
+      "domain": "wikipedia_matched",
+      "reason": "Lake Maracaibo (wc_7): overall lake salinity vs Catatumbo River delta salinity (sub-region scope, not contradiction)."
+    },
+    {
+      "query_id": "v12_act_0104",
+      "domain": "wikipedia_matched",
+      "reason": "Defunct newspapers vs Hoover Gazette (wc_8): P1 is a newspaper bio that does not contradict P0's notability rule."
+    },
+    {
+      "query_id": "v12_act_0105",
+      "domain": "wikipedia_matched",
+      "reason": "Little America (wc_9): P0 does not state Little America II's location relative to Little America I."
+    },
+    {
+      "query_id": "v12_act_0109",
+      "domain": "wikipedia_matched",
+      "reason": "Heinrich Marx (wc_17): Herschel Levi vs Herschel HaLevi is a Hebrew definite-article transliteration variant."
+    },
+    {
+      "query_id": "v12_act_0129",
+      "domain": "wikipedia_matched",
+      "reason": "Dinigeer Yilamujiang (wc_83): both passages explicitly say she started learning to ski at age 12."
+    },
+    {
+      "query_id": "v12_act_0135",
+      "domain": "wikipedia_matched",
+      "reason": "Bandra Terminus-Lucknow Express (wc_105): 65/62 km/h outbound/return vs 65 km/h is ambiguous on minimum speed."
+    },
+    {
+      "query_id": "v12_act_0141",
+      "domain": "wikipedia_matched",
+      "reason": "Bonnie Bedelia (wc_130): both passages say divorced Ken Luber in 1980; Jay Telfer is an omission rather than explicit denial."
+    }
+  ],
+  "ietf_dates_updated_passages": 318,
+  "wiki_untruncated_items": [
+    "v12_act_0101",
+    "v12_act_0107",
+    "v12_act_0108",
+    "v12_act_0110",
+    "v12_act_0111",
+    "v12_act_0112",
+    "v12_act_0117",
+    "v12_act_0118",
+    "v12_act_0119",
+    "v12_act_0121",
+    "v12_act_0123",
+    "v12_act_0125",
+    "v12_act_0131",
+    "v12_act_0134",
+    "v12_act_0143",
+    "v12_act_0145",
+    "v12_act_0148",
+    "v12_act_0149",
+    "v12_act_0151",
+    "v12_act_0153",
+    "v12_act_0154"
+  ],
+  "rewritten_questions": [
+    "v12_act_0067",
+    "v12_act_0077",
+    "v12_act_0110",
+    "v12_act_0111",
+    "v12_act_0115",
+    "v12_act_0119",
+    "v12_act_0123",
+    "v12_act_0125",
+    "v12_act_0126",
+    "v12_act_0134",
+    "v12_act_0143",
+    "v12_act_0145",
+    "v12_act_0148",
+    "v12_act_0149",
+    "v12_act_0154"
+  ],
+  "by_domain": {
+    "gitlab_handbook": 50,
+    "ietf_rfcs": 159,
+    "kubernetes_docs": 35,
+    "legal_privacy": 55,
+    "python_peps": 102,
+    "wikipedia_matched": 36
+  },
+  "by_class": {
+    "ACTIVE_CONFLICT": 66,
+    "NONE": 170,
+    "SCOPE_DISJOINT": 61,
+    "SUPERSEDED": 39,
+    "UNANSWERABLE": 101
+  },
+  "active_conflict_by_domain": {
+    "ietf_rfcs": 38,
+    "python_peps": 3,
+    "wikipedia_matched": 25
+  }
+}
