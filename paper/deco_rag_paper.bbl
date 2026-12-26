@@ -1,4 +1,4 @@
-\begin{thebibliography}{25}
+\begin{thebibliography}{31}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -31,6 +31,12 @@ Anastasios~N. Angelopoulos, Stephen Bates, Emmanuel~J. Cand{\`e}s, Michael~I.
 \newblock \emph{The Annals of Applied Statistics}, 19\penalty0 (2):\penalty0
   1641--1662, 2025.
 
+\bibitem[Bacellar(2026)]{bacellar2026car}
+Andre Bacellar.
+\newblock Controlling authority retrieval: A missing retrieval objective for
+  authority-governed knowledge.
+\newblock \emph{arXiv preprint arXiv:2604.14488}, 2026.
+
 \bibitem[Chen et~al.(2024)Chen, Lin, Han, and Sun]{chen2024rgb}
 Jiawei Chen, Hongyu Lin, Xianpei Han, and Le~Sun.
 \newblock Benchmarking large language models in retrieval-augmented generation.
@@ -44,6 +50,13 @@ Gordon~V. Cormack, Charles L.~A. Clarke, and Stefan Buettcher.
 \newblock In \emph{Proceedings of the 32nd International ACM SIGIR Conference
   on Research and Development in Information Retrieval}, pages 758--759, 2009.
 
+\bibitem[Dunn et~al.(2023)Dunn, Wasserman, and Ramdas]{dunn2022hierarchical}
+Robin Dunn, Larry Wasserman, and Aaditya Ramdas.
+\newblock Distribution-free prediction sets for two-layer hierarchical models.
+\newblock \emph{Journal of the American Statistical Association}, 118\penalty0
+  (544):\penalty0 2491--2502, 2023.
+\newblock \doi{10.1080/01621459.2022.2060112}.
+
 \bibitem[Edge et~al.(2024)Edge, Trinh, Cheng, Bradley, Chao, Mody, Truitt, and
   Larson]{edge2024graphrag}
 Darren Edge, Ha~Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody,
@@ -56,6 +69,13 @@ Darren Edge, Ha~Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody,
 Zirui Guo, Lianghao Xia, Yanhua Yu, Tu~Ao, and Chao Huang.
 \newblock {LightRAG}: Simple and fast retrieval-augmented generation.
 \newblock \emph{arXiv preprint arXiv:2410.05779}, 2024.
+
+\bibitem[Hossain et~al.(2026)Hossain, Shayoni, and
+  Mridha]{hossain2026evidentialrag}
+S.~M.~Asif Hossain, Ruksat~Khan Shayoni, and M.~F. Mridha.
+\newblock {EvidentialRAG}: Quantifying and mitigating information conflict in
+  multi-source retrieval-augmented generation via evidential deep learning.
+\newblock \emph{arXiv preprint arXiv:2607.10491}, 2026.
 
 \bibitem[Hou et~al.(2024)Hou, Pascale, Padhi, et~al.]{hou2024wikicontradict}
 Yufang Hou, Alessandra Pascale, Inkit Padhi, et~al.
@@ -71,6 +91,11 @@ Mintong Kang, Nezihe~Merve G{\"u}rel, Ning Yu, Dawn Song, and Bo~Li.
 \newblock In \emph{Proceedings of the 41st International Conference on Machine
   Learning (ICML)}, volume 235 of \emph{Proceedings of Machine Learning
   Research}, 2024.
+
+\bibitem[Lee et~al.(2023)Lee, Barber, and Willett]{lee2023hierarchical}
+Yonghoon Lee, Rina~Foygel Barber, and Rebecca Willett.
+\newblock Distribution-free inference with hierarchical data.
+\newblock \emph{arXiv preprint arXiv:2306.06342}, 2023.
 
 \bibitem[Lewis et~al.(2020)Lewis, Perez, Piktus, Petroni, Karpukhin, Goyal,
   K{\"u}ttler, Lewis, Yih, Rockt{\"a}schel, Riedel, and Kiela]{lewis2020rag}
@@ -117,6 +142,14 @@ Aleksandr Podkopaev and Aaditya Ramdas.
 \newblock In \emph{Proceedings of the 37th Conference on Uncertainty in
   Artificial Intelligence (UAI)}, volume 161 of \emph{Proceedings of Machine
   Learning Research}, pages 844--853, 2021.
+
+\bibitem[Rahman et~al.(2026)Rahman, Rahman, Samin, Tasnia, Amin, Ahona, and
+  Noshin]{rahman2026rolecrc}
+Md~Ashikur Rahman, Md~Arifur Rahman, Niamul~Hassan Samin, Khandaker~Rifah
+  Tasnia, Md~Hasibul Amin, Sifat~Rahman Ahona, and Juena~Ahmed Noshin.
+\newblock Beyond aggregate risk: Role-stratified conformal risk control for
+  {LLM} tool calls.
+\newblock \emph{arXiv preprint arXiv:2607.24343}, 2026.
 
 \bibitem[Saerens et~al.(2002)Saerens, Latinne, and
   Decaestecker]{saerens2002adjusting}
@@ -172,6 +205,14 @@ Rongwu Xu, Zehan Qi, Zhijiang Guo, Cunxiang Wang, Hongru Wang, Yue Zhang, and
 \newblock Knowledge conflicts for {LLMs}: A survey.
 \newblock In \emph{Proceedings of the 2024 Conference on Empirical Methods in
   Natural Language Processing (EMNLP)}, pages 8541--8565, 2024.
+
+\bibitem[Yu et~al.(2026)Yu, Xing, Ye, Teng, Yang, Lin, and
+  Han]{yu2026detecting}
+Zhe Yu, Wenpeng Xing, Chen Ye, Xuyang Teng, Bo~Yang, Changting Lin, and Meng
+  Han.
+\newblock Detecting is not resolving: The monitoring--control gap in
+  retrieval-augmented {LLMs}.
+\newblock \emph{arXiv preprint arXiv:2605.27157}, 2026.
 
 \bibitem[Zhu et~al.(2025)Zhu, Potyka, Hern{\'a}ndez, He, Ding, Xiong, Zhou,
   Kharlamov, and Staab]{zhu2025argrag}
