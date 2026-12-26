@@ -22,6 +22,7 @@ results/*.json
 !results/reviewer_security_and_audit_v1_1.json
 !results/v13_verification.json
 !results/v15_nodates_check.json
+!results/v16_paper_additions.json
 results/*.tex
 results/bench200*/
 results/phase2_tmp/
@@ -41,6 +42,7 @@ results/realconflict_1000/neural_signals_cache.json
 results/ce_lcrc_kaggle_v10/
 results/realconflict_1000_v11/v11_*_all.json
 results/realconflict_1000_v11/v11_deberta_signals.json
+results/realconflict_v12_smoke/
 kaggle_staging/
 paper/*.aux
 paper/*.log

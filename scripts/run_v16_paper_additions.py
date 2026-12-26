@@ -1,17 +1,17 @@
-"""v1.6 Paper & Audit Additions (Local CPU, 100% Reproducible):
+"""v1.6/v1.7 Paper & Audit Additions (Local CPU from cached GPU outputs, 100% Reproducible):
 
-1. ScopeConflict-Bench-200 20-Seed Document-Cluster-Disjoint CV:
+1. ScopeConflict-Bench-200 20-Seed Document-Cluster-Disjoint CV + Cluster-Exchangeable 4-CRC:
    - Splits ScopeConflict-Bench-200 queries strictly by source-document connected components
-     (0 shared source documents across D_cal and D_test!) across 20 random seeds, comparing
-     DECO-RAG 4-CRC vs. Conflict-Aware Binary CRC vs. Coverage-Only Binary CRC vs. 2D Learn-then-Test (LTT).
-2. 2D Learn-then-Test (LTT, Angelopoulos et al. 2021) Baseline on RealConflict-v1.3 (n=395):
-   - Evaluates exact Bonferroni-corrected 2D LTT grid search over (lambda_cov, lambda_conf) on
-     RealConflict-v1.3 across 20 doc-disjoint seeds vs. 1D Exact Lagrangian CRC (CE-LCRC v3).
-3. Top-K (K in {2, 4, 6}) Epistemic Frontier Aggregation Stress Test on RealConflict-v1.3:
-   - Injects 2 and 4 real in-domain hard-negative passages per query from the same domain,
-     assigns realistic distractor answerability/conflict scores bounded by empirical v1.3
-     distractor distributions (and tests worst-case adversarial distractor conflict noise),
-     and evaluates aggregate_topk_epistemic_factors + CE-LCRC v3 across K = 2, 4, 6.
+     (0 shared source documents across D_cal and D_test) across 20 random seeds, comparing
+     naive query-level 4-CRC vs. Cluster-Exchangeable 4-CRC (`calibrate_cluster_4state_crc`)
+     vs. Conflict-Aware Binary CRC vs. Coverage-Only Binary CRC vs. 2D Learn-then-Test (LTT).
+2. 4-Action 2D Learn-then-Test (LTT, Angelopoulos et al. 2025) Baseline on RealConflict-v1.3 (n=395):
+   - Evaluates exact Bonferroni-corrected 2D LTT grid search over (lambda_cov, lambda_conf) with
+     CONDITIONAL scope routing enabled (PAC bound P(R <= alpha) >= 1 - delta) vs. 1D Exact L-CRC.
+3. Real End-to-End Top-K (K in {2, 4, 6}) Multi-Passage Retrieval & Frontier Evaluation:
+   - Evaluates `results/realconflict_v13_final/v13_topk_real_l4.json` (real BGE-large in-domain
+     distractors + zero-LLM SQuAD-2.0 Top-2 frontier selection + full 29-feature DeBERTa-v3-large
+     NLI and BF16 Qwen2.5-7B re-scoring on all 341 distractor-contaminated pairs).
 """
 
 from __future__ import annotations

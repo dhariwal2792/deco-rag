@@ -9,7 +9,7 @@
 
 It introduces **CE-LCRC v3 (`IW-EM-LCRC`)** — a **zero-fine-tuning** inference and conformal decision-control framework (frozen LLM + DeBERTa weights):
 1. **Permutation-Invariant Nonlinear Factor-Graph Potentials (`fg_nonlinear_features`):** exact multiplicative epistemic conjunctions $(\log P_u, \log P_n, \log P_d, \log P_{\text{scope}}, \log P_{\text{sup}}, \log P_{\text{act}})$ invariant to passage slot ordering.
-2. **Document-Disjoint Log-Linear Calibration + Exact 1D Lagrangian CRC:** formal **Theorem 1 finite-sample guarantee** holds strictly for **`ExactSplit (Thm 1)`** (50/50 strictly disjoint `D_fit` / `D_crc` inside `D_cal`), while **`GroupKFold` OOF** serves as a lower-variance cross-fitted variant. Both enforce exact DECO-RAG Eq. 5 safety risk (`CONDITIONAL` carries `L_CRC = 1.0` and full unsafe cost on `ACTIVE_CONFLICT`/`UNANSWERABLE`).
+2. **Document-Disjoint Log-Linear Calibration + Exact 1D Lagrangian CRC:** formal **Theorem 1 finite-sample guarantee** holds strictly for **`ExactSplit (Thm 1)`** (50/50 strictly disjoint `D_fit` / `D_crc` inside `D_cal`), while **`GroupKFold` OOF** serves as a lower-variance cross-fitted variant. Both enforce exact DECO-RAG Eq. (7) safety risk (`CONDITIONAL` carries `L_CRC = 1.0` and full unsafe cost on `ACTIVE_CONFLICT`/`UNANSWERABLE`).
 3. **Transductive Unsupervised `IW-EM-LCRC` (Label-Shift Adaptation):** operates over an **unlabeled target batch / rolling traffic window** (not single-query cold start), estimating $\hat{\pi}_{\text{test}}$ via Saerens–Latinne–Decaestecker (2002) EM with **zero target labels**, bounded density-ratio weights $w(y) = \min(6.0, \hat{\pi}_{\text{test}}(y) / \pi_{\text{cal}}(y))$, worst-case risk-bearing class weight $w_{\max}^{\text{unsafe}} = \max_{y \in \{\texttt{ACTIVE\_CONFLICT}, \texttt{UNANSWERABLE}\}} w(y)$ (Podkopaev & Ramdas, 2021), and explicit **EM estimation-error budgeting** $\alpha_{\text{cal}} = \alpha - \epsilon_{\text{EM}}$ (`em_slack = 0.015`, obeying $\mathbb{E}[L] \le \alpha_{\text{cal}} + \Delta_{\text{EM}}(\hat{w}, w)$).
 
 - **Reproduce all `CE-LCRC v3` numbers in ~40s:** `python -m benchmarks.realconflict.eval_v13_celcrc_v3`
@@ -34,7 +34,7 @@ Natural real-world domains exhibit severe class-prior skew (e.g., `wikipedia_mat
 
 ---
 
-## 2. Official 20-Seed Doc-Disjoint Stratified CV (`n = 395`, Exact Eq. 5 Risk, Balanced & Content Cost)
+## 2. Official 20-Seed Doc-Disjoint Stratified CV (`n = 395`, Exact Eq. (7) Risk, Balanced & Content Cost)
 
 All evaluated LLMs (`Qwen/Qwen2.5-7B-Instruct`, `unsloth/mistral-7b-instruct-v0.3` in native `bfloat16`; `unsloth/Qwen2.5-14B-Instruct-bnb-4bit` 4-bit quantized) ran with **zero neural weight updates** and strict generator–evaluator separation (`Llama-3.1-8B-Instruct` built Stage 1 and is never evaluated). *Shared answer generator note:* `Mistral+DeB`, `DualLLM+DeB`, and `Qwen14B` evaluate routing over the shared `Qwen2.5-7B-Instruct` answer generator (unpruned `ans_map` + single-passage `ans_p0`/`ans_p1`). Track A prunes `SUPERSEDED` via `body_temporal_winner` (`56.4%` vs `43.6%` raw Qwen); Track B (both `MetadataRule_SPODEG` and `Track B CE-LCRC v3`) prunes via `metadata_temporal_winner` (`38/39 = 97.4%`).
 

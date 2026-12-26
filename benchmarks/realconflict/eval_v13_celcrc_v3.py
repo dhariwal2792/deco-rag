@@ -3,7 +3,7 @@
 Evaluates the complete zero-fine-tuning CE-LCRC v3 framework (frozen LLM + DeBERTa weights):
   1. 20-seed doc-disjoint stratified CV across Track A (No-Dates) and Track B (Metadata),
      scoring BOTH Routing Cost and Full Content-Aware Cost (including stale-fact leakage penalties)
-     under exact DECO-RAG Eq. 5 risk (CONDITIONAL carries risk=1.0 and full unsafe cost on
+     under exact DECO-RAG Eq. (7) risk (CONDITIONAL carries risk=1.0 and full unsafe cost on
      ACTIVE_CONFLICT and UNANSWERABLE).
   2. Real directional stale-passage pruning wired into single-passage answers (ans_p0, ans_p1):
      - Track A uses header-free body_temporal_winner(p0, p1, fallback=qwen_sup_winner)
@@ -488,7 +488,7 @@ def main() -> None:
     print(f"\n=== DIRECTIONAL SUPERSESSION ACCURACY (n={len(sup)}) ===")
     print(f"  Track A Qwen-only: {llm_dir_ok}/{len(sup)} ({100*llm_dir_ok/len(sup):.1f}%) | Track A Body-Temporal Hybrid: {hyb_dir_ok}/{len(sup)} ({100*hyb_dir_ok/len(sup):.1f}%) | Track B Metadata: {meta_dir_ok}/{len(sup)} ({100*meta_dir_ok/len(sup):.1f}%)")
 
-    print("\n=== CE-LCRC v3 OFFICIAL 20-SEED REPORT (BALANCED + CONTENT COST, Exact Eq. 5) ===")
+    print("\n=== CE-LCRC v3 OFFICIAL 20-SEED REPORT (BALANCED + CONTENT COST, Exact Eq. (7)) ===")
     for k, r in bal_agg.items():
         print(f"  {k:<44} | ArgF1={r['argmax_f1_mean']:.3f} Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} (>0.10:{r['seeds_above_010']:2d}/20) Cost={r['cost_mean']:.2f} CCost={r['content_cost_mean']:.2f} FH={r['fact_hit_mean']:.3f} CStl={r['cond_stale_leak_mean']:.3f} AnsRt={r['ans_rt_mean']:.3f} lam>0:{r['lam_active_pct']:5.1f}%")
 
@@ -496,7 +496,7 @@ def main() -> None:
     for k, r in act_agg.items():
         print(f"  {k:<44} | Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} Cost={r['cost_mean']:.2f} AnsRt={r['ans_rt_mean']:.3f} lam>0:{r['lam_active_pct']:5.1f}%")
 
-    print("\n=== NADEAU-BENGIO + 12-WAY HOLM-BONFERRONI (ALL PAIRWISE COMPARISONS) ===")
+    print(f"\n=== NADEAU-BENGIO + {len(comps)}-WAY HOLM-BONFERRONI (ALL PAIRWISE COMPARISONS) ===")
     for k, v in comps.items():
         print(f"  {k:<36} | wins={wins[k]:2d}/20 | dCost={np.mean(v):+.3f} | corr_p={holm[k]['raw_p']:.3e} | holm_p={holm[k]['holm_p']:.3e}")
 
