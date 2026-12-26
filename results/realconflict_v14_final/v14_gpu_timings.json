@@ -1,0 +1,21 @@
+{
+  "n_items": 455,
+  "timings_sec": {
+    "stage2_deberta": 75.3,
+    "stage3_qwen7b": 418.0,
+    "stage3_mistral7b": 378.4,
+    "ext_p0p1": 160.6,
+    "ext_qwen14b": 622.1,
+    "ext_topk": 348.3
+  },
+  "total_sec": 2002.8,
+  "total_min": 33.38,
+  "file_sizes": {
+    "v13_deberta_signals.json": 169462,
+    "v13_qwen25_7b_bf16.json": 526054,
+    "v13_mistral7b_bf16.json": 311623,
+    "v13_qwen25_7b_p0p1_answers.json": 186744,
+    "v13_qwen25_14b_4bit.json": 296060,
+    "v13_topk_real_l4.json": 321278
+  }
+}
