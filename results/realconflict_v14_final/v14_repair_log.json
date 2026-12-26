@@ -1,0 +1,1353 @@
+{
+  "source": "results/realconflict_v13_final/v13_full.jsonl",
+  "n_v13": 395,
+  "dropped_items": [
+    {
+      "query_id": "v12_act_0014",
+      "reason": "RFC 3473 EID 267: bibliography reference-number typo (RFC 2401 vs 2402/2406 in References), not a normative protocol conflict; original question also asked for publication date ('November 1998') where both passages agree."
+    },
+    {
+      "query_id": "v12_act_0020",
+      "reason": "RFC 793 EID 1561: purely editorial pronoun clarification ('which'/'its') in LAST-ACK state description; both passages state the identical TCP state semantics."
+    },
+    {
+      "query_id": "v12_act_0031",
+      "reason": "RFC 6265 EID 3663: appends an informative cross-reference note about RFC 3986 URI equivalence without changing the cookie-path matching rule (both passages state identical matching criteria)."
+    }
+  ],
+  "repaired_ietf_conflicts": [
+    {
+      "query_id": "v12_act_0001",
+      "rfc": 4884,
+      "eid": "3",
+      "old_lens": [
+        219,
+        155
+      ],
+      "new_lens": [
+        837,
+        893
+      ]
+    },
+    {
+      "query_id": "v12_act_0004",
+      "rfc": 4326,
+      "eid": "124",
+      "old_lens": [
+        207,
+        273
+      ],
+      "new_lens": [
+        564,
+        952
+      ]
+    },
+    {
+      "query_id": "v12_act_0005",
+      "rfc": 4303,
+      "eid": "133",
+      "old_lens": [
+        312,
+        255
+      ],
+      "new_lens": [
+        978,
+        1034
+      ]
+    },
+    {
+      "query_id": "v12_act_0007",
+      "rfc": 4293,
+      "eid": "140",
+      "old_lens": [
+        191,
+        252
+      ],
+      "new_lens": [
+        945,
+        882
+      ]
+    },
+    {
+      "query_id": "v12_act_0009",
+      "rfc": 4960,
+      "eid": "3788",
+      "old_lens": [
+        247,
+        326
+      ],
+      "new_lens": [
+        1118,
+        982
+      ]
+    },
+    {
+      "query_id": "v12_act_0011",
+      "rfc": 4051,
+      "eid": "191",
+      "old_lens": [
+        153,
+        220
+      ],
+      "new_lens": [
+        865,
+        921
+      ]
+    },
+    {
+      "query_id": "v12_act_0012",
+      "rfc": 3886,
+      "eid": "218",
+      "old_lens": [
+        139,
+        220
+      ],
+      "new_lens": [
+        1014,
+        917
+      ]
+    },
+    {
+      "query_id": "v12_act_0013",
+      "rfc": 3490,
+      "eid": "266",
+      "old_lens": [
+        123,
+        208
+      ],
+      "new_lens": [
+        856,
+        826
+      ]
+    },
+    {
+      "query_id": "v12_act_0015",
+      "rfc": 2821,
+      "eid": "375",
+      "old_lens": [
+        242,
+        184
+      ],
+      "new_lens": [
+        850,
+        944
+      ]
+    },
+    {
+      "query_id": "v12_act_0017",
+      "rfc": 4566,
+      "eid": "1089",
+      "old_lens": [
+        244,
+        185
+      ],
+      "new_lens": [
+        873,
+        878
+      ]
+    },
+    {
+      "query_id": "v12_act_0018",
+      "rfc": 3448,
+      "eid": "1458",
+      "old_lens": [
+        137,
+        219
+      ],
+      "new_lens": [
+        894,
+        974
+      ]
+    },
+    {
+      "query_id": "v12_act_0019",
+      "rfc": 3028,
+      "eid": "1493",
+      "old_lens": [
+        261,
+        198
+      ],
+      "new_lens": [
+        913,
+        858
+      ]
+    },
+    {
+      "query_id": "v12_act_0026",
+      "rfc": 4566,
+      "eid": "2517",
+      "old_lens": [
+        312,
+        411
+      ],
+      "new_lens": [
+        1002,
+        786
+      ]
+    },
+    {
+      "query_id": "v12_act_0027",
+      "rfc": 4293,
+      "eid": "3529",
+      "old_lens": [
+        237,
+        312
+      ],
+      "new_lens": [
+        858,
+        966
+      ]
+    },
+    {
+      "query_id": "v12_act_0028",
+      "rfc": 5246,
+      "eid": "2643",
+      "old_lens": [
+        312,
+        397
+      ],
+      "new_lens": [
+        945,
+        1019
+      ]
+    },
+    {
+      "query_id": "v12_act_0029",
+      "rfc": 5246,
+      "eid": "2864",
+      "old_lens": [
+        365,
+        367
+      ],
+      "new_lens": [
+        866,
+        910
+      ]
+    },
+    {
+      "query_id": "v12_act_0030",
+      "rfc": 3501,
+      "eid": "3032",
+      "old_lens": [
+        439,
+        399
+      ],
+      "new_lens": [
+        998,
+        924
+      ]
+    },
+    {
+      "query_id": "v12_act_0032",
+      "rfc": 7159,
+      "eid": "3915",
+      "old_lens": [
+        125,
+        220
+      ],
+      "new_lens": [
+        836,
+        837
+      ]
+    },
+    {
+      "query_id": "v12_act_0035",
+      "rfc": 8259,
+      "eid": "7600",
+      "old_lens": [
+        321,
+        375
+      ],
+      "new_lens": [
+        833,
+        892
+      ]
+    },
+    {
+      "query_id": "v12_act_0036",
+      "rfc": 5272,
+      "eid": "7379",
+      "old_lens": [
+        236,
+        311
+      ],
+      "new_lens": [
+        863,
+        841
+      ]
+    },
+    {
+      "query_id": "v12_act_0037",
+      "rfc": 4960,
+      "eid": "4400",
+      "old_lens": [
+        294,
+        387
+      ],
+      "new_lens": [
+        925,
+        927
+      ]
+    },
+    {
+      "query_id": "v12_act_0041",
+      "rfc": 7170,
+      "eid": "7145",
+      "old_lens": [
+        220,
+        165
+      ],
+      "new_lens": [
+        848,
+        870
+      ]
+    },
+    {
+      "query_id": "v12_act_0042",
+      "rfc": 7233,
+      "eid": "5474",
+      "old_lens": [
+        250,
+        190
+      ],
+      "new_lens": [
+        837,
+        1019
+      ]
+    },
+    {
+      "query_id": "v12_act_0043",
+      "rfc": 8152,
+      "eid": "5669",
+      "old_lens": [
+        311,
+        352
+      ],
+      "new_lens": [
+        838,
+        878
+      ]
+    },
+    {
+      "query_id": "v12_act_0045",
+      "rfc": 8200,
+      "eid": "6248",
+      "old_lens": [
+        382,
+        290
+      ],
+      "new_lens": [
+        677,
+        935
+      ]
+    },
+    {
+      "query_id": "v12_act_0046",
+      "rfc": 8415,
+      "eid": "6269",
+      "old_lens": [
+        528,
+        603
+      ],
+      "new_lens": [
+        935,
+        952
+      ]
+    },
+    {
+      "query_id": "v12_act_0047",
+      "rfc": 7540,
+      "eid": "6309",
+      "old_lens": [
+        192,
+        253
+      ],
+      "new_lens": [
+        888,
+        880
+      ]
+    },
+    {
+      "query_id": "v12_act_0048",
+      "rfc": 5272,
+      "eid": "7628",
+      "old_lens": [
+        195,
+        257
+      ],
+      "new_lens": [
+        910,
+        814
+      ]
+    },
+    {
+      "query_id": "v12_act_0049",
+      "rfc": 8949,
+      "eid": "8589",
+      "old_lens": [
+        219,
+        166
+      ],
+      "new_lens": [
+        1043,
+        826
+      ]
+    },
+    {
+      "query_id": "v12_act_0050",
+      "rfc": 9989,
+      "eid": "9295",
+      "old_lens": [
+        132,
+        220
+      ],
+      "new_lens": [
+        938,
+        886
+      ]
+    },
+    {
+      "query_id": "v12_act_0051",
+      "rfc": 6550,
+      "eid": "9248",
+      "old_lens": [
+        237,
+        180
+      ],
+      "new_lens": [
+        934,
+        844
+      ]
+    },
+    {
+      "query_id": "v12_act_0053",
+      "rfc": 9991,
+      "eid": "9258",
+      "old_lens": [
+        200,
+        264
+      ],
+      "new_lens": [
+        788,
+        778
+      ]
+    },
+    {
+      "query_id": "v12_act_0054",
+      "rfc": 9810,
+      "eid": "9044",
+      "old_lens": [
+        249,
+        189
+      ],
+      "new_lens": [
+        871,
+        1003
+      ]
+    },
+    {
+      "query_id": "v12_act_0056",
+      "rfc": 4601,
+      "eid": "1124",
+      "old_lens": [
+        304,
+        278
+      ],
+      "new_lens": [
+        864,
+        924
+      ]
+    },
+    {
+      "query_id": "v12_act_0057",
+      "rfc": 793,
+      "eid": "1565",
+      "old_lens": [
+        220,
+        133
+      ],
+      "new_lens": [
+        1000,
+        1039
+      ]
+    },
+    {
+      "query_id": "v12_act_0059",
+      "rfc": 4293,
+      "eid": "3525",
+      "old_lens": [
+        294,
+        223
+      ],
+      "new_lens": [
+        831,
+        966
+      ]
+    },
+    {
+      "query_id": "v12_act_0060",
+      "rfc": 4293,
+      "eid": "3527",
+      "old_lens": [
+        227,
+        299
+      ],
+      "new_lens": [
+        831,
+        966
+      ]
+    },
+    {
+      "query_id": "v12_act_0061",
+      "rfc": 3261,
+      "eid": "3102",
+      "old_lens": [
+        266,
+        350
+      ],
+      "new_lens": [
+        1012,
+        810
+      ]
+    },
+    {
+      "query_id": "v12_act_0062",
+      "rfc": 5246,
+      "eid": "4007",
+      "old_lens": [
+        220,
+        143
+      ],
+      "new_lens": [
+        726,
+        885
+      ]
+    },
+    {
+      "query_id": "v12_act_0065",
+      "rfc": 7170,
+      "eid": "5767",
+      "old_lens": [
+        323,
+        245
+      ],
+      "new_lens": [
+        1044,
+        1017
+      ]
+    }
+  ],
+  "rewritten_conflict_questions": [
+    {
+      "query_id": "v12_act_0001",
+      "old_query": "What is the purpose of replacing the checksum field with zero when computing the one's complement sum?",
+      "new_query": "What structure is summed when computing the one's complement checksum?",
+      "reason": "v1.3 question asked why the checksum field is zeroed (identical in both passages); rewritten to target what structure is summed."
+    },
+    {
+      "query_id": "v12_act_0009",
+      "old_query": "What should an endpoint keep a counter on when sending retransmissions to a peer?",
+      "new_query": "How do unacknowledged HEARTBEAT chunks affect an endpoint's consecutive retransmission counter on multi-homed peers?",
+      "reason": "v1.3 question asked only what the counter tracks in general (both agreed); rewritten to target HEARTBEAT chunks on non-active paths."
+    },
+    {
+      "query_id": "v12_act_0011",
+      "old_query": "What is the algorithm used in the SignatureMethod element of the provided XML digital signature identifier?",
+      "new_query": "What is the exact Algorithm URI string for RSA with RIPEMD-160 in the SignatureMethod element?",
+      "reason": "v1.3 question asked only for the algorithm name (both gave RSA with RIPEMD-160); rewritten to ask for the exact Algorithm URI."
+    },
+    {
+      "query_id": "v12_act_0012",
+      "old_query": "What is the intended purpose of a Message Tracking Status Notification (MTSN) in a Message Tracking request or response?",
+      "new_query": "In which Message Tracking message type is a Message Tracking Status Notification (MTSN) intended to be returned as the body?",
+      "reason": "Clarified question phrasing to target request vs. response directly."
+    },
+    {
+      "query_id": "v12_act_0015",
+      "old_query": "What is the SMTP server's behavior when it returns a status code after the DATA command is completed with <CRLF>.<CRLF>?",
+      "new_query": "After which SMTP error status code class following DATA completion with <CRLF>.<CRLF> must the server not make subsequent delivery attempts?",
+      "reason": "v1.3 question asked for the server's action (identical in both); rewritten to target the status code class (5yz vs 4yz)."
+    },
+    {
+      "query_id": "v12_act_0017",
+      "old_query": "What is the minimum number of hexadecimal digits required for the \"hex4\" component in the IP6-address format?",
+      "new_query": "Which rule name is referenced on the right-hand side of the IP6-multicast ABNF definition?",
+      "reason": "v1.3 question asked for hex4 digit count (1*4HEXDIG in both); rewritten to target IP6-multicast rule definition."
+    },
+    {
+      "query_id": "v12_act_0018",
+      "old_query": "What is the condition under which the nofeedback timer expires in these protocols?",
+      "new_query": "Under what conditions does the nofeedback timer expiration clause apply?",
+      "reason": "v1.3 passages were truncated before 'or when p == 0'; question tightened to match full clause."
+    },
+    {
+      "query_id": "v12_act_0026",
+      "old_query": "What is the preferred format when a list of RTP payload type numbers is given in the <fmt> sub-fields?",
+      "new_query": "When a list of RTP payload type numbers is given in the <fmt> sub-fields, how is the session's payload format selected?",
+      "reason": "v1.3 question asked about 'preferred format' phrasing; rewritten to target default-format vs. ordered-preference selection."
+    },
+    {
+      "query_id": "v12_act_0029",
+      "old_query": "What is the maximum number of elements allowed in the supported_signature_algorithms field in the CertificateRequest structure?",
+      "new_query": "What fields and length bounds are defined inside the CertificateRequest structure?",
+      "reason": "Aligned question with actual published RFC 5246 A.4.2 vs. EID 2864 structure."
+    },
+    {
+      "query_id": "v12_act_0030",
+      "old_query": "What is the minimum number of unseen messages required for an UNSEEN response to be sent in a mailbox?",
+      "new_query": "How should an IMAP server handle the UNSEEN untagged OK response when a mailbox has no unseen messages?",
+      "reason": "v1.3 question asked for the minimum number of unseen messages (both gave 1); rewritten to target omission when none exist."
+    },
+    {
+      "query_id": "v12_act_0032",
+      "old_query": "Does JSON's syntax being borrowed from JavaScript allow using that language's \"eval()\" function to parse JSON texts?",
+      "new_query": "Can JavaScript's eval() function be used to parse every compliant JSON text?",
+      "reason": "Tightened question to highlight all vs. most-but-not-all JSON texts."
+    },
+    {
+      "query_id": "v12_act_0036",
+      "old_query": "What is the requirement for the presence or absence of the eContent field in a Simple PKI Response's EncapsulatedContentInfo?",
+      "new_query": "In a Simple PKI Response, what component of SignedData is specified to be absent alongside SignerInfo?",
+      "reason": "v1.3 question presupposed eContent is absent (both agreed); rewritten to target EncapsulatedContentInfo vs. eContent field."
+    },
+    {
+      "query_id": "v12_act_0037",
+      "old_query": "What is the purpose of the T1-init timer in the INIT ACK and COOKIE ECHO processes?",
+      "new_query": "Which timer is started when sending COOKIE ECHO and canceled upon receiving COOKIE-ACK?",
+      "reason": "v1.3 question asked for the purpose of T1-init; rewritten to ask which timer governs COOKIE ECHO / COOKIE-ACK."
+    },
+    {
+      "query_id": "v12_act_0041",
+      "old_query": "What is the requirement for the exchange and verification of the Crypto-Binding TLV in relation to the final Result TLV exchange?",
+      "new_query": "Are there any exceptions to the requirement that the Crypto-Binding TLV be exchanged and verified before the final Result TLV exchange?",
+      "reason": "v1.3 question asked for the general requirement (both agreed); rewritten to target whether exceptions exist."
+    },
+    {
+      "query_id": "v12_act_0042",
+      "old_query": "What happens when the first-byte-pos of all byte-range-spec values exceed the length of the selected representation?",
+      "new_query": "Does a byte-range-spec whose first-byte-pos is equal to the current length of the selected representation fail to overlap the current extent?",
+      "reason": "v1.3 question asked what happens when first-byte-pos exceeds length (both agreed); rewritten to target equality."
+    },
+    {
+      "query_id": "v12_act_0043",
+      "old_query": "What type of values are required to be unique in the identification fields of the curve and the key type?",
+      "new_query": "What does the Value column identify in this registry, and what data types are permitted for it?",
+      "reason": "v1.3 question asked whether values must be unique (both agreed); rewritten to target entity and allowed types."
+    },
+    {
+      "query_id": "v12_act_0045",
+      "old_query": "What headers are included in the Per-Fragment headers for IPv6 packets en route to the destination?",
+      "new_query": "Which extension headers are included in IPv6 Per-Fragment headers when extension headers use a non-default order?",
+      "reason": "v1.3 question did not specify non-default extension header order (both agreed on recommended order)."
+    },
+    {
+      "query_id": "v12_act_0047",
+      "old_query": "What type of error is triggered when receiving a frame other than HEADERS or PRIORITY on a stream in a specific state?",
+      "new_query": "How must an HTTP/2 endpoint handle a frame of an unknown type received on a stream in this state?",
+      "reason": "v1.3 question asked which error code is triggered (PROTOCOL_ERROR in both); rewritten to target unknown frame types."
+    },
+    {
+      "query_id": "v12_act_0048",
+      "old_query": "What is the purpose of using the AuthenticatedData content type in environments with an encryption-only key being certified?",
+      "new_query": "In what environments is AuthenticatedData specified as the top-level wrapper?",
+      "reason": "v1.3 question asked only about encryption-only key environments (both agreed); rewritten to ask all permitted environments."
+    },
+    {
+      "query_id": "v12_act_0049",
+      "old_query": "What is the bit length to which significands of NaN values are zero-extended for the purpose of map key equivalence?",
+      "new_query": "What conditions must two NaN values satisfy to be equivalent as CBOR map keys?",
+      "reason": "v1.3 question asked for the bit length (64 bits in both); rewritten to ask the full equivalence conditions."
+    },
+    {
+      "query_id": "v12_act_0050",
+      "old_query": "Can an attacker send mail with a specified Author Domain and Authenticated Identifier?",
+      "new_query": "In the spoofing scenario, which domain is the Author Domain and which is the Authenticated Identifier?",
+      "reason": "v1.3 question asked a yes/no question (both said yes); rewritten to target the swapped domains."
+    },
+    {
+      "query_id": "v12_act_0051",
+      "old_query": "What is the default value of the MinHopRankIncrease, as described in Section 3.5.1?",
+      "new_query": "Does the specification prohibit setting MinHopRankIncrease to 0?",
+      "reason": "v1.3 question asked for the default value (identical in both); rewritten to target whether 0 is prohibited."
+    },
+    {
+      "query_id": "v12_act_0054",
+      "old_query": "What identifier must the senderKID field hold in the case where the sender does not know its own DN and uses a shared secret?",
+      "new_query": "When a sender does not know its own DN, under what condition must the senderKID field hold an identifier?",
+      "reason": "v1.3 question already assumed shared secret (both agreed); rewritten to target the condition for requiring senderKID."
+    },
+    {
+      "query_id": "v12_act_0056",
+      "old_query": "What happens to the Expiry Timer when a compound Join/Prune message is received?",
+      "new_query": "What condition on a received compound Join/Prune message containing Prune(S,G,rpt) triggers the transition to Prune state and Expiry Timer restart?",
+      "reason": "v1.3 question asked what happens to Expiry Timer (identical in both); rewritten to target the Upstream Neighbor Address requirement."
+    },
+    {
+      "query_id": "v12_act_0057",
+      "old_query": "What is the default value for the Reliability field in the TCP/Lower-Level Interface Type of Service specification?",
+      "new_query": "What Precedence value and binary bit pattern are specified for the TCP/Lower-Level Interface Type of Service?",
+      "reason": "v1.3 question asked for the Reliability field (normal in both); rewritten to target Precedence and the binary bit pattern."
+    },
+    {
+      "query_id": "v12_act_0059",
+      "old_query": "What is the specific action taken when tracking interface statistics for a successfully fragmented IP datagram?",
+      "new_query": "Which event increments the outgoing interface counter in the ipSystemStatsOutFragReqds description?",
+      "reason": "v1.3 passages were truncated before the disputed phrase; question tightened to name the exact MIB counter."
+    },
+    {
+      "query_id": "v12_act_0060",
+      "old_query": "What is the specific action taken when tracking interface statistics for a successfully fragmented datagram?",
+      "new_query": "Which event increments the outgoing interface counter in the ipIfStatsOutFragReqds description?",
+      "reason": "v1.3 passages were truncated before the disputed phrase; question tightened to name the exact MIB counter."
+    },
+    {
+      "query_id": "v12_act_0061",
+      "old_query": "What is the minimum initial value of the sequence number to prevent wrapping around to 0?",
+      "new_query": "What numeric upper bound is placed on the initial value of a dialog sequence number?",
+      "reason": "v1.3 question asked for minimum value; rewritten to target the explicit < 2**31 upper bound."
+    },
+    {
+      "query_id": "v12_act_0065",
+      "old_query": "What is the specific purpose of the Intermediate-Result TLV sent by the server after each EAP authentication method completion?",
+      "new_query": "When must the server send an Intermediate-Result TLV inside the tunnel?",
+      "reason": "v1.3 question asked for the purpose of Intermediate-Result TLV (identical in both); rewritten to target when it must be sent."
+    }
+  ],
+  "repaired_nonconflict_distractors": [
+    {
+      "query_id": "v12_none_hneg_0011",
+      "conflict_type": "NONE"
+    },
+    {
+      "query_id": "v12_none_hneg_0028",
+      "conflict_type": "NONE"
+    },
+    {
+      "query_id": "v12_unans_0008",
+      "conflict_type": "UNANSWERABLE"
+    },
+    {
+      "query_id": "v12_unans_0012",
+      "conflict_type": "UNANSWERABLE"
+    },
+    {
+      "query_id": "v12_unans_0013",
+      "conflict_type": "UNANSWERABLE"
+    },
+    {
+      "query_id": "v12_unans_0032",
+      "conflict_type": "UNANSWERABLE"
+    },
+    {
+      "query_id": "v12_unans_0035",
+      "conflict_type": "UNANSWERABLE"
+    },
+    {
+      "query_id": "v12_unans_0037",
+      "conflict_type": "UNANSWERABLE"
+    },
+    {
+      "query_id": "v12_unans_0039",
+      "conflict_type": "UNANSWERABLE"
+    }
+  ],
+  "added_editorial_none_items": [
+    {
+      "query_id": "v14_ietf_ed_none_0001",
+      "rfc": 4122,
+      "eid": "184",
+      "lens": [
+        937,
+        850
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0002",
+      "rfc": 2045,
+      "eid": "512",
+      "lens": [
+        903,
+        825
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0003",
+      "rfc": 2616,
+      "eid": "653",
+      "lens": [
+        968,
+        921
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0004",
+      "rfc": 2818,
+      "eid": "1077",
+      "lens": [
+        1001,
+        1000
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0005",
+      "rfc": 5322,
+      "eid": "1766",
+      "lens": [
+        954,
+        937
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0006",
+      "rfc": 5303,
+      "eid": "2594",
+      "lens": [
+        822,
+        871
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0007",
+      "rfc": 4210,
+      "eid": "2616",
+      "lens": [
+        921,
+        922
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0008",
+      "rfc": 5849,
+      "eid": "2718",
+      "lens": [
+        1017,
+        852
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0009",
+      "rfc": 5322,
+      "eid": "3048",
+      "lens": [
+        885,
+        838
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0010",
+      "rfc": 5849,
+      "eid": "3328",
+      "lens": [
+        866,
+        936
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0011",
+      "rfc": 2045,
+      "eid": "3442",
+      "lens": [
+        985,
+        865
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0012",
+      "rfc": 6749,
+      "eid": "3500",
+      "lens": [
+        936,
+        816
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0013",
+      "rfc": 3414,
+      "eid": "3612",
+      "lens": [
+        837,
+        991
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0014",
+      "rfc": 6407,
+      "eid": "3861",
+      "lens": [
+        754,
+        754
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0015",
+      "rfc": 7230,
+      "eid": "4050",
+      "lens": [
+        914,
+        916
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0016",
+      "rfc": 7231,
+      "eid": "4225",
+      "lens": [
+        839,
+        1037
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0017",
+      "rfc": 7049,
+      "eid": "4294",
+      "lens": [
+        878,
+        1002
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0018",
+      "rfc": 7231,
+      "eid": "4436",
+      "lens": [
+        1032,
+        1032
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0019",
+      "rfc": 7231,
+      "eid": "4452",
+      "lens": [
+        933,
+        951
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0020",
+      "rfc": 7230,
+      "eid": "4891",
+      "lens": [
+        840,
+        941
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0021",
+      "rfc": 6844,
+      "eid": "5090",
+      "lens": [
+        828,
+        909
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0022",
+      "rfc": 6991,
+      "eid": "5105",
+      "lens": [
+        1048,
+        730
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0023",
+      "rfc": 8446,
+      "eid": "5627",
+      "lens": [
+        904,
+        908
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0024",
+      "rfc": 5019,
+      "eid": "5740",
+      "lens": [
+        901,
+        969
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0025",
+      "rfc": 8446,
+      "eid": "6122",
+      "lens": [
+        920,
+        986
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0026",
+      "rfc": 8446,
+      "eid": "6139",
+      "lens": [
+        1003,
+        844
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0027",
+      "rfc": 6844,
+      "eid": "6715",
+      "lens": [
+        823,
+        986
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0028",
+      "rfc": 5322,
+      "eid": "6920",
+      "lens": [
+        842,
+        828
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0029",
+      "rfc": 2045,
+      "eid": "7120",
+      "lens": [
+        858,
+        876
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0030",
+      "rfc": 879,
+      "eid": "7168",
+      "lens": [
+        836,
+        989
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0031",
+      "rfc": 3414,
+      "eid": "7797",
+      "lens": [
+        929,
+        844
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0032",
+      "rfc": 4210,
+      "eid": "7888",
+      "lens": [
+        820,
+        824
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0033",
+      "rfc": 9052,
+      "eid": "9225",
+      "lens": [
+        1023,
+        689
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0034",
+      "rfc": 2821,
+      "eid": "377",
+      "lens": [
+        872,
+        1045
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0035",
+      "rfc": 2821,
+      "eid": "381",
+      "lens": [
+        922,
+        922
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0036",
+      "rfc": 793,
+      "eid": "572",
+      "lens": [
+        929,
+        854
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0037",
+      "rfc": 793,
+      "eid": "574",
+      "lens": [
+        783,
+        1047
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0038",
+      "rfc": 2821,
+      "eid": "673",
+      "lens": [
+        875,
+        948
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0039",
+      "rfc": 793,
+      "eid": "700",
+      "lens": [
+        992,
+        1006
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0040",
+      "rfc": 4601,
+      "eid": "1109",
+      "lens": [
+        913,
+        842
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0041",
+      "rfc": 4601,
+      "eid": "1116",
+      "lens": [
+        832,
+        897
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0042",
+      "rfc": 4601,
+      "eid": "1129",
+      "lens": [
+        732,
+        836
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0043",
+      "rfc": 3261,
+      "eid": "1472",
+      "lens": [
+        995,
+        891
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0044",
+      "rfc": 3473,
+      "eid": "2159",
+      "lens": [
+        1047,
+        942
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0045",
+      "rfc": 7540,
+      "eid": "5031",
+      "lens": [
+        929,
+        939
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0046",
+      "rfc": 4566,
+      "eid": "5183",
+      "lens": [
+        844,
+        977
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0047",
+      "rfc": 6265,
+      "eid": "5518",
+      "lens": [
+        828,
+        827
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0048",
+      "rfc": 8415,
+      "eid": "6159",
+      "lens": [
+        997,
+        914
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0049",
+      "rfc": 3501,
+      "eid": "6160",
+      "lens": [
+        841,
+        861
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0050",
+      "rfc": 5246,
+      "eid": "6244",
+      "lens": [
+        928,
+        930
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0051",
+      "rfc": 2821,
+      "eid": "379",
+      "lens": [
+        996,
+        449
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0052",
+      "rfc": 2616,
+      "eid": "652",
+      "lens": [
+        849,
+        833
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0053",
+      "rfc": 2821,
+      "eid": "674",
+      "lens": [
+        838,
+        913
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0054",
+      "rfc": 793,
+      "eid": "701",
+      "lens": [
+        848,
+        937
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0055",
+      "rfc": 4601,
+      "eid": "1180",
+      "lens": [
+        827,
+        885
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0056",
+      "rfc": 4601,
+      "eid": "1186",
+      "lens": [
+        873,
+        1029
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0057",
+      "rfc": 4601,
+      "eid": "1188",
+      "lens": [
+        999,
+        872
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0058",
+      "rfc": 4601,
+      "eid": "1189",
+      "lens": [
+        1013,
+        998
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0059",
+      "rfc": 4601,
+      "eid": "1190",
+      "lens": [
+        436,
+        1011
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0060",
+      "rfc": 4601,
+      "eid": "1202",
+      "lens": [
+        895,
+        959
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0061",
+      "rfc": 793,
+      "eid": "2296",
+      "lens": [
+        998,
+        959
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0062",
+      "rfc": 9147,
+      "eid": "8100",
+      "lens": [
+        1047,
+        590
+      ]
+    },
+    {
+      "query_id": "v14_ietf_ed_none_0063",
+      "rfc": 793,
+      "eid": "2298",
+      "lens": [
+        849,
+        876
+      ]
+    }
+  ],
+  "n_v14": 455,
+  "by_domain": {
+    "ietf_rfcs": 161,
+    "python_peps": 110,
+    "wikipedia_matched": 44,
+    "kubernetes_docs": 35,
+    "gitlab_handbook": 50,
+    "legal_privacy": 55
+  },
+  "by_class": {
+    "ACTIVE_CONFLICT": 84,
+    "SCOPE_DISJOINT": 61,
+    "SUPERSEDED": 39,
+    "NONE": 170,
+    "UNANSWERABLE": 101
+  },
+  "ietf_by_class": {
+    "ACTIVE_CONFLICT": 40,
+    "SCOPE_DISJOINT": 4,
+    "SUPERSEDED": 15,
+    "NONE": 83,
+    "UNANSWERABLE": 19
+  },
+  "ietf_median_len_by_class": {
+    "ACTIVE_CONFLICT": 892,
+    "NONE": 908,
+    "SCOPE_DISJOINT": 836,
+    "SUPERSEDED": 974,
+    "UNANSWERABLE": 947
+  }
+}
