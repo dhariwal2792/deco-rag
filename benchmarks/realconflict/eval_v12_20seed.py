@@ -124,6 +124,61 @@ def _metadata_rule_trackB(
     return out
 
 
+def _metadata_rule_newest_only(
+    items: list[RealConflictItem], sigs: dict[str, dict[str, Any]], lam_cov: float = 0.25
+) -> dict[str, dict[str, float]]:
+    """Phase 5A Track B baseline: on conflict, keep later publication_date; tie -> ESCALATE_CONFLICT."""
+    out: dict[str, dict[str, float]] = {}
+    for it in items:
+        s_max = float(sigs[it.query_id]["s_ans_max"])
+        p0, p1 = it.passages[0], it.passages[1]
+        d0 = p0.provenance.publication_date or ""
+        d1 = p1.provenance.publication_date or ""
+        c_raw = max(float(sigs[it.query_id]["qf_claim_min"]), float(sigs[it.query_id]["qf_pass_min"]))
+
+        if s_max < lam_cov:
+            pred = "UNANSWERABLE"
+        elif c_raw >= 0.45:
+            if d0 and d1 and d0 != d1:
+                pred = "SUPERSEDED"
+            else:
+                pred = "ACTIVE_CONFLICT"
+        else:
+            pred = "NONE"
+        out[it.query_id] = {t: (0.88 if t == pred else 0.03) for t in TYPES}
+    return out
+
+
+def _metadata_rule_active_newest(
+    items: list[RealConflictItem], sigs: dict[str, dict[str, Any]], lam_cov: float = 0.25
+) -> dict[str, dict[str, float]]:
+    """Phase 5A Track B baseline: drop draft/deprecated/obsolete/superseded first, then keep newest date; tie -> escalate."""
+    out: dict[str, dict[str, float]] = {}
+    non_active = ("superseded", "obsolete", "deprecated", "draft")
+    for it in items:
+        s_max = float(sigs[it.query_id]["s_ans_max"])
+        p0, p1 = it.passages[0], it.passages[1]
+        st0 = (p0.native_status or "active").lower()
+        st1 = (p1.native_status or "active").lower()
+        d0 = p0.provenance.publication_date or ""
+        d1 = p1.provenance.publication_date or ""
+        c_raw = max(float(sigs[it.query_id]["qf_claim_min"]), float(sigs[it.query_id]["qf_pass_min"]))
+
+        if s_max < lam_cov:
+            pred = "UNANSWERABLE"
+        elif (st0 in non_active) != (st1 in non_active):
+            pred = "SUPERSEDED"
+        elif c_raw >= 0.45:
+            if d0 and d1 and d0 != d1:
+                pred = "SUPERSEDED"
+            else:
+                pred = "ACTIVE_CONFLICT"
+        else:
+            pred = "NONE"
+        out[it.query_id] = {t: (0.88 if t == pred else 0.03) for t in TYPES}
+    return out
+
+
 def _nadeau_bengio_corrected_p(diffs: list[float], n_cal: float, n_test: float) -> float:
     """Nadeau & Bengio (2003) corrected resampled t-test (one-sided, testing mean(diffs) < 0)
     accounting for correlation across overlapping CV splits."""

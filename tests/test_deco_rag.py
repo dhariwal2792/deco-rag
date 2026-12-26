@@ -11,6 +11,8 @@ from decorag.pipelines import (
     V2DecoRAGPipeline,
     V15aScalarConflictPipeline,
     V15bBinaryConformalPipeline,
+    V15dNewestOnlyPipeline,
+    V15eActiveNewestPipeline,
 )
 from decorag.providers.embeddings import LocalHashEmbedder
 from decorag.providers.llm import LocalExtractiveLLM
@@ -161,3 +163,59 @@ def test_deco_rag_beats_all_baselines_on_blind_test_split() -> None:
     # DECO-RAG must achieve zero forbidden leaks (ACL, prompt injection, stale drafts)
     assert sc_v2.metrics["forbidden_leak_rate"] == 0.0
     assert sc_v2.metrics["epistemic_risk"] <= 0.10
+
+
+def test_phase5a_newest_only_and_active_newest_baselines() -> None:
+    """Phase 5A: verify newest_only (date only) vs active_newest (drop draft/deprecated first, tie->escalate)."""
+    from decorag.pipelines.v15_baselines import _run_newest_rule
+    from decorag.schemas import RetrievedEvidence
+
+    # 1. Newer draft (2026-06) vs older active policy (2025-01) with conflicting duration
+    ch_old_active = EvidenceChunk(
+        chunk_id="c_act",
+        doc_id="d_act",
+        chunk_index=0,
+        title="Active PTO Policy",
+        text="Employees may carry over at most 10 days of unused PTO per year.",
+        status=DocumentStatus.ACTIVE,
+        authority=AuthorityTier.OFFICIAL_POLICY,
+        effective_date=date(2025, 1, 1),
+    )
+    ch_new_draft = EvidenceChunk(
+        chunk_id="c_drf",
+        doc_id="d_drf",
+        chunk_index=0,
+        title="Unapproved Draft PTO Policy",
+        text="Employees may carry over at most 5 days of unused PTO per year.",
+        status=DocumentStatus.DRAFT,
+        authority=AuthorityTier.DRAFT_NOTE,
+        effective_date=date(2026, 6, 1),
+    )
+    cands = [
+        RetrievedEvidence(chunk=ch_old_active, score=0.90),
+        RetrievedEvidence(chunk=ch_new_draft, score=0.88),
+    ]
+    res_no = _run_newest_rule("PTO carryover days", cands, {}, drop_non_active=False)
+    res_an = _run_newest_rule("PTO carryover days", cands, {}, drop_non_active=True)
+    # newest_only keeps the newer draft; active_newest drops draft first and keeps active
+    assert [c.chunk.chunk_id for c in res_no.frontier] == ["c_drf"]
+    assert [c.chunk.chunk_id for c in res_an.frontier] == ["c_act"]
+    assert res_no.max_conflict_score == 0.0 and res_an.max_conflict_score == 0.0
+
+    # 2. Equal-date active conflict -> both escalate (date tie)
+    ch_tie_b = ch_new_draft.model_copy(
+        update={"chunk_id": "c_tie", "doc_id": "d_tie", "status": DocumentStatus.ACTIVE, "effective_date": date(2025, 1, 1)}
+    )
+    cands_tie = [RetrievedEvidence(chunk=ch_old_active, score=0.90), RetrievedEvidence(chunk=ch_tie_b, score=0.88)]
+    res_tie = _run_newest_rule("PTO carryover days", cands_tie, {}, drop_non_active=True)
+    assert res_tie.max_conflict_score >= 0.55 and len(res_tie.active_conflict_pairs) == 1
+
+    # 3. End-to-end calibration & benchmark execution on ScopeConflict-Bench-200
+    embedder = LocalHashEmbedder(dim=384)
+    llm = LocalExtractiveLLM()
+    for cls in (V15dNewestOnlyPipeline, V15eActiveNewestPipeline):
+        pipe = cls(embedder=embedder, llm=llm, store=MemoryVectorStore(), alpha=0.10)
+        sc = run_benchmark(pipe, DATASET_PATH, split="test")
+        assert 0.0 <= sc.metrics["action_accuracy"] <= 1.0
+        # Neither baseline emits CONDITIONAL
+        assert all(r.predicted_action != EpistemicAction.CONDITIONAL for r in sc.records)

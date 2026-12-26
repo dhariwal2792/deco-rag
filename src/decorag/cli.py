@@ -24,6 +24,8 @@ from decorag.pipelines import (
     V15aScalarConflictPipeline,
     V15bBinaryConformalPipeline,
     V15cLLMJudgeConflictPipeline,
+    V15dNewestOnlyPipeline,
+    V15eActiveNewestPipeline,
 )
 from decorag.providers.embeddings import BaseEmbedder, SentenceTransformersEmbedder, create_embedder
 from decorag.providers.llm import BaseLLM, create_llm
@@ -40,6 +42,8 @@ AVAILABLE_PIPELINES = (
     "v1",
     "v1.5a",
     "v1.5b",
+    "newest_only",
+    "active_newest",
     "v2",
     "v2_no_po",
     "v2_no_crc",
@@ -113,6 +117,24 @@ def _build_pipeline(
             llm=llm,
             store=store,
             neural_reranker=reranker,
+        )
+    if pipeline_name == "newest_only":
+        return V15dNewestOnlyPipeline(
+            embedder=embedder,
+            llm=llm,
+            store=store,
+            alpha=alpha,
+            neural_reranker=reranker,
+            neural_nli=nli,
+        )
+    if pipeline_name == "active_newest":
+        return V15eActiveNewestPipeline(
+            embedder=embedder,
+            llm=llm,
+            store=store,
+            alpha=alpha,
+            neural_reranker=reranker,
+            neural_nli=nli,
         )
     if pipeline_name == "v2":
         return V2DecoRAGPipeline(

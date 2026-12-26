@@ -21,6 +21,8 @@ from decorag.pipelines import (
     V2DecoRAGPipeline,
     V15aScalarConflictPipeline,
     V15bBinaryConformalPipeline,
+    V15dNewestOnlyPipeline,
+    V15eActiveNewestPipeline,
 )
 from decorag.providers.embeddings import SentenceTransformersEmbedder
 from decorag.providers.llm import LocalExtractiveLLM
@@ -312,6 +314,8 @@ def run_e5_distractor_stress_test(
             V0NaiveRAGPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore()),
             V1HybridRAGPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), neural_reranker=reranker),
             V15aScalarConflictPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), neural_reranker=reranker, neural_nli=nli),
+            V15dNewestOnlyPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), alpha=0.05, neural_reranker=reranker, neural_nli=nli),
+            V15eActiveNewestPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), alpha=0.05, neural_reranker=reranker, neural_nli=nli),
             V15bBinaryConformalPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), alpha=0.05, neural_reranker=reranker),
             V2DecoRAGPipeline(embedder=embedder, llm=llm, store=MemoryVectorStore(), alpha=0.05, neural_reranker=reranker, neural_nli=nli),
         ]
