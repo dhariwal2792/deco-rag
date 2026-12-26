@@ -5,31 +5,29 @@ task_categories:
   - text-classification
 language:
   - en
-pretty_name: RealConflict-v1.3 (Header-Free Typed Knowledge Conflict Benchmark)
+pretty_name: RealConflict-v1.4 (Header-Free Typed Knowledge Conflict Benchmark)
 size_categories:
   - n<1K
 ---
 
-# RealConflict-v1.3: Header-Free Multi-Domain Typed Knowledge Conflict Benchmark
+# RealConflict-v1.4: Header-Free Multi-Domain Typed Knowledge Conflict Benchmark
 
-> **Release Status:** v1.3 is in the GitHub repo and has a known formatting shortcut; v1.4 is in progress. Do **not** treat v1.3 as the final community benchmark release — v1.4 will replace archived v1.1/v1.0 on Hugging Face (`dhariwal27/RealConflict-1000`) once shortcut and human-audit checks pass.
+> **Release Status:** **`RealConflict-v1.4` (`n = 455` items, `242` connected document components)** is complete in this GitHub repository ([`v14_full.jsonl`](v14_full.jsonl), identical copy in [`results/realconflict_v14_final/v14_full.jsonl`](../../../results/realconflict_v14_final/v14_full.jsonl)) and passes all reliable automated shortcut/giveaway checks (`AUROC ≤ 0.65`). A blind 150-item 2-annotator human IAA audit sheet is prepared in [`human_audit_sample_v14.csv`](human_audit_sample_v14.csv) (human annotation pending prior to replacing archived `v1.1`/`v1.0` on Hugging Face `dhariwal27/RealConflict-1000`). Previous `v13_full.jsonl` (`n = 395`, had an IETF formatting/length shortcut) and `v1.0` files remain untouched for archival comparison only.
 
-> **Files in this GitHub directory:** **`RealConflict-v1.3` (`n = 395` items, `219` connected doc components)** is in [`v13_full.jsonl`](v13_full.jsonl) (identical copy in [`results/realconflict_v13_final/v13_full.jsonl`](../../../results/realconflict_v13_final/v13_full.jsonl), stats in [`dataset_stats.json`](dataset_stats.json)). Earlier `realconflict_1000.jsonl`, `cal.jsonl`, `dev.jsonl`, and `test.jsonl` files in this folder are archived `v1.0` files retained only for backward compatibility and should not be used for new evaluations. Active conflicts appear in 3 of 6 domains (`ietf_rfcs`, `python_peps`, `wikipedia_matched`); human IAA labeling is pending. See [`benchmarks/realconflict/README.md`](../../../benchmarks/realconflict/README.md) for full `CE-LCRC v3` + `IW-EM-LCRC` tables.
+## What Was Fixed in `v1.4` (`n = 455`)
+- **IETF RFC giveaway eliminated:** Dropped 3 non-substantive IETF errata (`v12_act_0014`, `0020`, `0031`), rebuilt 40 kept IETF conflicts using full contiguous RFC paragraphs (median length `892` chars vs. `908` for `NONE`, up from `243` in `v1.3`), rewrote 29 conflict questions so both passages disagree on the question asked, repaired 9 non-conflict IETF distractors, and added 63 pure-editorial IETF `NONE` pairs via the same paragraph extractor.
+- **Automated Giveaway Checker (`check_giveaways.py`, `AUROC ≤ 0.65` limit):** `ietf_rfcs` formatting `0.6411` (`char_ngram 0.5393`), length `0.5378`, word overlap `0.6295` (**PASS**); `python_peps` formatting `0.4683`, length `0.5877`, word overlap `0.5583` (**PASS**); `wikipedia_matched` flagged `reliable=false` (`n_neg = 11 < 15`).
+- **50/50 randomized passage order**, **`0/39` agreeing `SUPERSEDED` pairs**, **0 stray Kubernetes `scope_label`s**, and **all-item (`455/455`) unpruned + single-passage `(ans_p0, ans_p1)` answers**.
+- **Blind Human Audit Sample Ready:** [`human_audit_sample_v14.csv`](human_audit_sample_v14.csv) (`n = 150`, all `84/84` `ACTIVE_CONFLICT` items included, gold labels hidden).
 
-## What Was Fixed in `v1.3` (`n = 395`)
-- **50/50 randomized passage order** (`SUPERSEDED` `p0=stale`: `38.5%`; `NONE-hneg` `p0=distractor`: `52.9%`)
-- **`0.0%` agreeing `SUPERSEDED` pairs** (`0/39`, down from `54.4%` in `v1.2`)
-- **`0` stray Kubernetes `scope_label`s** and balanced temporal cues (`43.6%` vs `35.0%`)
-- **Shortcut-hardened:** Question-Only TF-IDF F1 = `0.256`, 4-Feat Balanced Word-Overlap F1 = `0.424`, SQuAD-2.0 UNANSWERABLE AUROC = `0.948`
-- **All-item answer sets:** `395/395` unpruned + single-passage `(ans_p0, ans_p1)` answers for full content-aware cost and conditional stale-leakage evaluation.
-
-## Reproduce Official `CE-LCRC v3` & `IW-EM-LCRC` Evaluation
+## Reproduce Official `v1.4` Evaluation
 ```bash
-python -m benchmarks.realconflict.eval_v13_celcrc_v3
+PYTHONPATH=. .venv/bin/python -m benchmarks.realconflict.eval_v13_celcrc_v3 --out-dir results/realconflict_v14_final --prefix v14
 ```
+See [`benchmarks/realconflict/README.md`](../../../benchmarks/realconflict/README.md) and [`results/V14_CHANGES_AND_FULL_REPORT.md`](../../../results/V14_CHANGES_AND_FULL_REPORT.md) for all `v1.3` vs. `v1.4` tables.
 
 ## License & Source Attribution
-Repository code and evaluation scripts remain licensed under the **MIT License** ([`LICENSE`](../../../LICENSE)). Because the `RealConflict-v1.3` dataset compilation includes passages drawn from public share-alike and open-documentation corpora, the **dataset files in this directory are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)** subject to each upstream source's license:
+Repository code and evaluation scripts remain licensed under the **MIT License** ([`LICENSE`](../../../LICENSE)). Because the `RealConflict-v1.4` dataset compilation includes passages drawn from public share-alike and open-documentation corpora, the **dataset files in this directory are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)** subject to each upstream source's license:
 
 - **Wikipedia / WikiContradict excerpts:** CC BY-SA 4.0
 - **GitLab Handbook excerpts:** CC BY-SA 4.0
