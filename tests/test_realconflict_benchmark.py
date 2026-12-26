@@ -413,5 +413,82 @@ def test_conditional_zero_risk_loophole_closed_and_carbon_fixes() -> None:
     import benchmarks.realconflict.run_v12_full_a100 as _mod_v12  # noqa: F401
 
 
+def test_ce_lcrc_v3_iw_em_and_permutation_invariance() -> None:
+    from benchmarks.realconflict.ce_lcrc import (
+        DEFAULT_COST_MATRIX,
+        L_CRC_MATRIX,
+        TYPES,
+        body_temporal_winner,
+        calibrate_lagrangian_crc,
+        calibrate_weighted_lagrangian_crc,
+        fg_nonlinear_features,
+        saerens_em_prior_adapt,
+    )
+
+    # 1. fg_nonlinear_features MUST be strictly permutation-invariant under swapping Passage 1 <-> Passage 2
+    f_fwd = {"a1_llm": 0.91, "a2_llm": 0.27, "k_raw": 0.72, "k_scoped": 0.14, "s_llm": 0.68, "t_llm": 0.22}
+    f_swp = {"a1_llm": 0.27, "a2_llm": 0.91, "k_raw": 0.72, "k_scoped": 0.14, "s_llm": 0.68, "t_llm": 0.22}
+    d_fwd = {"s_ans_1": 0.85, "s_ans_2": 0.19}
+    d_swp = {"s_ans_1": 0.19, "s_ans_2": 0.85}
+    v_fwd = fg_nonlinear_features(f_fwd, d_fwd)
+    v_swp = fg_nonlinear_features(f_swp, d_swp)
+    assert all(abs(a - b) < 1e-12 for a, b in zip(v_fwd, v_swp)), "fg_nonlinear_features must be permutation-invariant!"
+
+    # 2. Body-text monotonic spec-ID ordering must prefer RFC 9810 (2021) over RFC 4210 (1994) regardless of slot order
+    t_old = "A DER-encoded [ITU.X690.1994] PKIMessage [RFC4210] is sent as HTTP POST."
+    t_new = "A DER-encoded [ITU.X690.2021] PKIMessage (Section 5.1 of [RFC9810]) MUST be sent."
+    assert body_temporal_winner(t_old, t_new, fallback_idx=0) == 1
+    assert body_temporal_winner(t_new, t_old, fallback_idx=1) == 0
+
+    # 3. Saerens EM must recover shifted 60% NONE prior from unlabeled posteriors (ZERO target labels)
+    pi_cal = {t: 0.20 for t in TYPES}
+    # Synthetic test stream: 60% strongly NONE, 10% each other class
+    te_probs = (
+        [{t: (0.88 if t == "NONE" else 0.03) for t in TYPES} for _ in range(60)]
+        + [{t: (0.88 if t == ct else 0.03) for t in TYPES} for ct in TYPES if ct != "NONE" for _ in range(10)]
+    )
+    adapted, pi_hat = saerens_em_prior_adapt(te_probs, pi_cal)
+    assert pi_hat["NONE"] > 0.55, f"Expected EM to recover ~0.60 NONE prior, got {pi_hat}"
+    assert all(abs(sum(p.values()) - 1.0) < 1e-6 for p in adapted)
+
+    # 4. Importance-weighted L-CRC with uniform weights [1.0]*n must match unweighted calibrate_lagrangian_crc
+    p_dummy = EvidencePassage(
+        passage_id="p1",
+        doc_id="d1",
+        domain=Domain.IETF_RFCS,
+        title="RFC",
+        raw_text="Example text.",
+        header_free_text="Example text.",
+        role="current",
+        provenance=Provenance(
+            source_name="IETF",
+            url="https://example.org",
+            license="IETF Trust",
+            identifier="RFC-1",
+            sha256_raw=sha256_text("Example text."),
+        ),
+    )
+    items = [
+        RealConflictItem(
+            query_id=f"q_{i}",
+            domain=Domain.IETF_RFCS,
+            split="cal",
+            group_id=f"g_{i}",
+            query="Test query?",
+            conflict_type=ct,
+            gold_action=CONFLICT_TO_ACTION[ct],
+            passages=[p_dummy],
+            gold_answer="Ans",
+            verification=VerificationRecord(label_certification="source_metadata_certified"),
+        )
+        for i, ct in enumerate(ConflictType)
+    ]
+    posts = [{t: (0.6 if t == "NONE" else 0.1) for t in TYPES} for _ in items]
+    lam_unw = calibrate_lagrangian_crc(items, posts, alpha=0.25, risk_matrix=L_CRC_MATRIX, cost_matrix=DEFAULT_COST_MATRIX)
+    lam_w1 = calibrate_weighted_lagrangian_crc(items, posts, alpha=0.25, weights=[1.0] * len(items), risk_matrix=L_CRC_MATRIX, cost_matrix=DEFAULT_COST_MATRIX)
+    assert abs(lam_unw - lam_w1) < 1e-4, f"Unit-weight IW-LCRC ({lam_w1}) must match unweighted L-CRC ({lam_unw})"
+
+
+
 
 

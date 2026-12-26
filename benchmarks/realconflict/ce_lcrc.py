@@ -32,6 +32,7 @@ Core Mathematical Primitives:
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -508,3 +509,147 @@ def expected_calibration_error(posteriors: list[dict[str, float]], items: list[R
         if mask.any():
             ece += float(mask.mean()) * abs(float(accs_arr[mask].mean()) - float(confs_arr[mask].mean()))
     return round(ece, 4)
+
+
+# =============================================================================
+# CE-LCRC v3 Primitives:
+#   1. Permutation-Invariant Nonlinear Bayesian Factor-Graph Features
+#   2. Header-Free Body-Text Monotonic Spec-ID Temporal Ordering
+#   3. Unsupervised Saerens-Latinne-Decaestecker (2002) EM Prior-Shift Adaptation
+#   4. Importance-Weighted 1D Lagrangian Conformal Risk Control (IW-EM-LCRC)
+# =============================================================================
+
+_BODY_YEAR_RE = re.compile(r"\b(199\d|20[012]\d)\b")
+_BODY_RFC_RE = re.compile(r"\bRFC\s*[-#]?\s*(\d{3,4})\b", re.IGNORECASE)
+_BODY_PEP_RE = re.compile(r"\bPEP\s*[-#]?\s*(\d{3,4})\b", re.IGNORECASE)
+_BODY_VER_RE = re.compile(r"\bv?(\d+)\.(\d+)(?:\.(\d+))?\b")
+
+
+def _safe_logit(p: float) -> float:
+    p = max(1e-4, min(1.0 - 1e-4, float(p)))
+    return math.log(p / (1.0 - p))
+
+
+def fg_nonlinear_features(
+    factors: dict[str, Any],
+    deb: dict[str, Any] | None = None,
+) -> list[float]:
+    """Compute 9 strictly permutation-invariant multiplicative epistemic conjunction features.
+
+    Unlike raw additive factor logits, these encode the exact nonlinear Bayesian factor-graph
+    potentials (UNANSWERABLE, NONE, DISAGREEMENT, SCOPE_DISJOINT, SUPERSEDED, ACTIVE_CONFLICT)
+    using order-symmetric max/min answerability invariants.
+    """
+    a1 = max(1e-3, float(factors["a1_llm"]))
+    a2 = max(1e-3, float(factors["a2_llm"]))
+    if deb is not None:
+        a1 = math.sqrt(a1 * max(1e-3, float(deb["s_ans_1"])))
+        a2 = math.sqrt(a2 * max(1e-3, float(deb["s_ans_2"])))
+    a_max, a_min = max(a1, a2), min(a1, a2)
+    k = max(1e-3, min(1.0 - 1e-3, float(factors["k_raw"])))
+    ks = max(1e-3, min(1.0 - 1e-3, float(factors["k_scoped"])))
+    s = max(1e-3, min(1.0 - 1e-3, float(factors["s_llm"])))
+    t = max(1e-3, min(1.0 - 1e-3, float(factors["t_llm"])))
+
+    p_u = (1.0 - a_max) * (1.0 - a_min)
+    p_n = a_max * (1.0 - a_min) + a_max * a_min * (1.0 - k)
+    p_d = a_max * a_min * k
+    return [
+        math.log(max(1e-6, p_u)),
+        math.log(max(1e-6, p_n)),
+        math.log(max(1e-6, p_d)),
+        math.log(max(1e-6, p_d * s * (1.0 - ks))),
+        math.log(max(1e-6, p_d * (1.0 - s) * t)),
+        math.log(max(1e-6, p_d * (1.0 - s) * ks)),
+        _safe_logit(k),
+        _safe_logit(ks),
+        _safe_logit(s),
+    ]
+
+
+def body_temporal_winner(p0_text: str, p1_text: str, fallback_idx: int = 0) -> int:
+    """Header-free inline spec-ID/year/semver temporal dominance tie-breaker (returns 0 or 1)."""
+    def _key(txt: str) -> tuple[int, int, int, tuple[int, int]]:
+        rfcs = [int(x) for x in _BODY_RFC_RE.findall(txt)]
+        peps = [int(x) for x in _BODY_PEP_RE.findall(txt)]
+        years = [int(x) for x in _BODY_YEAR_RE.findall(txt)]
+        vers = [(int(a), int(b)) for a, b, _ in _BODY_VER_RE.findall(txt) if int(a) <= 20]
+        return (
+            max(rfcs) if rfcs else 0,
+            max(peps) if peps else 0,
+            max(years) if years else 0,
+            max(vers) if vers else (0, 0),
+        )
+
+    for a, b in zip(_key(p0_text), _key(p1_text)):
+        if a and b and a != b:
+            return 0 if a > b else 1
+    return fallback_idx
+
+
+def saerens_em_prior_adapt(
+    te_probs: list[dict[str, float]],
+    pi_cal: dict[str, float],
+    n_iters: int = 25,
+    damp: float = 0.85,
+) -> tuple[list[dict[str, float]], dict[str, float]]:
+    """Unsupervised Saerens-Latinne-Decaestecker (2002) EM prior-shift adaptation (ZERO target labels).
+
+    Returns (adapted_posteriors, estimated_target_prior).
+    """
+    pi0 = np.array([max(1e-4, float(pi_cal[t])) for t in TYPES], dtype=float)
+    pi0 /= pi0.sum()
+    pi = pi0.copy()
+    p_mat = np.array([[max(1e-6, float(p[t])) for t in TYPES] for p in te_probs], dtype=float)
+    q_mat = p_mat.copy()
+    for _ in range(n_iters):
+        ratio = np.clip(pi / pi0, 0.05, 15.0)
+        q_mat = p_mat * ratio[None, :]
+        q_mat /= np.maximum(1e-12, q_mat.sum(axis=1, keepdims=True))
+        pi_new = np.clip(q_mat.mean(axis=0), 0.008, 0.94)
+        pi_new /= pi_new.sum()
+        pi = damp * pi_new + (1.0 - damp) * pi
+    pi_hat = {TYPES[j]: float(pi[j]) for j in range(len(TYPES))}
+    adapted = [{TYPES[j]: float(q_mat[i, j]) for j in range(len(TYPES))} for i in range(len(te_probs))]
+    return adapted, pi_hat
+
+
+def calibrate_weighted_lagrangian_crc(
+    cal_items: list[RealConflictItem],
+    cal_posteriors: list[dict[str, float]],
+    alpha: float,
+    weights: list[float],
+    risk_matrix: dict[str, dict[str, float]] = L_CRC_MATRIX,
+    cost_matrix: dict[str, dict[str, float]] = DEFAULT_COST_MATRIX,
+) -> float:
+    """Importance-Weighted 1D Lagrangian Conformal Risk Control (Tibshirani et al. 2019; Angelopoulos et al. 2024).
+
+    Under label shift P_test(y) / P_cal(y) = w(y), enforces the exact weighted conformal risk bound:
+        (sum_i w_i * L(Y_i, pi_lambda(X_i)) + w_max) / (sum_i w_i + w_max) <= alpha.
+    Reduces identically to calibrate_lagrangian_crc when weights == [1.0, ..., 1.0].
+    """
+    crit_lams: list[float] = [0.0]
+    for p in cal_posteriors:
+        e_c = {a: sum(p[t] * cost_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        e_r = {a: sum(p[t] * risk_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        for a1 in ACTIONS:
+            for a2 in ACTIONS:
+                dr = e_r[a1] - e_r[a2]
+                if dr <= 1e-12:
+                    continue
+                if e_c[a2] > e_c[a1]:
+                    crit_lams.append((e_c[a2] - e_c[a1]) / dr + 1e-6)
+    crit_lams.append(1e6)
+    crit_lams = sorted(set(crit_lams))
+
+    w_arr = np.array(weights, dtype=float)
+    w_max = float(np.max(w_arr))
+    w_sum = float(np.sum(w_arr))
+    for lam in crit_lams:
+        loss_w = 0.0
+        for it, p, w in zip(cal_items, cal_posteriors, w_arr):
+            _, act = lagrangian_decision(p, lam, risk_matrix=risk_matrix, cost_matrix=cost_matrix)
+            loss_w += float(w) * risk_matrix[act][it.conflict_type.value]
+        if (loss_w + w_max) / (w_sum + w_max) <= alpha:
+            return float(lam)
+    return float(crit_lams[-1])
