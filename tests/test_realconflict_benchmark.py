@@ -627,6 +627,34 @@ def test_v16_rank_fusion_2d_ltt_and_topk_aggregation() -> None:
     assert lam_ltt >= lam_crc
 
 
+def test_v14_giveaway_checker_passes_and_catches_shortcuts() -> None:
+    """Task 2D regression test: v1.3 fails giveaway check while v1.4 passes all reliable domains <= 0.65."""
+    from pathlib import Path
+
+    from benchmarks.realconflict.check_giveaways import evaluate_giveaways
+
+    v13_path = Path("results/realconflict_v13_final/v13_full.jsonl")
+    v14_path = Path("results/realconflict_v14_final/v14_full.jsonl")
+    assert v14_path.exists(), "v14_full.jsonl must exist"
+
+    rep_v14 = evaluate_giveaways(v14_path)
+    assert rep_v14["all_reliable_pass"] is True
+    for dom in ("ietf_rfcs", "python_peps"):
+        d = rep_v14["domains"][dom]
+        assert d["reliable"] is True
+        assert d["start_end_formatting"]["max"] <= 0.65
+        assert d["passage_length"]["max"] <= 0.65
+        assert d["word_overlap"]["max"] <= 0.65
+    assert rep_v14["domains"]["wikipedia_matched"]["reliable"] is False
+
+    # Verify checker genuinely catches v1.3's known IETF formatting/length shortcuts
+    if v13_path.exists():
+        rep_v13 = evaluate_giveaways(v13_path)
+        assert rep_v13["all_reliable_pass"] is False
+        assert rep_v13["domains"]["ietf_rfcs"]["start_end_formatting"]["max"] > 0.90
+
+
+
 
 
 

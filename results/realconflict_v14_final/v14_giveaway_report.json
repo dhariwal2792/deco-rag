@@ -1,0 +1,81 @@
+{
+  "dataset": "results/realconflict_v14_final/v14_full.jsonl",
+  "n_total": 455,
+  "auroc_limit": 0.65,
+  "domains": {
+    "ietf_rfcs": {
+      "n_items": 161,
+      "n_pos": 40,
+      "n_neg": 121,
+      "n_groups": 54,
+      "n_splits": 5,
+      "reliable": true,
+      "start_end_formatting": {
+        "char_ngram_logreg": 0.5393,
+        "struct_logreg": 0.6411,
+        "max": 0.6411
+      },
+      "passage_length": {
+        "logreg": 0.5114,
+        "rf_d3": 0.5378,
+        "max": 0.5378
+      },
+      "word_overlap": {
+        "logreg": 0.6295,
+        "rf_d3": 0.6097,
+        "max": 0.6295
+      },
+      "pass": true
+    },
+    "python_peps": {
+      "n_items": 110,
+      "n_pos": 11,
+      "n_neg": 99,
+      "n_groups": 52,
+      "n_splits": 5,
+      "reliable": true,
+      "start_end_formatting": {
+        "char_ngram_logreg": 0.4187,
+        "struct_logreg": 0.4683,
+        "max": 0.4683
+      },
+      "passage_length": {
+        "logreg": 0.5877,
+        "rf_d3": 0.5395,
+        "max": 0.5877
+      },
+      "word_overlap": {
+        "logreg": 0.5152,
+        "rf_d3": 0.5583,
+        "max": 0.5583
+      },
+      "pass": true
+    },
+    "wikipedia_matched": {
+      "n_items": 44,
+      "n_pos": 33,
+      "n_neg": 11,
+      "n_groups": 43,
+      "n_splits": 5,
+      "reliable": false,
+      "start_end_formatting": {
+        "char_ngram_logreg": 0.741,
+        "struct_logreg": 0.7314,
+        "max": 0.741
+      },
+      "passage_length": {
+        "logreg": 0.8733,
+        "rf_d3": 0.8871,
+        "max": 0.8871
+      },
+      "word_overlap": {
+        "logreg": 0.9559,
+        "rf_d3": 0.8898,
+        "max": 0.9559
+      },
+      "pass": false,
+      "note": "Low non-conflict sample size (n_neg=11 < 15); AUROC unreliable"
+    }
+  },
+  "all_reliable_pass": true
+}
