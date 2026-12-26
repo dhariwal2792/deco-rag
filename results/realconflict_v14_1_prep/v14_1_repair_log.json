@@ -1,9 +1,14 @@
 {
   "source": "results/realconflict_v14_final/v14_full.jsonl",
   "n_v14": 455,
-  "n_v14_1": 437,
-  "dropped_count": 18,
+  "n_v14_1": 436,
+  "dropped_count": 19,
   "dropped_items": [
+    {
+      "query_id": "v12_act_0027",
+      "domain": "ietf_rfcs",
+      "reason": "RFC 4293 EID 3529 applies to ipIfStatsOutFragCreates, not ipSystemStatsOutFragReqds; prior paragraph match pasted its correction into the wrong MIB object."
+    },
     {
       "query_id": "v12_act_0035",
       "domain": "ietf_rfcs",
@@ -95,7 +100,7 @@
       "reason": "Bonnie Bedelia (wc_130): both passages say divorced Ken Luber in 1980; Jay Telfer is an omission rather than explicit denial."
     }
   ],
-  "ietf_dates_updated_passages": 318,
+  "ietf_dates_updated_passages": 316,
   "wiki_untruncated_items": [
     "v12_act_0101",
     "v12_act_0107",
@@ -136,23 +141,42 @@
     "v12_act_0149",
     "v12_act_0154"
   ],
+  "claims_updated": [
+    "v12_act_0067",
+    "v12_act_0077",
+    "v12_act_0108",
+    "v12_act_0110",
+    "v12_act_0111",
+    "v12_act_0115",
+    "v12_act_0119",
+    "v12_act_0123",
+    "v12_act_0125",
+    "v12_act_0126",
+    "v12_act_0134",
+    "v12_act_0143",
+    "v12_act_0145",
+    "v12_act_0148",
+    "v12_act_0149",
+    "v12_act_0153",
+    "v12_act_0154"
+  ],
   "by_domain": {
     "gitlab_handbook": 50,
-    "ietf_rfcs": 159,
+    "ietf_rfcs": 158,
     "kubernetes_docs": 35,
     "legal_privacy": 55,
     "python_peps": 102,
     "wikipedia_matched": 36
   },
   "by_class": {
-    "ACTIVE_CONFLICT": 66,
+    "ACTIVE_CONFLICT": 65,
     "NONE": 170,
     "SCOPE_DISJOINT": 61,
     "SUPERSEDED": 39,
     "UNANSWERABLE": 101
   },
   "active_conflict_by_domain": {
-    "ietf_rfcs": 38,
+    "ietf_rfcs": 37,
     "python_peps": 3,
     "wikipedia_matched": 25
   }

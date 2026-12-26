@@ -631,9 +631,13 @@ def test_v14_giveaway_checker_passes_and_catches_shortcuts() -> None:
     """Task 2D + v1.4.1 Step 3/4 regression test:
     - v1.3 fails formatting giveaway (>0.90)
     - v1.4 passes Track A text giveaways but FAILS Track B metadata_dates (>0.95 same-date leak)
-    - v1.4.1 fixes metadata_dates (<=0.65) and metadata_active_vs_none (<=0.65)
-    - human_audit_sample_v14.csv is strictly blind (opaque AUDIT_### IDs, zero dates, zero gold)
+    - v1.4.1 fixes metadata_dates (<=0.65), formatting (<=0.65), length (<=0.65), and
+      metadata_active_vs_none (<=0.65), while honestly recording its narrow word_overlap miss
+      in all_reliable_pass (limit 0.65 is NOT loosened)
+    - human_audit_sample_v14.csv is blind (AUDIT_### IDs, zero v12_* leaks, real dates on
+      non-Wikipedia rows so SUPERSEDED is judgeable, blank dates on Wikipedia rows)
     """
+    import csv
     from pathlib import Path
 
     from benchmarks.realconflict.check_giveaways import evaluate_giveaways
@@ -656,9 +660,13 @@ def test_v14_giveaway_checker_passes_and_catches_shortcuts() -> None:
         rep_v14_1 = evaluate_giveaways(v14_1_path)
         d141_ietf = rep_v14_1["domains"]["ietf_rfcs"]
         assert d141_ietf["reliable"] is True
+        assert d141_ietf["start_end_formatting"]["max"] <= 0.65
+        assert d141_ietf["passage_length"]["max"] <= 0.65
         assert d141_ietf["metadata_dates"]["max"] <= 0.65
         assert d141_ietf["metadata_active_vs_none"]["max"] <= 0.65
         assert d141_ietf["pass_metadata_dates"] is True
+        # Honest check: all_reliable_pass must reflect actual word_overlap vs strict 0.65 limit
+        assert rep_v14_1["all_reliable_pass"] == (d141_ietf["word_overlap"]["max"] <= 0.65)
 
     # Verify checker genuinely catches v1.3's known IETF formatting/length shortcuts
     if v13_path.exists():
@@ -666,13 +674,20 @@ def test_v14_giveaway_checker_passes_and_catches_shortcuts() -> None:
         assert rep_v13["all_reliable_pass"] is False
         assert rep_v13["domains"]["ietf_rfcs"]["start_end_formatting"]["max"] > 0.90
 
-    # Verify Step 4 blind human audit sheet has zero ID/date/gold leaks
+    # Verify blind human audit sheet: opaque IDs, real non-Wiki dates, blank Wiki dates, zero leaks
     audit_csv = Path("data/benchmarks/realconflict_1000/human_audit_sample_v14.csv")
     if audit_csv.exists():
         txt = audit_csv.read_text(encoding="utf-8")
-        assert txt.startswith("audit_id,domain,query,passage_1_header_free,passage_2_header_free,")
-        for leaked in ("v12_act", "v12_sup", "v12_scope", "v12_none", "v12_unans", "v14_ietf_ed", "passage_1_date", "passage_2_date"):
+        assert txt.startswith("audit_id,domain,query,passage_1_date,passage_1_header_free,passage_2_date,passage_2_header_free,")
+        for leaked in ("v12_act", "v12_sup", "v12_scope", "v12_none", "v12_unans", "v14_ietf_ed"):
             assert leaked not in txt, f"Blinding leak found in audit CSV: {leaked}"
+        with audit_csv.open("r", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        assert len(rows) == 150
+        wiki_rows = [r for r in rows if r["domain"] == "wikipedia_matched"]
+        non_wiki_with_dates = [r for r in rows if r["domain"] != "wikipedia_matched" and (r["passage_1_date"] or r["passage_2_date"])]
+        assert wiki_rows and all(r["passage_1_date"] == "" and r["passage_2_date"] == "" for r in wiki_rows)
+        assert len(non_wiki_with_dates) > 50
 
 
 def test_phase5b_grouped_lagrangian_crc() -> None:

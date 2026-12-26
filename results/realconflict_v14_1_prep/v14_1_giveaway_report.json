@@ -1,49 +1,49 @@
 {
   "dataset": "results/realconflict_v14_1_prep/v14_1_full.jsonl",
-  "n_total": 437,
+  "n_total": 436,
   "auroc_limit": 0.65,
   "domains": {
     "ietf_rfcs": {
-      "n_items": 159,
-      "n_pos": 38,
+      "n_items": 158,
+      "n_pos": 37,
       "n_neg": 121,
       "n_groups": 53,
       "n_splits": 5,
       "reliable": true,
       "start_end_formatting": {
-        "char_ngram_logreg": 0.5207,
-        "struct_logreg": 0.6359,
-        "max": 0.6359
+        "char_ngram_logreg": 0.4445,
+        "struct_logreg": 0.647,
+        "max": 0.647
       },
       "passage_length": {
-        "logreg": 0.5381,
-        "rf_d3": 0.6074,
-        "max": 0.6074
+        "logreg": 0.5283,
+        "rf_d3": 0.5294,
+        "max": 0.5294
       },
       "word_overlap": {
-        "logreg": 0.6707,
-        "rf_d3": 0.589,
-        "max": 0.6707
+        "logreg": 0.6529,
+        "rf_d3": 0.5997,
+        "max": 0.6529
       },
       "metadata_dates": {
-        "logreg": 0.6307,
-        "rf_d3": 0.6011,
-        "max": 0.6307
+        "logreg": 0.613,
+        "rf_d3": 0.5888,
+        "max": 0.613
       },
       "metadata_status_scope": {
-        "logreg": 0.6125,
-        "rf_d3": 0.6125,
-        "max": 0.6125
+        "logreg": 0.6183,
+        "rf_d3": 0.6183,
+        "max": 0.6183
       },
       "metadata_all": {
-        "logreg": 0.7082,
-        "rf_d3": 0.6983,
-        "max": 0.7082
+        "logreg": 0.6834,
+        "rf_d3": 0.6658,
+        "max": 0.6834
       },
       "metadata_active_vs_none": {
-        "logreg": 0.61,
-        "rf_d3": 0.6446,
-        "max": 0.6446
+        "logreg": 0.5988,
+        "rf_d3": 0.6193,
+        "max": 0.6193
       },
       "pass_text": false,
       "pass_metadata_dates": true,
