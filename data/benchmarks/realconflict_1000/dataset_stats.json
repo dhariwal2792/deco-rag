@@ -1,50 +1,39 @@
 {
-  "benchmark_name": "RealConflict-1000",
-  "version": "1.0.0",
-  "total_candidates_mined": 1225,
-  "passed_generation_and_grounding": 1158,
-  "total_verified_items": 1151,
-  "unique_document_groups": 1011,
-  "header_leak_count": 0,
-  "document_disjoint_splits_verified": true,
-  "splits": {
-    "test": 742,
-    "dev": 162,
-    "cal": 247
-  },
+  "benchmark_name": "RealConflict-v1.3",
+  "version": "1.3.0",
+  "active_file": "v13_full.jsonl",
+  "total_items": 395,
+  "connected_doc_components": 219,
   "by_domain": {
-    "gitlab_handbook": 198,
-    "ietf_rfcs": 213,
-    "kubernetes_docs": 160,
-    "legal_privacy": 163,
-    "python_peps": 202,
-    "wikipedia_matched": 215
+    "gitlab_handbook": 50,
+    "ietf_rfcs": 101,
+    "kubernetes_docs": 35,
+    "legal_privacy": 55,
+    "python_peps": 110,
+    "wikipedia_matched": 44
   },
   "by_conflict_type": {
-    "NONE": 240,
-    "SCOPE_DISJOINT": 208,
-    "SUPERSEDED": 233,
-    "UNANSWERABLE": 247,
-    "ACTIVE_CONFLICT": 223
+    "ACTIVE_CONFLICT": 87,
+    "NONE": 107,
+    "SCOPE_DISJOINT": 61,
+    "SUPERSEDED": 39,
+    "UNANSWERABLE": 101
   },
   "by_gold_action": {
-    "ANSWER": 473,
-    "CONDITIONAL": 208,
-    "ABSTAIN": 247,
-    "ESCALATE_CONFLICT": 223
+    "ABSTAIN": 101,
+    "ANSWER": 146,
+    "CONDITIONAL": 61,
+    "ESCALATE_CONFLICT": 87
   },
-  "by_certification": {
-    "source_metadata_certified": 1004,
-    "human_annotated_upstream": 147
-  },
-  "cross_family_agreement": {
-    "generator_model": "qwen2.5:7b",
-    "verifier_model": "llama3.1:8b",
-    "raw_n": 1158,
-    "raw_exact_agreement": 0.6088,
-    "raw_cohen_kappa": 0.5064,
-    "kept_n": 1151,
-    "kept_exact_agreement": 0.6108,
-    "kept_cohen_kappa": 0.509
-  }
+  "active_conflict_domains": [
+    "ietf_rfcs",
+    "python_peps",
+    "wikipedia_matched"
+  ],
+  "legacy_v1_0_archived_files": [
+    "realconflict_1000.jsonl",
+    "cal.jsonl",
+    "dev.jsonl",
+    "test.jsonl"
+  ]
 }

@@ -23,15 +23,19 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from sklearn.linear_model import LogisticRegression
 
 from benchmarks.realconflict.ce_lcrc import (
-    calibrate_2d_ltt,
+    L_CRC_MATRIX,
+    calibrate_fixed_sequence_ltt,
+    calibrate_lagrangian_crc,
     fg_nonlinear_features,
+    lagrangian_decision,
     make_doc_disjoint_stratified_split,
 )
 from benchmarks.realconflict.eval_harness import score_predictions
 from benchmarks.realconflict.eval_v13_celcrc_v3 import _eval_v3_split, _f_deb, _f_mono
-from benchmarks.realconflict.run_v12_smoke_gpu import BAL_C
+from benchmarks.realconflict.run_v12_smoke_gpu import BAL_C, UTIL_C
 from benchmarks.realconflict.schema import RealConflictItem
 from decorag.eval.metrics import crc_controlled_risk_loss, epistemic_risk_loss
 from decorag.eval.runner import load_benchmark_bundle
@@ -44,6 +48,7 @@ from decorag.reasoning.conformal import (
     calibrate_4state_crc,
     calibrate_binary_crc,
     calibrate_cluster_4state_crc,
+    map_lambda_to_thresholds,
     predict_4state_action,
 )
 from decorag.schemas import EpistemicAction, QueryRequest
@@ -61,26 +66,19 @@ def _binom_upper_p(k: int, n: int, alpha: float) -> float:
     return min(1.0, sum(math.exp(ln_f - math.lgamma(j + 1) - math.lgamma(n - j + 1) + j * log_a + (n - j) * log_1a) for j in range(k + 1)))
 
 
-def _calibrate_2d_ltt_scopeconflict(cal: list[CalibrationPoint], alpha: float, delta: float = 0.10) -> tuple[float, float]:
-    g_cov = [round(float(x), 3) for x in np.linspace(0.10, 0.90, 9)]
-    g_conf = [round(float(x), 3) for x in np.linspace(0.20, 0.95, 9)]
+def _calibrate_1d_fs_ltt_scopeconflict(cal: list[CalibrationPoint], alpha: float, delta: float = 0.10) -> tuple[float, float]:
+    """Fixed-Sequence 1D Learn-then-Test along the exact same monotone lambda path as 4-CRC (no Bonferroni penalty)."""
+    grid = list(np.append(np.linspace(0.0, 1.0, 101), 1.0 + 1e-6))[::-1]
     n = len(cal)
-    p_thr = delta / (len(g_cov) * len(g_conf))
-    best = (1.0 + 1e-6, 0.0)
-    best_ans = -1.0
-    for lc in g_cov:
-        for lf in g_conf:
-            errs, ans = 0, 0
-            for p in cal:
-                pr = predict_4state_action(p.coverage_score, p.conflict_score, p.has_scope_split, lc, lf)
-                if crc_controlled_risk_loss(p.expected_action, pr) > 0.5:
-                    errs += 1
-                if pr in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL):
-                    ans += 1
-            if _binom_upper_p(errs, n, alpha) <= p_thr and ans / max(1, n) > best_ans:
-                best_ans = ans / max(1, n)
-                best = (lc, lf)
-    return best
+    chosen = float(grid[0])
+    for lam in grid:
+        lc, lf = map_lambda_to_thresholds(float(lam))
+        errs = sum(1 for p in cal if crc_controlled_risk_loss(p.expected_action, predict_4state_action(p.coverage_score, p.conflict_score, p.has_scope_split, lc, lf)) > 0.5)
+        if _binom_upper_p(errs, n, alpha) <= delta:
+            chosen = float(lam)
+        else:
+            break
+    return map_lambda_to_thresholds(chosen)
 
 
 def run_scopeconflict_doc_disjoint_and_ltt(dataset_path: Path, n_seeds: int = 20) -> dict[str, Any]:
@@ -187,13 +185,13 @@ def run_scopeconflict_doc_disjoint_and_ltt(dataset_path: Path, n_seeds: int = 20
             m["cabin_l_full"].append(float(np.mean([epistemic_risk_loss(p.expected_action, pr) for p, pr in zip(d_test, ca_preds)])))
             m["cabin_acc"].append(float(np.mean([1.0 if p.expected_action == pr else 0.0 for p, pr in zip(d_test, ca_preds)])))
 
-            # 2D Learn-then-Test (LTT, Angelopoulos et al. 2021)
-            lc_ltt, lf_ltt = _calibrate_2d_ltt_scopeconflict(d_cal, alpha=alpha, delta=0.10)
+            # Fair Fixed-Sequence 1D Learn-then-Test (Angelopoulos et al., 2025, delta=0.10, no Bonferroni)
+            lc_ltt, lf_ltt = _calibrate_1d_fs_ltt_scopeconflict(d_cal, alpha=alpha, delta=0.10)
             ltt_preds = [predict_4state_action(p.coverage_score, p.conflict_score, p.has_scope_split, lc_ltt, lf_ltt) for p in d_test]
-            m["ltt2d_l_crc"].append(float(np.mean([crc_controlled_risk_loss(p.expected_action, pr) for p, pr in zip(d_test, ltt_preds)])))
-            m["ltt2d_acc"].append(float(np.mean([1.0 if p.expected_action == pr else 0.0 for p, pr in zip(d_test, ltt_preds)])))
+            m["fs_ltt_l_crc"].append(float(np.mean([crc_controlled_risk_loss(p.expected_action, pr) for p, pr in zip(d_test, ltt_preds)])))
+            m["fs_ltt_acc"].append(float(np.mean([1.0 if p.expected_action == pr else 0.0 for p, pr in zip(d_test, ltt_preds)])))
             ltt_ans = [(p, pr) for p, pr in zip(d_test, ltt_preds) if p.expected_action in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL)]
-            m["ltt2d_util"].append(sum(1.0 for p, pr in ltt_ans if pr == p.expected_action) / max(1, len(ltt_ans)))
+            m["fs_ltt_util"].append(sum(1.0 for p, pr in ltt_ans if pr == p.expected_action) / max(1, len(ltt_ans)))
 
             # Coverage-Only Binary CRC (Full-Loss)
             b_cal, b_test = [bin_pts[i] for i in cal_i], [bin_pts[i] for i in test_i]
@@ -215,48 +213,40 @@ def run_realconflict_ltt_and_topk(n_seeds: int = 20) -> dict[str, Any]:
     p0p1 = json.loads((out_dir / "v13_qwen25_7b_p0p1_answers.json").read_text())
     ans_map, ans_p0, ans_p1 = q["answers"], p0p1["ans_p0"], p0p1["ans_p1"]
 
-    # Experiment 2: 4-Action 2D LTT (Angelopoulos et al. 2025) on RealConflict-v1.3 (PAC 1-delta=0.90)
-    # Routes high-scope non-abstained/non-escalated items to CONDITIONAL for full 4-action parity.
+    # Experiment 2: Fair Fixed-Sequence 1D LTT (delta=0.10, PAC) vs. ExactSplit CRC (marginal E[L]<=alpha)
+    # on the EXACT SAME CE-LCRC v3 Qwen-7B+DeB posterior!
+    fn_q_fg = lambda qid: _f_mono(qid, q) + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)
     ltt_res: dict[str, list[dict[str, float]]] = defaultdict(list)
     for seed in range(n_seeds):
         cal, test = make_doc_disjoint_stratified_split(items, seed=seed, cal_frac=0.35)
-        for tag, cov_fn, conf_fn, scope_fn in [
-            (
-                "2D_LTT_4Action_DeBERTa (a=0.10, d=0.10)",
-                lambda it: float(sigs[it.query_id]["s_ans_max"]),
-                lambda it: float(sigs[it.query_id]["s_ans_1"] * sigs[it.query_id]["s_ans_2"] * max(sigs[it.query_id]["qf_claim_min"], sigs[it.query_id]["qf_pass_min"])),
-                lambda it: float(sigs[it.query_id]["nli_h_scope"]),
-            ),
-            (
-                "2D_LTT_4Action_QwenFactors (a=0.10, d=0.10)",
-                lambda it: max(float(q["factors"][it.query_id]["a1_llm"]), float(q["factors"][it.query_id]["a2_llm"])),
-                lambda it: float(q["factors"][it.query_id]["a1_llm"] * q["factors"][it.query_id]["a2_llm"] * q["factors"][it.query_id]["k_raw"]),
-                lambda it: float(q["factors"][it.query_id]["s_llm"]),
-            ),
-        ]:
-            lc, lf = calibrate_2d_ltt(
-                cal,
-                [cov_fn(it) for it in cal],
-                [conf_fn(it) for it in cal],
-                alpha=0.10,
-                delta=0.10,
-                scope_scores=[scope_fn(it) for it in cal],
-                scope_thresh=0.50,
-            )
-            preds = []
-            for it in test:
-                if cov_fn(it) < lc:
-                    pt, pa = "UNANSWERABLE", "ABSTAIN"
-                elif conf_fn(it) >= lf:
-                    pt, pa = "ACTIVE_CONFLICT", "ESCALATE_CONFLICT"
-                elif scope_fn(it) >= 0.50:
-                    pt, pa = "SCOPE_DISJOINT", "CONDITIONAL"
-                else:
-                    pt, pa = "NONE", "ANSWER"
-                preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans_map[it.query_id] if pa in ("ANSWER", "CONDITIONAL") else ""})
-            sc = score_predictions(test, preds)
-            cost = float(np.mean([BAL_C[p["pred_action"]][it.conflict_type.value] for it, p in zip(test, preds)]))
-            ltt_res[tag].append({"acc": sc["action_acc"], "l_crc": sc["l_crc"], "cost": cost, "ans_rt": sc["answer_rate_on_answerable"]})
+        cal_fit, cal_crc = make_doc_disjoint_stratified_split(cal, seed=77, cal_frac=0.50)
+        xf = np.array([fn_q_fg(it.query_id) for it in cal_fit], dtype=float)
+        yf = np.array([it.conflict_type.value for it in cal_fit])
+        xc = np.array([fn_q_fg(it.query_id) for it in cal_crc], dtype=float)
+        xte = np.array([fn_q_fg(it.query_id) for it in test], dtype=float)
+        mu, sd = xf.mean(axis=0), np.maximum(1e-3, xf.std(axis=0))
+        clf = LogisticRegression(C=0.12, max_iter=500).fit((xf - mu) / sd, yf)
+        cls = list(clf.classes_)
+        p_crc = [{cls[k]: float(pr[k]) for k in range(len(cls))} for pr in clf.predict_proba((xc - mu) / sd)]
+        p_te = [{cls[k]: float(pr[k]) for k in range(len(cls))} for pr in clf.predict_proba((xte - mu) / sd)]
+
+        for setting, cmat, alpha_val in [("Balanced_a0.10", BAL_C, 0.10), ("Utility_a0.05", UTIL_C, 0.05)]:
+            lam_crc = calibrate_lagrangian_crc(cal_crc, p_crc, alpha=alpha_val, risk_matrix=L_CRC_MATRIX, cost_matrix=cmat)
+            lam_ltt = calibrate_fixed_sequence_ltt(cal_crc, p_crc, alpha=alpha_val, delta=0.10, risk_matrix=L_CRC_MATRIX, cost_matrix=cmat)
+            for meth, lam_v in [("ExactSplit_CRC", lam_crc), ("FixedSeq_LTT_d0.10", lam_ltt)]:
+                preds, costs = [], []
+                for it, post in zip(test, p_te):
+                    pt, pa = lagrangian_decision(post, lam_v, risk_matrix=L_CRC_MATRIX, cost_matrix=cmat)
+                    preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans_map[it.query_id] if pa in ("ANSWER", "CONDITIONAL") else ""})
+                    costs.append(cmat[pa][it.conflict_type.value])
+                sc = score_predictions(test, preds)
+                ltt_res[f"{setting}__{meth}"].append({
+                    "acc": float(sc["action_acc"]),
+                    "l_crc": float(sc["l_crc"]),
+                    "cost": float(np.mean(costs)),
+                    "ans_rt": float(sc["answer_rate_on_answerable"]),
+                    "above_alpha": 1.0 if float(sc["l_crc"]) > alpha_val else 0.0,
+                })
 
     # Experiment 3: REAL End-to-End Top-K (K=2, 4, 6) Multi-Passage Retrieval & Frontier Re-Scoring
     # Uses real BGE-large in-domain distractors + real SQuAD-2.0 Top-2 frontier selection + full
@@ -300,8 +290,14 @@ def run_realconflict_ltt_and_topk(n_seeds: int = 20) -> dict[str, Any]:
         topk_out["note"] = "Missing results/realconflict_v13_final/v13_topk_real_l4.json"
 
     return {
-        "ltt_2d_realconflict": {
-            k: {m: round(float(np.mean([x[m] for x in v])), 3) for m in ("acc", "l_crc", "cost", "ans_rt")}
+        "fixed_sequence_ltt_vs_crc_realconflict": {
+            k: {
+                "acc": round(float(np.mean([x["acc"] for x in v])), 3),
+                "l_crc": round(float(np.mean([x["l_crc"] for x in v])), 3),
+                "cost": round(float(np.mean([x["cost"] for x in v])), 2),
+                "ans_rt": round(float(np.mean([x["ans_rt"] for x in v])), 3),
+                "seeds_above_alpha": int(sum(x["above_alpha"] for x in v)),
+            }
             for k, v in ltt_res.items()
         },
         "topk_generalization_ce_lcrc_v3": topk_out,

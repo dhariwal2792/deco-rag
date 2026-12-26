@@ -821,3 +821,77 @@ def aggregate_topk_epistemic_factors(
         "s_llm": float(best["s_llm"]),
         "t_llm": float(best["t_llm"]),
     }
+
+
+def doc_component_ids(items: list[RealConflictItem]) -> list[str]:
+    """Assign each item its connected document-component ID via Union-Find over passage doc_ids.
+
+    Unlike per-item `group_id`, two items sharing ANY passage `doc_id` receive the same
+    component ID, preventing document leakage across inner GroupKFold splits.
+    """
+    n = len(items)
+    parent = list(range(n))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    doc_first: dict[str, int] = {}
+    for idx, it in enumerate(items):
+        for p in it.passages:
+            if p.doc_id in doc_first:
+                r0, r1 = _find(doc_first[p.doc_id]), _find(idx)
+                if r0 != r1:
+                    parent[r1] = r0
+            else:
+                doc_first[p.doc_id] = idx
+    return [f"DC_{_find(i)}" for i in range(n)]
+
+
+def calibrate_fixed_sequence_ltt(
+    cal_items: list[RealConflictItem],
+    cal_posteriors: list[dict[str, float]],
+    alpha: float,
+    delta: float = 0.10,
+    risk_matrix: dict[str, dict[str, float]] = L_CRC_MATRIX,
+    cost_matrix: dict[str, dict[str, float]] = DEFAULT_COST_MATRIX,
+) -> float:
+    """Fixed-Sequence 1D Learn-then-Test (Angelopoulos et al., 2025) on the Lagrangian path.
+
+    Tests candidate Lagrangian multipliers lambda in descending order (most conservative -> 0.0)
+    using exact one-sided Binomial p-values at full level `delta` (no Bonferroni penalty, valid
+    under fixed-sequence testing), returning the smallest lambda before the first p > delta.
+    Provides a high-probability PAC guarantee P(R(lam_hat) <= alpha) >= 1 - delta on the exact
+    same CE-LCRC posterior as ExactSplit CRC.
+    """
+    n = len(cal_items)
+    if n == 0:
+        return 1e6
+    crit_lams: set[float] = {0.0}
+    for post in cal_posteriors:
+        e_cost = {a: sum(post[t] * cost_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        e_risk = {a: sum(post[t] * risk_matrix[a][t] for t in TYPES) for a in ACTIONS}
+        for i, a1 in enumerate(ACTIONS):
+            for a2 in ACTIONS[i + 1 :]:
+                dr = e_risk[a1] - e_risk[a2]
+                if abs(dr) > 1e-12:
+                    lam_sw = (e_cost[a2] - e_cost[a1]) / dr
+                    if lam_sw > 0.0:
+                        crit_lams.add(lam_sw + 1e-9)
+    max_lam = max(crit_lams) + 1.0
+    desc_grid = sorted(crit_lams | {max_lam}, reverse=True)
+
+    chosen = max_lam
+    for lam in desc_grid:
+        errs = 0
+        for it, post in zip(cal_items, cal_posteriors):
+            _, pa = lagrangian_decision(post, lam, risk_matrix=risk_matrix, cost_matrix=cost_matrix)
+            if risk_matrix[pa][it.conflict_type.value] > 0.5:
+                errs += 1
+        if _binom_upper_pvalue(errs, n, alpha) <= delta:
+            chosen = lam
+        else:
+            break
+    return float(chosen)

@@ -595,6 +595,24 @@ def test_v16_rank_fusion_2d_ltt_and_topk_aggregation() -> None:
     assert p_c.n_cal == 7 and p_q.n_cal == 19
     assert p_c.lambda_hat >= p_q.lambda_hat
 
+    # 5. doc_component_ids merges items sharing any passage doc_id, and calibrate_fixed_sequence_ltt >= CRC
+    from benchmarks.realconflict.ce_lcrc import (
+        L_CRC_MATRIX,
+        calibrate_fixed_sequence_ltt,
+        calibrate_lagrangian_crc,
+        doc_component_ids,
+    )
+
+    comps = doc_component_ids(cal_it)
+    assert len(set(comps)) == 1, "All dummy items sharing doc_id='d1' must map to 1 connected component!"
+    posts_cal = [
+        {t.value: (0.7 if t == it.conflict_type else 0.075) for t in ConflictType}
+        for it in cal_it
+    ]
+    lam_crc = calibrate_lagrangian_crc(cal_it, posts_cal, alpha=0.15, risk_matrix=L_CRC_MATRIX)
+    lam_ltt = calibrate_fixed_sequence_ltt(cal_it, posts_cal, alpha=0.15, delta=0.10, risk_matrix=L_CRC_MATRIX)
+    assert lam_ltt >= lam_crc
+
 
 
 

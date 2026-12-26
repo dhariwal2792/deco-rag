@@ -45,6 +45,7 @@ from benchmarks.realconflict.ce_lcrc import (
     calibrate_lagrangian_crc,
     calibrate_weighted_lagrangian_crc,
     compute_label_shift_weights,
+    doc_component_ids,
     fg_nonlinear_features,
     lagrangian_decision,
     make_doc_disjoint_stratified_split,
@@ -148,7 +149,8 @@ def _eval_v3_split(
 ) -> dict[str, float]:
     X_cal = np.array([feat_fn(it.query_id) for it in cal], dtype=float)
     y_cal = np.array([it.conflict_type.value for it in cal])
-    g_cal = np.array([it.group_id for it in cal])
+    # Use connected document-component IDs (not per-item group_id) so inner GroupKFold is strictly doc-disjoint!
+    g_cal = np.array(doc_component_ids(cal))
     X_te = np.array([feat_fn(it.query_id) for it in test], dtype=float)
 
     if split_exact:
@@ -304,9 +306,11 @@ def main() -> None:
     fn_m_fg = lambda qid: _f_mono(qid, m) + fg_nonlinear_features(m["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)
     fn_d_fg = lambda qid: _f_mono(qid, q) + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + _f_mono(qid, m) + fg_nonlinear_features(m["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)
     fn_tb_q = lambda qid: _f_mono(qid, q, "trackB") + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])
+    fn_tb_q_nodec = lambda qid: _f_mono(qid, q, "trackB") + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])
     fn_tb_d = lambda qid: _f_mono(qid, q, "trackB") + _f_mono(qid, m, "trackB") + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + fg_nonlinear_features(m["factors"][qid], sigs[qid]) + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])
     fn_q14_fg = (lambda qid: _f_mono(qid, q14) + fg_nonlinear_features(q14["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)) if q14 is not None else None
     fn_tb_q14 = (lambda qid: _f_mono(qid, q14, "trackB") + fg_nonlinear_features(q14["factors"][qid], sigs[qid]) + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])) if q14 is not None else None
+    fn_tb_q14_nodec = (lambda qid: _f_mono(qid, q14, "trackB") + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])) if q14 is not None else None
 
     meta_tb_pmap = _metadata_rule_trackB(items, sigs)
     bal: dict[str, list[dict[str, float]]] = defaultdict(list)
@@ -371,10 +375,12 @@ def main() -> None:
         ms_mt = score_predictions(test, mt_preds)
         mt_af1 = float(f1_score([it.conflict_type.value for it in test], [max(TYPES, key=lambda t: meta_tb_pmap[it.query_id][t]) for it in test], labels=TYPES, average="macro", zero_division=0))
         bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"].append({"argmax_f1": mt_af1, "acc": ms_mt["action_acc"], "l_crc": ms_mt["l_crc"], "l_full": ms_mt["l_full"], "cost": float(np.mean(mt_c)), "content_cost": float(np.mean(mt_cc)), "fact_hit": ms_mt["fact_hit"], "cond_stale_leak": float(sup_l / sup_a) if sup_a else 0.0, "ans_rt": ms_mt["answer_rate_on_answerable"], "lam": 0.0})
+        bal["TrackB Qwen7B_Mono+DeB+Meta (2-pass)"].append(_eval_v3_split(fn_tb_q_nodec, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="metadata"))
         bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_q, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="metadata"))
         bal["TrackB CE-LCRC_v3 Dual+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_d, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.15, pruning_mode="metadata"))
-        if q14 is not None and fn_tb_q14 is not None:
+        if q14 is not None and fn_tb_q14 is not None and fn_tb_q14_nodec is not None:
             bal["TrackB Qwen14B_Mono (OOF-Cal)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14, "trackB"), cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.25, pruning_mode="metadata"))
+            bal["TrackB Qwen14B_Mono+DeB+Meta (2-pass)"].append(_eval_v3_split(fn_tb_q14_nodec, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.20, pruning_mode="metadata"))
             bal["TrackB CE-LCRC_v3 Qwen14B+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_q14, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.20, pruning_mode="metadata"))
 
         # Active Conformal Regime Sweep: where Bayes CostRule (lam=0) violates alpha and L-CRC activates 100%!
@@ -400,6 +406,7 @@ def main() -> None:
         "TrackA_DualV3_vs_CABin": [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"], bal["CA_Bin_Fixed_ESCALATE (a=0.10)"])],
         "TrackA_DualV3_vs_DeBOnlyOOF": [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"], bal["DeBERTa_Only (OOF-Cal a=0.10)"])],
         "TrackB_QwenV3_vs_MetaRule": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])],
+        "TrackB_QwenV3_vs_MonoDeBMeta": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"], bal["TrackB Qwen7B_Mono+DeB+Meta (2-pass)"])],
         "TrackB_DualV3_vs_MetaRule": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Dual+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])],
     }
     if q14 is not None:
@@ -407,24 +414,31 @@ def main() -> None:
         comps["TrackA_Qwen14BV3_vs_Qwen14BMono"] = [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"], bal["Qwen25_14B_Mono (OOF-Cal a=0.10)"])]
         comps["TrackA_Qwen14BV3_vs_Qwen14BMonoDeB"] = [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"], bal["Qwen25_14B_Mono+DeB (OOF-Cal, 2-pass)"])]
         comps["TrackB_Qwen14BV3_vs_MetaRule"] = [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen14B+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])]
+        comps["TrackB_Qwen14BV3_vs_MonoDeBMeta"] = [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen14B+Meta (Meta-Pruned)"], bal["TrackB Qwen14B_Mono+DeB+Meta (2-pass)"])]
     raw_p = {k: _nadeau_bengio_corrected_p(v, nc, nt) for k, v in comps.items()}
     holm = _holm_bonferroni(raw_p)
     wins = {k: int(sum(d < 0 for d in v)) for k, v in comps.items()}
 
-    # LODO (6/6 domains) with Transductive Unsupervised IW-EM-LCRC (explicit em_slack & risk-bearing w_max)
+    # LODO (6/6 domains): Compare NoEM vs. Transductive Unsupervised IW-EM-LCRC (ZERO target labels)
     lodo: dict[str, dict[str, Any]] = {}
     for dom in sorted({it.domain.value for it in items}):
         te_d = [it for it in items if it.domain.value == dom]
         ca_d = [it for it in items if it.domain.value != dom]
+        rq_noem = _eval_v3_split(fn_q_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, use_iw_em=False)
         rq = _eval_v3_split(fn_q_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, use_iw_em=True)
+        rd_noem = _eval_v3_split(fn_d_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, use_iw_em=False)
         rd = _eval_v3_split(fn_d_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, use_iw_em=True)
         _, cab_c, _, _, _, _ = _eval_cabin(sigs, ca_d, te_d, ans_map=ans_map)
         ae_c = float(np.mean([BAL_C["ESCALATE_CONFLICT"][it.conflict_type.value] for it in te_d]))
         lodo[dom] = {
             "n_test": len(te_d),
+            "noem_qwen_cost": round(rq_noem["cost"], 2),
+            "noem_qwen_l_crc": round(rq_noem["l_crc"], 3),
             "iw_em_qwen_cost": round(rq["cost"], 2),
             "iw_em_qwen_l_crc": round(rq["l_crc"], 3),
             "iw_em_qwen_ans_rt": round(rq["ans_rt"], 3),
+            "noem_dual_cost": round(rd_noem["cost"], 2),
+            "noem_dual_l_crc": round(rd_noem["l_crc"], 3),
             "iw_em_dual_cost": round(rd["cost"], 2),
             "iw_em_dual_l_crc": round(rd["l_crc"], 3),
             "iw_em_dual_ans_rt": round(rd["ans_rt"], 3),
@@ -432,7 +446,10 @@ def main() -> None:
             "always_escalate_cost": round(ae_c, 2),
         }
         if q14 is not None and fn_q14_fg is not None:
+            r14_noem = _eval_v3_split(fn_q14_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=False)
             r14 = _eval_v3_split(fn_q14_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=True)
+            lodo[dom]["noem_qwen14b_cost"] = round(r14_noem["cost"], 2)
+            lodo[dom]["noem_qwen14b_l_crc"] = round(r14_noem["l_crc"], 3)
             lodo[dom]["iw_em_qwen14b_cost"] = round(r14["cost"], 2)
             lodo[dom]["iw_em_qwen14b_l_crc"] = round(r14["l_crc"], 3)
             lodo[dom]["iw_em_qwen14b_ans_rt"] = round(r14["ans_rt"], 3)
@@ -465,19 +482,21 @@ def main() -> None:
             ps_rows["CE-LCRC_v3 Qwen14B NoEM (Unif->60%NONE)"].append(_eval_v3_split(fn_q14_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=False))
             ps_rows["CE-LCRC_v3 Qwen14B IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_q14_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=True))
 
-        # Adversarial unsafe-heavy shift: 70% {ACTIVE_CONFLICT, UNANSWERABLE}, 30% answerable!
+        # Adversarial unsafe-heavy shift: 70% {ACTIVE_CONFLICT, UNANSWERABLE}, 30% answerable across alpha in {0.05, 0.08, 0.10}!
         unsafe_pool = list(by_c["ACTIVE_CONFLICT"]) + list(by_c["UNANSWERABLE"])
         safe_pool = list(by_c["NONE"]) + list(by_c["SUPERSEDED"]) + list(by_c["SCOPE_DISJOINT"])
         rng.shuffle(safe_pool)
         n_safe = max(6, round(len(unsafe_pool) * (3.0 / 7.0)))
         te_un = unsafe_pool + safe_pool[: min(n_safe, len(safe_pool))]
-        unsafe_ps_rows["UtilCost Qwen7B NoEM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.08, use_iw_em=False, cost_mat=UTIL_C))
-        unsafe_ps_rows["UtilCost Qwen7B IW-EM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.08, use_iw_em=True, cost_mat=UTIL_C))
-        unsafe_ps_rows["UtilCost Dual7B NoEM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_d_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, alpha=0.08, use_iw_em=False, cost_mat=UTIL_C))
-        unsafe_ps_rows["UtilCost Dual7B IW-EM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_d_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, alpha=0.08, use_iw_em=True, cost_mat=UTIL_C))
-        if q14 is not None and fn_q14_fg is not None:
-            unsafe_ps_rows["UtilCost Qwen14B NoEM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=0.08, use_iw_em=False, cost_mat=UTIL_C))
-            unsafe_ps_rows["UtilCost Qwen14B IW-EM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=0.08, use_iw_em=True, cost_mat=UTIL_C))
+        for a_u in (0.05, 0.08, 0.10):
+            tag = f"a={a_u:.2f}"
+            unsafe_ps_rows[f"UtilCost Qwen7B NoEM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_q_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=a_u, use_iw_em=False, cost_mat=UTIL_C))
+            unsafe_ps_rows[f"UtilCost Qwen7B IW-EM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_q_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=a_u, use_iw_em=True, cost_mat=UTIL_C))
+            unsafe_ps_rows[f"UtilCost Dual7B NoEM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_d_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, alpha=a_u, use_iw_em=False, cost_mat=UTIL_C))
+            unsafe_ps_rows[f"UtilCost Dual7B IW-EM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_d_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, alpha=a_u, use_iw_em=True, cost_mat=UTIL_C))
+            if q14 is not None and fn_q14_fg is not None:
+                unsafe_ps_rows[f"UtilCost Qwen14B NoEM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=a_u, use_iw_em=False, cost_mat=UTIL_C))
+                unsafe_ps_rows[f"UtilCost Qwen14B IW-EM (70%UNSAFE, {tag})"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=a_u, use_iw_em=True, cost_mat=UTIL_C))
 
     bal_agg, act_agg, ps_agg, ups_agg = _agg(bal), _agg(active_crc), _agg(ps_rows), _agg(unsafe_ps_rows)
 
@@ -500,9 +519,10 @@ def main() -> None:
     for k, v in comps.items():
         print(f"  {k:<36} | wins={wins[k]:2d}/20 | dCost={np.mean(v):+.3f} | corr_p={holm[k]['raw_p']:.3e} | holm_p={holm[k]['holm_p']:.3e}")
 
-    print(f"\n=== LODO (6/6 DOMAINS, TRANSDUCTIVE IW-EM-LCRC, em_slack={EM_SLACK}, max_w={EM_MAX_WEIGHT}) ===")
+    print(f"\n=== LODO (6/6 DOMAINS, NoEM vs. TRANSDUCTIVE IW-EM-LCRC, heuristic em_slack={EM_SLACK}, max_w={EM_MAX_WEIGHT}) ===")
     for dom, r in lodo.items():
-        print(f"  {dom:<18} n={r['n_test']:>3} | IW-EM_Qwen={r['iw_em_qwen_cost']:.2f}(L={r['iw_em_qwen_l_crc']:.3f}) | IW-EM_Dual={r['iw_em_dual_cost']:.2f}(L={r['iw_em_dual_l_crc']:.3f}) | CA-Bin={r['ca_bin_cost']:.2f} | AlwaysEsc={r['always_escalate_cost']:.2f}")
+        q14_str = f" | 14B NoEM={r['noem_qwen14b_l_crc']:.3f}->IW={r['iw_em_qwen14b_cost']:.2f}(L={r['iw_em_qwen14b_l_crc']:.3f})" if "iw_em_qwen14b_cost" in r else ""
+        print(f"  {dom:<18} n={r['n_test']:>3} | 7B NoEM(L={r['noem_qwen_l_crc']:.3f})->IW={r['iw_em_qwen_cost']:.2f}(L={r['iw_em_qwen_l_crc']:.3f}) | Dual NoEM(L={r['noem_dual_l_crc']:.3f})->IW={r['iw_em_dual_cost']:.2f}(L={r['iw_em_dual_l_crc']:.3f}){q14_str} | CA-Bin={r['ca_bin_cost']:.2f}")
 
     print("\n=== UNLABELED PRIOR SHIFT (Uniform cal -> 60% NONE, ZERO TARGET LABELS) ===")
     for k, r in ps_agg.items():
@@ -517,7 +537,9 @@ def main() -> None:
         "dataset": "RealConflict-v1.3 (n=395, 50/50 randomized, 0% agreeing SUPERSEDED, all-item unpruned + single-passage p0/p1 answers)",
         "iw_em_hyperparams": {
             "em_slack": EM_SLACK,
+            "em_slack_note": "Fixed heuristic margin (not a formal finite-sample bound under estimated, capped weights).",
             "max_weight": EM_MAX_WEIGHT,
+            "c_reg_rule": "Inverse-dimension L2 regularization set without inner CV tuning: 0.25 (5-7 feats), 0.20 (12-16 feats), 0.12 (29 feats), 0.08 (45 feats).",
             "w_max_definition": "Worst-case weight over risk-bearing classes {y : max_a L_CRC(a, y) > 0} (Podkopaev & Ramdas, 2021).",
             "setting": "Transductive batch / rolling unlabeled traffic window (not single-query cold start).",
         },

@@ -36,7 +36,7 @@ _DEPRECATED_RE = re.compile(
     re.IGNORECASE,
 )
 _DRAFT_RE = re.compile(
-    r"(?:^#*\s*draft\b|\bstatus:\s*draft\b|\bdraft\s+(?:policy|proposal|rfc|spec(?:ification)?|note|document|telemetry|disaster)\b|"
+    r"(?:^#*\s*draft\b|\bstatus:\s*draft\b|\bdraft\s+(?:policy|proposal|rfc|spec(?:ification)?|note|document)\b|"
     r"\[draft\]|\bwip\b|\bwork\s+in\s+progress\b|\bunapproved\b|\bscratchpad\b|"
     r"\btentative\b[^.\n]{0,40}\b(?:note|policy|draft)\b)",
     re.IGNORECASE | re.MULTILINE,

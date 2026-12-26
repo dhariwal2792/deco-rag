@@ -16,9 +16,9 @@
       "cabin_l_crc": 0.09,
       "cabin_l_full": 0.162,
       "cabin_acc": 0.749,
-      "ltt2d_l_crc": 0.0,
-      "ltt2d_acc": 0.184,
-      "ltt2d_util": 0.0,
+      "fs_ltt_l_crc": 0.036,
+      "fs_ltt_acc": 0.912,
+      "fs_ltt_util": 0.928,
       "bin_full_l_crc": 0.059,
       "bin_full_acc": 0.409
     },
@@ -35,9 +35,9 @@
       "cabin_l_crc": 0.119,
       "cabin_l_full": 0.191,
       "cabin_acc": 0.749,
-      "ltt2d_l_crc": 0.005,
-      "ltt2d_acc": 0.285,
-      "ltt2d_util": 0.129,
+      "fs_ltt_l_crc": 0.087,
+      "fs_ltt_acc": 0.899,
+      "fs_ltt_util": 0.979,
       "bin_full_l_crc": 0.093,
       "bin_full_acc": 0.52
     },
@@ -54,25 +54,41 @@
       "cabin_l_crc": 0.132,
       "cabin_l_full": 0.204,
       "cabin_acc": 0.749,
-      "ltt2d_l_crc": 0.041,
-      "ltt2d_acc": 0.872,
-      "ltt2d_util": 0.886,
+      "fs_ltt_l_crc": 0.115,
+      "fs_ltt_acc": 0.875,
+      "fs_ltt_util": 0.985,
       "bin_full_l_crc": 0.12,
       "bin_full_acc": 0.598
     }
   },
-  "ltt_2d_realconflict": {
-    "2D_LTT_4Action_DeBERTa (a=0.10, d=0.10)": {
-      "acc": 0.255,
-      "l_crc": 0.0,
-      "cost": 3.502,
-      "ans_rt": 0.0
+  "fixed_sequence_ltt_vs_crc_realconflict": {
+    "Balanced_a0.10__ExactSplit_CRC": {
+      "acc": 0.652,
+      "l_crc": 0.046,
+      "cost": 1.79,
+      "ans_rt": 0.568,
+      "seeds_above_alpha": 0
     },
-    "2D_LTT_4Action_QwenFactors (a=0.10, d=0.10)": {
-      "acc": 0.264,
-      "l_crc": 0.004,
-      "cost": 3.488,
-      "ans_rt": 0.019
+    "Balanced_a0.10__FixedSeq_LTT_d0.10": {
+      "acc": 0.64,
+      "l_crc": 0.038,
+      "cost": 1.79,
+      "ans_rt": 0.522,
+      "seeds_above_alpha": 0
+    },
+    "Utility_a0.05__ExactSplit_CRC": {
+      "acc": 0.638,
+      "l_crc": 0.048,
+      "cost": 1.78,
+      "ans_rt": 0.577,
+      "seeds_above_alpha": 11
+    },
+    "Utility_a0.05__FixedSeq_LTT_d0.10": {
+      "acc": 0.566,
+      "l_crc": 0.019,
+      "cost": 2.14,
+      "ans_rt": 0.344,
+      "seeds_above_alpha": 1
     }
   },
   "topk_generalization_ce_lcrc_v3": {
