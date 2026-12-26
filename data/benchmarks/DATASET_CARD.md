@@ -14,6 +14,15 @@ tags:
   - access-control
 size_categories:
   - n<1K
+configs:
+  - config_name: documents
+    data_files:
+      - split: corpus
+        path: enterprise_docs_200.json
+  - config_name: queries
+    data_files:
+      - split: full
+        path: scope_conflict_200.json
 ---
 
 # ScopeConflict-Bench-200
