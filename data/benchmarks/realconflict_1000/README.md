@@ -1,5 +1,5 @@
 ---
-license: mit
+license: cc-by-sa-4.0
 task_categories:
   - question-answering
   - text-classification
@@ -25,3 +25,13 @@ size_categories:
 ```bash
 python -m benchmarks.realconflict.eval_v13_celcrc_v3
 ```
+
+## License & Source Attribution
+Repository code and evaluation scripts remain licensed under the **MIT License** ([`LICENSE`](../../../LICENSE)). Because the `RealConflict-v1.3` dataset compilation includes passages drawn from public share-alike and open-documentation corpora, the **dataset files in this directory are distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)** subject to each upstream source's license:
+
+- **Wikipedia / WikiContradict excerpts:** CC BY-SA 4.0
+- **GitLab Handbook excerpts:** CC BY-SA 4.0
+- **Kubernetes Documentation excerpts:** CC BY 4.0
+- **IETF RFC & Errata excerpts:** IETF Trust Legal Provisions / Simplified BSD License
+- **Python PEPs:** CC0-1.0 / Public Domain
+- **EU GDPR & California CCPA/CPRA statutory text:** Public statutory text
