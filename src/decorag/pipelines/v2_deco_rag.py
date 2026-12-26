@@ -76,6 +76,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         use_crc: bool = True,
         use_firewall: bool = True,
         verify_metadata_consistency: bool = False,
+        use_rank_fusion_rerank: bool = False,
         heuristic_cov_threshold: float = 0.42,
         heuristic_conf_threshold: float = 0.72,
         neural_reranker: object | None = None,
@@ -91,6 +92,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         self._use_crc = use_crc
         self._use_firewall = use_firewall
         self._verify_metadata_consistency = verify_metadata_consistency
+        self._use_rank_fusion_rerank = use_rank_fusion_rerank
         self._neural_reranker = neural_reranker
         self._neural_nli = neural_nli
 
@@ -159,6 +161,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
                 num_chunks=n_chunks,
                 top_k=10,
                 neural_reranker=self._neural_reranker,
+                use_rank_fusion=self._use_rank_fusion_rerank,
             )
 
         with trace_stage("spodeg_reduce", timings):

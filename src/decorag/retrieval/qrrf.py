@@ -154,12 +154,19 @@ def rerank_candidates(
     num_chunks: int,
     top_k: int = 10,
     neural_reranker: object | None = None,
+    use_rank_fusion: bool = False,
+    rank_fusion_ce_weight: float = 0.35,
+    rank_fusion_k: int = 60,
 ) -> list[RetrievedEvidence]:
     """Hybrid lexical-semantic reranker with optional neural Cross-Encoder scoring.
 
-    When `neural_reranker` (providing `.score_pairs(query, texts)`) is supplied, blends
-    neural cross-encoder relevance with exact-identifier precision so both paraphrased
-    semantics and exact SKU/error-code lookups achieve top accuracy.
+    When `neural_reranker` (providing `.score_pairs(query, texts)`) is supplied:
+      - If `use_rank_fusion=False` (default, enterprise policy mode): blends cross-encoder
+        score with exact-identifier precision and IDF coverage.
+      - If `use_rank_fusion=True` (out-of-domain BEIR mode): applies rank-fused RRF
+        interpolation `(1 - w) * 1/(k + r_qrrf) + w * 1/(k + r_ce)` (default `w=0.35, k=60`)
+        matching `beir_bench.py` so out-of-domain MS-MARCO logits never erase strong
+        bi-encoder ordering.
     """
     if not candidates:
         return []
@@ -181,6 +188,32 @@ def rerank_candidates(
             query,
             [f"{c.chunk.title}: {c.chunk.text[:600]}" for c in candidates],
         )
+
+    if neural_scores is not None and use_rank_fusion:
+        # Rank-fused interpolation matching beir_bench.py: (1 - w) * Q-RRF rank + w * CE rank
+        ce_order = sorted(range(len(candidates)), key=lambda i: float(neural_scores[i]), reverse=True)
+        ce_rank_map = {orig_i: r for r, orig_i in enumerate(ce_order, start=1)}
+        w_ce = float(rank_fusion_ce_weight)
+        k_rf = int(rank_fusion_k)
+        rf_items: list[RetrievedEvidence] = []
+        for idx_c, item in enumerate(candidates):
+            r_qrrf = idx_c + 1
+            r_ce = ce_rank_map[idx_c]
+            rf_score = (1.0 - w_ce) * (1.0 / (k_rf + r_qrrf)) + w_ce * (1.0 / (k_rf + r_ce))
+            rf_items.append(
+                RetrievedEvidence(
+                    chunk=item.chunk,
+                    score=float(rf_score),
+                    dense_score=item.dense_score,
+                    bm25_score=item.bm25_score,
+                    rerank_score=float(neural_scores[idx_c]),
+                    rank=0,
+                )
+            )
+        rf_items.sort(key=lambda x: x.score, reverse=True)
+        for idx, item in enumerate(rf_items[:top_k], start=1):
+            item.rank = idx
+        return rf_items[:top_k]
 
     reranked: list[RetrievedEvidence] = []
     for idx_c, item in enumerate(candidates):

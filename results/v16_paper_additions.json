@@ -1,0 +1,92 @@
+{
+  "scopeconflict_200_doc_disjoint_20seed_and_ltt2d": {
+    "n_non_dev": 160,
+    "n_doc_clusters": 62,
+    "max_cluster_size": 13,
+    "alpha_0.05": {
+      "deco_l_crc": 0.09,
+      "deco_l_full": 0.095,
+      "deco_acc": 0.896,
+      "deco_util": 0.979,
+      "cabin_l_crc": 0.09,
+      "cabin_l_full": 0.162,
+      "cabin_acc": 0.749,
+      "ltt2d_l_crc": 0.0,
+      "ltt2d_acc": 0.184,
+      "ltt2d_util": 0.0,
+      "bin_full_l_crc": 0.059,
+      "bin_full_acc": 0.409
+    },
+    "alpha_0.10": {
+      "deco_l_crc": 0.119,
+      "deco_l_full": 0.124,
+      "deco_acc": 0.871,
+      "deco_util": 0.985,
+      "cabin_l_crc": 0.119,
+      "cabin_l_full": 0.191,
+      "cabin_acc": 0.749,
+      "ltt2d_l_crc": 0.005,
+      "ltt2d_acc": 0.285,
+      "ltt2d_util": 0.129,
+      "bin_full_l_crc": 0.093,
+      "bin_full_acc": 0.52
+    },
+    "alpha_0.15": {
+      "deco_l_crc": 0.132,
+      "deco_l_full": 0.137,
+      "deco_acc": 0.858,
+      "deco_util": 0.985,
+      "cabin_l_crc": 0.132,
+      "cabin_l_full": 0.204,
+      "cabin_acc": 0.749,
+      "ltt2d_l_crc": 0.041,
+      "ltt2d_acc": 0.872,
+      "ltt2d_util": 0.886,
+      "bin_full_l_crc": 0.12,
+      "bin_full_acc": 0.598
+    }
+  },
+  "ltt_2d_realconflict": {
+    "2D_LTT_DeBERTa (a=0.10, d=0.10)": {
+      "acc": 0.255,
+      "l_crc": 0.0,
+      "cost": 3.502,
+      "ans_rt": 0.0
+    },
+    "2D_LTT_QwenFactors (a=0.10, d=0.10)": {
+      "acc": 0.264,
+      "l_crc": 0.004,
+      "cost": 3.488,
+      "ans_rt": 0.019
+    }
+  },
+  "topk_generalization_ce_lcrc_v3": {
+    "K=2": {
+      "argmax_f1": 0.562,
+      "acc": 0.662,
+      "l_crc": 0.042,
+      "seeds_above_010": 0,
+      "cost": 1.71,
+      "content_cost": 1.99,
+      "ans_rt": 0.563
+    },
+    "K=4": {
+      "argmax_f1": 0.56,
+      "acc": 0.66,
+      "l_crc": 0.041,
+      "seeds_above_010": 0,
+      "cost": 1.71,
+      "content_cost": 2.0,
+      "ans_rt": 0.553
+    },
+    "K=6": {
+      "argmax_f1": 0.557,
+      "acc": 0.657,
+      "l_crc": 0.044,
+      "seeds_above_010": 0,
+      "cost": 1.73,
+      "content_cost": 1.98,
+      "ans_rt": 0.551
+    }
+  }
+}

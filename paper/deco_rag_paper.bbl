@@ -1,4 +1,4 @@
-\begin{thebibliography}{22}
+\begin{thebibliography}{25}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -104,6 +104,26 @@ Christopher Mohri and Tatsunori Hashimoto.
 \newblock Language models with conformal factuality guarantees.
 \newblock In \emph{Proceedings of the 41st International Conference on Machine
   Learning (ICML)}, 2024.
+
+\bibitem[Nadeau and Bengio(2003)]{nadeau2003inference}
+Claude Nadeau and Yoshua Bengio.
+\newblock Inference for the generalization error.
+\newblock \emph{Machine Learning}, 52\penalty0 (3):\penalty0 239--281, 2003.
+
+\bibitem[Podkopaev and Ramdas(2021)]{podkopaev2021labelshift}
+Aleksandr Podkopaev and Aaditya Ramdas.
+\newblock Distribution-free uncertainty quantification for classification under
+  label shift.
+\newblock In \emph{Proceedings of the 37th Conference on Uncertainty in
+  Artificial Intelligence (UAI)}, volume 161 of \emph{Proceedings of Machine
+  Learning Research}, pages 844--853, 2021.
+
+\bibitem[Saerens et~al.(2002)Saerens, Latinne, and
+  Decaestecker]{saerens2002adjusting}
+Marco Saerens, Patrice Latinne, and Christine Decaestecker.
+\newblock Adjusting the outputs of a classifier to new a priori probabilities:
+  A simple procedure.
+\newblock \emph{Neural Computation}, 14\penalty0 (1):\penalty0 21--41, 2002.
 
 \bibitem[Thakur et~al.(2021)Thakur, Reimers, R{\"u}ckl{\'e}, Srivastava, and
   Gurevych]{thakur2021beir}

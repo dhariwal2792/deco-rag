@@ -697,3 +697,120 @@ def calibrate_weighted_lagrangian_crc(
         if (loss_w + w_max) / (w_sum + w_max) <= alpha_cal:
             return float(lam)
     return float(crit_lams[-1])
+
+
+# =============================================================================
+# 2D Learn-then-Test (LTT, Angelopoulos et al. 2021) & Top-K (K >= 2) Aggregation
+# =============================================================================
+
+
+def _binom_upper_pvalue(k_errors: int, n: int, alpha: float) -> float:
+    """Exact one-sided Binomial p-value P(Bin(n, alpha) <= k_errors) for H0: R(lambda) > alpha."""
+    # Stable log-space sum without scipy dependency inside ce_lcrc.py
+    if k_errors >= n:
+        return 1.0
+    if alpha <= 0.0:
+        return 0.0 if k_errors == 0 else 1.0
+    if alpha >= 1.0:
+        return 1.0
+    log_a = math.log(alpha)
+    log_1a = math.log(1.0 - alpha)
+    log_n_fact = math.lgamma(n + 1)
+    total = 0.0
+    for j in range(0, k_errors + 1):
+        lp = log_n_fact - math.lgamma(j + 1) - math.lgamma(n - j + 1) + j * log_a + (n - j) * log_1a
+        total += math.exp(lp)
+    return min(1.0, total)
+
+
+def calibrate_2d_ltt(
+    cal_items: list[RealConflictItem],
+    cov_scores: list[float],
+    conf_scores: list[float],
+    alpha: float,
+    delta: float = 0.10,
+    grid_cov: list[float] | None = None,
+    grid_conf: list[float] | None = None,
+) -> tuple[float, float]:
+    """2D Learn-then-Test (Angelopoulos et al., 2021) over (lambda_cov, lambda_conf).
+
+    Tests every grid point (l_cov, l_conf) against H0: R(l_cov, l_conf) > alpha using exact
+    one-sided Binomial p-values with Bonferroni FWER control at level delta across M = |G_cov|*|G_conf|
+    hypotheses. Among valid points (p <= delta / M), selects the threshold pair maximizing
+    answer rate on calibration items (minimum refusal rate).
+    """
+    g_cov = grid_cov or [round(float(x), 3) for x in np.linspace(0.05, 0.95, 10)]
+    g_conf = grid_conf or [round(float(x), 3) for x in np.linspace(0.05, 0.95, 10)]
+    n = len(cal_items)
+    m_tests = len(g_cov) * len(g_conf)
+    thresh_p = delta / max(1, m_tests)
+
+    best_pair = (1.0 + 1e-6, 0.0)  # Safe fallback: abstain/escalate everything
+    best_ans_rate = -1.0
+    for lc in g_cov:
+        for lf in g_conf:
+            errs = 0
+            answered = 0
+            for it, sc, sf in zip(cal_items, cov_scores, conf_scores):
+                if sc < lc:
+                    pa = "ABSTAIN"
+                elif sf >= lf:
+                    pa = "ESCALATE_CONFLICT"
+                else:
+                    pa = "ANSWER"
+                    answered += 1
+                if L_CRC_MATRIX[pa][it.conflict_type.value] > 0.5:
+                    errs += 1
+            pval = _binom_upper_pvalue(errs, n, alpha)
+            if pval <= thresh_p:
+                ans_r = answered / max(1, n)
+                if ans_r > best_ans_rate:
+                    best_ans_rate = ans_r
+                    best_pair = (lc, lf)
+    return best_pair
+
+
+def aggregate_topk_epistemic_factors(
+    passage_answerability: list[float],
+    pair_factors: list[dict[str, float]],
+    cov_gate_ratio: float = 0.50,
+) -> dict[str, float]:
+    """Generalize CE-LCRC from K=2 passages to arbitrary Top-K retrieved evidence (K >= 2).
+
+    Given K per-passage answerability scores a_1..a_K and pairwise epistemic probes over active
+    evidence pairs (i < j):
+      1. Coverage frontier retains all passages with a_i >= cov_gate_ratio * max(a) (at least top-2).
+      2. Pairwise reduction selects the highest-conflict supported pair (i*, j*) maximizing
+         a_i * a_j * k_raw(i, j), propagating its (k_raw, k_scoped, s_llm, t_llm) alongside
+         top-2 answerability invariants (a_(1), a_(2)).
+    Reduces identically to K=2 when len(passage_answerability) == 2 and len(pair_factors) == 1.
+    """
+    if len(passage_answerability) < 2:
+        a1 = float(passage_answerability[0]) if passage_answerability else 0.0
+        return {"a1_llm": a1, "a2_llm": 0.0, "k_raw": 0.0, "k_scoped": 0.0, "s_llm": 0.0, "t_llm": 0.0}
+
+    sorted_a = sorted((float(a) for a in passage_answerability), reverse=True)
+    a_top1, a_top2 = sorted_a[0], sorted_a[1]
+    min_a = cov_gate_ratio * a_top1
+
+    # Filter pairs to those whose passages meet coverage threshold (fallback: all pairs)
+    supported = [
+        pf for pf in pair_factors
+        if min(float(pf.get("a_i", a_top1)), float(pf.get("a_j", a_top2))) >= min_a
+    ] or pair_factors
+
+    if not supported:
+        return {"a1_llm": a_top1, "a2_llm": a_top2, "k_raw": 0.0, "k_scoped": 0.0, "s_llm": 0.0, "t_llm": 0.0}
+
+    best = max(
+        supported,
+        key=lambda pf: float(pf.get("a_i", a_top1)) * float(pf.get("a_j", a_top2)) * float(pf.get("k_raw", 0.0)),
+    )
+    return {
+        "a1_llm": a_top1,
+        "a2_llm": a_top2,
+        "k_raw": float(best["k_raw"]),
+        "k_scoped": float(best["k_scoped"]),
+        "s_llm": float(best["s_llm"]),
+        "t_llm": float(best["t_llm"]),
+    }

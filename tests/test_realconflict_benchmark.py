@@ -512,6 +512,68 @@ def test_ce_lcrc_v3_iw_em_and_permutation_invariance() -> None:
     assert metadata_temporal_winner(p_act_old, p_new, fallback_idx=0) == 1
 
 
+def test_v16_rank_fusion_2d_ltt_and_topk_aggregation() -> None:
+    from benchmarks.realconflict.ce_lcrc import (
+        aggregate_topk_epistemic_factors,
+        calibrate_2d_ltt,
+    )
+    from decorag.retrieval.qrrf import rerank_candidates
+    from decorag.schemas import EvidenceChunk, RetrievedEvidence
+
+    # 1. Unified rank-fused reranking in rerank_candidates(use_rank_fusion=True)
+    class _DummyCE:
+        def score_pairs(self, query: str, texts: list[str]) -> list[float]:
+            # Reverse input order to verify 0.65 Q-RRF + 0.35 CE keeps rank-1 on top!
+            return [0.1, 0.9]
+
+    c0 = EvidenceChunk(chunk_id="c0", doc_id="d0", title="Top Q-RRF", text="strong dense hit", chunk_index=0)
+    c1 = EvidenceChunk(chunk_id="c1", doc_id="d1", title="Low Q-RRF", text="ms-marco favorite", chunk_index=0)
+    cands = [
+        RetrievedEvidence(chunk=c0, score=0.9, dense_score=0.9, bm25_score=0.5, rank=1),
+        RetrievedEvidence(chunk=c1, score=0.4, dense_score=0.4, bm25_score=0.2, rank=2),
+    ]
+    out_rf = rerank_candidates("test query", cands, df={}, num_chunks=2, top_k=2, neural_reranker=_DummyCE(), use_rank_fusion=True)
+    assert out_rf[0].chunk.chunk_id == "c0", "0.65 Q-RRF + 0.35 CE rank fusion must preserve top-1 Q-RRF rank over reversed CE!"
+
+    # 2. Top-K (K >= 2) epistemic frontier aggregation reduces identically to K=2 and ignores low-coverage distractors
+    base_pair = {"a_i": 0.90, "a_j": 0.85, "k_raw": 0.75, "k_scoped": 0.12, "s_llm": 0.80, "t_llm": 0.15}
+    agg2 = aggregate_topk_epistemic_factors([0.90, 0.85], [base_pair])
+    assert abs(agg2["k_raw"] - 0.75) < 1e-9 and abs(agg2["a1_llm"] - 0.90) < 1e-9
+    dis_pair = {"a_i": 0.90, "a_j": 0.05, "k_raw": 0.99, "k_scoped": 0.99, "s_llm": 0.01, "t_llm": 0.01}
+    agg4 = aggregate_topk_epistemic_factors([0.90, 0.85, 0.05, 0.03], [base_pair, dis_pair], cov_gate_ratio=0.50)
+    assert abs(agg4["k_raw"] - 0.75) < 1e-9, "Low-coverage distractor pair must be filtered by cov_gate_ratio!"
+
+    # 3. 2D Learn-then-Test (LTT) returns valid thresholds in [0, 1+eps]
+    p_dummy = EvidencePassage(
+        passage_id="p1",
+        doc_id="d1",
+        domain=Domain.IETF_RFCS,
+        title="RFC",
+        raw_text="Example.",
+        header_free_text="Example.",
+        role="current",
+        provenance=Provenance(source_name="IETF", url="https://example.org", license="MIT", identifier="R1", sha256_raw=sha256_text("Example.")),
+    )
+    cal_it = [
+        RealConflictItem(
+            query_id=f"q_{i}",
+            domain=Domain.IETF_RFCS,
+            split="cal",
+            group_id=f"g_{i}",
+            query="Q?",
+            conflict_type=ct,
+            gold_action=CONFLICT_TO_ACTION[ct],
+            passages=[p_dummy],
+            gold_answer="A",
+            verification=VerificationRecord(label_certification="source_metadata_certified"),
+        )
+        for i, ct in enumerate(list(ConflictType) * 4)
+    ]
+    lc, lf = calibrate_2d_ltt(cal_it, [0.9 if it.conflict_type != ConflictType.UNANSWERABLE else 0.1 for it in cal_it], [0.9 if it.conflict_type == ConflictType.ACTIVE_CONFLICT else 0.1 for it in cal_it], alpha=0.15)
+    assert 0.0 <= lc <= 1.01 and 0.0 <= lf <= 1.0
+
+
+
 
 
 

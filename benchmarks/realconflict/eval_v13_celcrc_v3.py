@@ -270,6 +270,8 @@ def main() -> None:
     sigs = json.loads((out_dir / "v13_deberta_signals.json").read_text())
     q = json.loads((out_dir / "v13_qwen25_7b_bf16.json").read_text())
     m = json.loads((out_dir / "v13_mistral7b_bf16.json").read_text())
+    q14_path = out_dir / "v13_qwen25_14b_4bit.json"
+    q14 = json.loads(q14_path.read_text()) if q14_path.exists() else None
     ans_map: dict[str, str] = q["answers"]
     p0p1_path = out_dir / "v13_qwen25_7b_p0p1_answers.json"
     p0p1 = json.loads(p0p1_path.read_text()) if p0p1_path.exists() else {}
@@ -303,6 +305,8 @@ def main() -> None:
     fn_d_fg = lambda qid: _f_mono(qid, q) + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + _f_mono(qid, m) + fg_nonlinear_features(m["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)
     fn_tb_q = lambda qid: _f_mono(qid, q, "trackB") + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])
     fn_tb_d = lambda qid: _f_mono(qid, q, "trackB") + _f_mono(qid, m, "trackB") + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + fg_nonlinear_features(m["factors"][qid], sigs[qid]) + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])
+    fn_q14_fg = (lambda qid: _f_mono(qid, q14) + fg_nonlinear_features(q14["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)) if q14 is not None else None
+    fn_tb_q14 = (lambda qid: _f_mono(qid, q14, "trackB") + fg_nonlinear_features(q14["factors"][qid], sigs[qid]) + _f_deb(qid, sigs) + _f_meta(item_by_id[qid])) if q14 is not None else None
 
     meta_tb_pmap = _metadata_rule_trackB(items, sigs)
     bal: dict[str, list[dict[str, float]]] = defaultdict(list)
@@ -341,6 +345,12 @@ def main() -> None:
         bal["CE-LCRC_v3 Qwen+DeB (ExactSplit Thm1)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, split_exact=True, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 Mistral+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_m_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, pruning_mode="body_temporal"))
         bal["CE-LCRC_v3 DualLLM+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_d_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, pruning_mode="body_temporal"))
+        if q14 is not None and fn_q14_fg is not None:
+            bal["Qwen25_14B_Mono (OOF-Cal a=0.10)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14), cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.25, pruning_mode="none"))
+            bal["Qwen25_14B_Mono+DeB (OOF-Cal, 2-pass)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14) + _f_deb(qid, sigs), cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.20, pruning_mode="body_temporal"))
+            bal["CE-LCRC_v3 Pure-Qwen14B (a=0.10)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14) + fg_nonlinear_features(q14["factors"][qid], None), cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.20, pruning_mode="body_temporal"))
+            bal["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"].append(_eval_v3_split(fn_q14_fg, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, pruning_mode="body_temporal"))
+            bal["CE-LCRC_v3 Qwen14B+DeB (ExactSplit Thm1)"].append(_eval_v3_split(fn_q14_fg, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, split_exact=True, pruning_mode="body_temporal"))
 
         # Track B: Give BOTH MetadataRule_SPODEG and Track B CE-LCRC v3 exact metadata_temporal_winner pruning!
         mt_preds, mt_c, mt_cc = [], [], []
@@ -363,6 +373,9 @@ def main() -> None:
         bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"].append({"argmax_f1": mt_af1, "acc": ms_mt["action_acc"], "l_crc": ms_mt["l_crc"], "l_full": ms_mt["l_full"], "cost": float(np.mean(mt_c)), "content_cost": float(np.mean(mt_cc)), "fact_hit": ms_mt["fact_hit"], "cond_stale_leak": float(sup_l / sup_a) if sup_a else 0.0, "ans_rt": ms_mt["answer_rate_on_answerable"], "lam": 0.0})
         bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_q, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.20, pruning_mode="metadata"))
         bal["TrackB CE-LCRC_v3 Dual+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_d, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.15, pruning_mode="metadata"))
+        if q14 is not None and fn_tb_q14 is not None:
+            bal["TrackB Qwen14B_Mono (OOF-Cal)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14, "trackB"), cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.25, pruning_mode="metadata"))
+            bal["TrackB CE-LCRC_v3 Qwen14B+Meta (Meta-Pruned)"].append(_eval_v3_split(fn_tb_q14, cal, test, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.20, pruning_mode="metadata"))
 
         # Active Conformal Regime Sweep: where Bayes CostRule (lam=0) violates alpha and L-CRC activates 100%!
         active_crc["UtilCost Bayes (lam=0, uncal)"].append(_eval_v3_split(fn_q_fg, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=None, cost_mat=UTIL_C))
@@ -389,6 +402,11 @@ def main() -> None:
         "TrackB_QwenV3_vs_MetaRule": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])],
         "TrackB_DualV3_vs_MetaRule": [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Dual+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])],
     }
+    if q14 is not None:
+        comps["TrackA_Qwen7BV3_vs_Qwen14BMono"] = [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 Qwen+DeB (OOF a=0.10)"], bal["Qwen25_14B_Mono (OOF-Cal a=0.10)"])]
+        comps["TrackA_Qwen14BV3_vs_Qwen14BMono"] = [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"], bal["Qwen25_14B_Mono (OOF-Cal a=0.10)"])]
+        comps["TrackA_Qwen14BV3_vs_Qwen14BMonoDeB"] = [a["cost"] - b["cost"] for a, b in zip(bal["CE-LCRC_v3 Qwen14B+DeB (OOF a=0.10)"], bal["Qwen25_14B_Mono+DeB (OOF-Cal, 2-pass)"])]
+        comps["TrackB_Qwen14BV3_vs_MetaRule"] = [a["cost"] - b["cost"] for a, b in zip(bal["TrackB CE-LCRC_v3 Qwen14B+Meta (Meta-Pruned)"], bal["TrackB MetadataRule_SPODEG (Meta-Pruned)"])]
     raw_p = {k: _nadeau_bengio_corrected_p(v, nc, nt) for k, v in comps.items()}
     holm = _holm_bonferroni(raw_p)
     wins = {k: int(sum(d < 0 for d in v)) for k, v in comps.items()}
@@ -413,6 +431,11 @@ def main() -> None:
             "ca_bin_cost": round(cab_c, 2),
             "always_escalate_cost": round(ae_c, 2),
         }
+        if q14 is not None and fn_q14_fg is not None:
+            r14 = _eval_v3_split(fn_q14_fg, ca_d, te_d, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=True)
+            lodo[dom]["iw_em_qwen14b_cost"] = round(r14["cost"], 2)
+            lodo[dom]["iw_em_qwen14b_l_crc"] = round(r14["l_crc"], 3)
+            lodo[dom]["iw_em_qwen14b_ans_rt"] = round(r14["ans_rt"], 3)
 
     # Unlabeled Prior Shift: Uniform cal -> 60% NONE target stream (transductive batch EM, ZERO target labels!)
     ps_rows: dict[str, list[dict[str, float]]] = defaultdict(list)
@@ -432,6 +455,9 @@ def main() -> None:
         ps_rows["CE-LCRC_v3 Qwen NoEM (Unif->60%NONE)"].append(_eval_v3_split(fn_q_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, use_iw_em=False))
         ps_rows["CE-LCRC_v3 Qwen IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_q_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, use_iw_em=True))
         ps_rows["CE-LCRC_v3 Dual IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_d_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, use_iw_em=True))
+        if q14 is not None and fn_q14_fg is not None:
+            ps_rows["Qwen14B_Mono (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14), cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.25, use_iw_em=False, pruning_mode="none"))
+            ps_rows["CE-LCRC_v3 Qwen14B IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_q14_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=True))
 
     bal_agg, act_agg, ps_agg = _agg(bal), _agg(active_crc), _agg(ps_rows)
 
