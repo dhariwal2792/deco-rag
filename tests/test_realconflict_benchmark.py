@@ -421,7 +421,9 @@ def test_ce_lcrc_v3_iw_em_and_permutation_invariance() -> None:
         body_temporal_winner,
         calibrate_lagrangian_crc,
         calibrate_weighted_lagrangian_crc,
+        compute_label_shift_weights,
         fg_nonlinear_features,
+        metadata_temporal_winner,
         saerens_em_prior_adapt,
     )
 
@@ -487,6 +489,27 @@ def test_ce_lcrc_v3_iw_em_and_permutation_invariance() -> None:
     lam_unw = calibrate_lagrangian_crc(items, posts, alpha=0.25, risk_matrix=L_CRC_MATRIX, cost_matrix=DEFAULT_COST_MATRIX)
     lam_w1 = calibrate_weighted_lagrangian_crc(items, posts, alpha=0.25, weights=[1.0] * len(items), risk_matrix=L_CRC_MATRIX, cost_matrix=DEFAULT_COST_MATRIX)
     assert abs(lam_unw - lam_w1) < 1e-4, f"Unit-weight IW-LCRC ({lam_w1}) must match unweighted L-CRC ({lam_unw})"
+
+    # 5. Risk-bearing w_max & explicit em_slack must strictly tighten calibration when unsafe classes have higher weight
+    w_cls = compute_label_shift_weights(
+        {"NONE": 0.1, "SUPERSEDED": 0.1, "SCOPE_DISJOINT": 0.1, "ACTIVE_CONFLICT": 0.5, "UNANSWERABLE": 0.2},
+        {t: 0.2 for t in TYPES},
+        max_weight=6.0,
+    )
+    assert abs(w_cls["ACTIVE_CONFLICT"] - 2.5) < 1e-6
+    lam_tight = calibrate_weighted_lagrangian_crc(
+        items, posts, alpha=0.25, weights=[w_cls[it.conflict_type.value] for it in items],
+        risk_matrix=L_CRC_MATRIX, cost_matrix=DEFAULT_COST_MATRIX, class_weights=w_cls, em_slack=0.015,
+    )
+    assert lam_tight >= lam_w1
+
+    # 6. Track B metadata_temporal_winner must pick active over superseded, and newer publication_date on active ties
+    p_old = p_dummy.model_copy(update={"native_status": "superseded", "provenance": p_dummy.provenance.model_copy(update={"publication_date": "2018-01-01"})})
+    p_new = p_dummy.model_copy(update={"native_status": "active", "provenance": p_dummy.provenance.model_copy(update={"publication_date": "2024-06-01"})})
+    assert metadata_temporal_winner(p_old, p_new, fallback_idx=0) == 1
+    assert metadata_temporal_winner(p_new, p_old, fallback_idx=1) == 0
+    p_act_old = p_old.model_copy(update={"native_status": "active"})
+    assert metadata_temporal_winner(p_act_old, p_new, fallback_idx=0) == 1
 
 
 

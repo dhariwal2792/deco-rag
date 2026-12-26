@@ -38,19 +38,16 @@ import numpy as np
 import torch
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import f1_score, roc_auc_score
+from sklearn.metrics import roc_auc_score
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from benchmarks.realconflict.ce_lcrc import (
-    DEFAULT_COST_MATRIX,
     L_CRC_MATRIX,
     L_FULL_MATRIX,
     TYPES,
     calibrate_lagrangian_crc,
-    factor_graph_v2,
     lagrangian_decision,
     make_doc_disjoint_stratified_split,
-    pool_posteriors,
     sinkhorn_prior_debias,
     verify_pointwise_monotonicity,
 )

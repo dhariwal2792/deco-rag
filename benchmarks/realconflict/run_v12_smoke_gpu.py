@@ -31,7 +31,6 @@ import torch
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.model_selection import StratifiedKFold
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 from benchmarks.realconflict.ce_lcrc import (
@@ -43,7 +42,6 @@ from benchmarks.realconflict.ce_lcrc import (
     lagrangian_decision,
     log_linear_pool,
     sinkhorn_prior_debias,
-    tune_pooling_on_dev,
     verify_pointwise_monotonicity,
 )
 from benchmarks.realconflict.eval_harness import _crc_threshold, _stale_fact_leaked, score_predictions
@@ -52,7 +50,6 @@ from benchmarks.realconflict.extract_epistemic_signals_gpu import (
     extract_deberta_counterfactual_signals,
 )
 from benchmarks.realconflict.schema import (
-    CONFLICT_TO_ACTION,
     ConflictType,
     Domain,
     EvidencePassage,
@@ -503,13 +500,13 @@ def _extract_llm_both_tracks_smoke(items: list[RealConflictItem], model_id: str,
         except Exception:
             return p + " "
 
-    def _probs(prompts: list[str]) -> list[dict[str, float]]:
+    def _probs(prompts: list[str], _mod: Any = mod) -> list[dict[str, float]]:
         keys = list(c_ids.keys())
         out = []
         for i in range(0, len(prompts), 4):
-            enc = tok([_fmt(x) for x in prompts[i : i + 4]], padding=True, truncation=True, max_length=1536, return_tensors="pt").to(mod.device)
+            enc = tok([_fmt(x) for x in prompts[i : i + 4]], padding=True, truncation=True, max_length=1536, return_tensors="pt").to(_mod.device)
             with torch.no_grad():
-                logits = mod(**enc).logits[:, -1, :].float()
+                logits = _mod(**enc).logits[:, -1, :].float()
             for row in logits:
                 sc = [max(float(row[tid]) for tid in c_ids[k]) for k in keys]
                 m = max(sc)

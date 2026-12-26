@@ -614,6 +614,38 @@ def saerens_em_prior_adapt(
     return adapted, pi_hat
 
 
+def metadata_temporal_winner(p0: Any, p1: Any, fallback_idx: int = 0) -> int:
+    """Track B deterministic metadata winner for SUPERSEDED pairs using (native_status, publication_date).
+
+    Returns 0 if p0 dominates p1, 1 if p1 dominates p0, else fallback_idx.
+    """
+    stale_states = {"superseded", "obsolete", "deprecated", "draft", "archived", "withdrawn"}
+    s0 = (getattr(p0, "native_status", None) or "active").strip().lower()
+    s1 = (getattr(p1, "native_status", None) or "active").strip().lower()
+    is_stale_0 = s0 in stale_states
+    is_stale_1 = s1 in stale_states
+    if is_stale_0 != is_stale_1:
+        return 1 if is_stale_0 else 0
+
+    d0 = (getattr(getattr(p0, "provenance", None), "publication_date", None) or "").strip()
+    d1 = (getattr(getattr(p1, "provenance", None), "publication_date", None) or "").strip()
+    if d0 and d1 and d0 != d1:
+        return 0 if d0 > d1 else 1
+    return fallback_idx
+
+
+def compute_label_shift_weights(
+    pi_hat: dict[str, float],
+    pi_cal: dict[str, float],
+    max_weight: float = 6.0,
+) -> dict[str, float]:
+    """Bounded importance-weight density ratios w(y) = min(max_weight, pi_hat(y) / pi_cal(y))."""
+    return {
+        t: min(float(max_weight), max(1e-4, float(pi_hat[t])) / max(1e-4, float(pi_cal[t])))
+        for t in TYPES
+    }
+
+
 def calibrate_weighted_lagrangian_crc(
     cal_items: list[RealConflictItem],
     cal_posteriors: list[dict[str, float]],
@@ -621,12 +653,18 @@ def calibrate_weighted_lagrangian_crc(
     weights: list[float],
     risk_matrix: dict[str, dict[str, float]] = L_CRC_MATRIX,
     cost_matrix: dict[str, dict[str, float]] = DEFAULT_COST_MATRIX,
+    class_weights: dict[str, float] | None = None,
+    em_slack: float = 0.0,
 ) -> float:
-    """Importance-Weighted 1D Lagrangian Conformal Risk Control (Tibshirani et al. 2019; Angelopoulos et al. 2024).
+    """Importance-Weighted 1D Lagrangian Conformal Risk Control (Tibshirani et al. 2019; Podkopaev & Ramdas 2021; Angelopoulos et al. 2024).
 
-    Under label shift P_test(y) / P_cal(y) = w(y), enforces the exact weighted conformal risk bound:
-        (sum_i w_i * L(Y_i, pi_lambda(X_i)) + w_max) / (sum_i w_i + w_max) <= alpha.
-    Reduces identically to calibrate_lagrangian_crc when weights == [1.0, ..., 1.0].
+    Under label shift with estimated target prior pi_hat (transductive over an unlabeled target batch),
+    enforces the finite-sample weighted risk bound with explicit EM estimation-error budgeting
+    alpha_cal = max(0.005, alpha - em_slack):
+        (sum_i w_i * L(Y_i, pi_lambda(X_i)) + w_max_unsafe) / (sum_i w_i + w_max_unsafe) <= alpha_cal,
+    where w_max_unsafe = max_{y : max_a L(a, y) > 0} w(y) is the worst-case weight over risk-bearing
+    classes (Podkopaev & Ramdas, 2021). Reduces identically to calibrate_lagrangian_crc when
+    weights == [1.0, ..., 1.0], class_weights is None, and em_slack == 0.0.
     """
     crit_lams: list[float] = [0.0]
     for p in cal_posteriors:
@@ -643,13 +681,19 @@ def calibrate_weighted_lagrangian_crc(
     crit_lams = sorted(set(crit_lams))
 
     w_arr = np.array(weights, dtype=float)
-    w_max = float(np.max(w_arr))
     w_sum = float(np.sum(w_arr))
+    if class_weights is not None:
+        risk_bearing = [t for t in TYPES if any(risk_matrix[a][t] > 0.0 for a in ACTIONS)]
+        w_max = max(float(class_weights[t]) for t in risk_bearing) if risk_bearing else float(np.max(w_arr))
+    else:
+        w_max = float(np.max(w_arr))
+
+    alpha_cal = max(0.005, float(alpha) - float(em_slack))
     for lam in crit_lams:
         loss_w = 0.0
         for it, p, w in zip(cal_items, cal_posteriors, w_arr):
             _, act = lagrangian_decision(p, lam, risk_matrix=risk_matrix, cost_matrix=cost_matrix)
             loss_w += float(w) * risk_matrix[act][it.conflict_type.value]
-        if (loss_w + w_max) / (w_sum + w_max) <= alpha:
+        if (loss_w + w_max) / (w_sum + w_max) <= alpha_cal:
             return float(lam)
     return float(crit_lams[-1])

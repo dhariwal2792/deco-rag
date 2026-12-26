@@ -27,7 +27,6 @@ from sklearn.linear_model import LogisticRegression
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 from benchmarks.realconflict.ce_lcrc import (
-    DEFAULT_COST_MATRIX,
     L_CRC_MATRIX,
     L_FULL_MATRIX,
     TYPES,
@@ -124,14 +123,14 @@ def _run_llm_both_tracks(
         except Exception:
             return prompt + " "
 
-    def _batch_probs(prompts: list[str], id_map: dict[str, list[int]], bs: int = 4) -> list[dict[str, float]]:
+    def _batch_probs(prompts: list[str], id_map: dict[str, list[int]], bs: int = 4, _mod: Any = mod) -> list[dict[str, float]]:
         keys = list(id_map.keys())
         out_p: list[dict[str, float]] = []
         for i in range(0, len(prompts), bs):
             btxt = [_fmt(p) for p in prompts[i : i + bs]]
-            enc = tok(btxt, padding=True, truncation=True, max_length=1536, return_tensors="pt").to(mod.device)
+            enc = tok(btxt, padding=True, truncation=True, max_length=1536, return_tensors="pt").to(_mod.device)
             with torch.no_grad():
-                logits = mod(**enc).logits[:, -1, :].float()
+                logits = _mod(**enc).logits[:, -1, :].float()
             for row in logits:
                 sc = [max(float(row[tid]) for tid in id_map[k]) for k in keys]
                 m = max(sc)

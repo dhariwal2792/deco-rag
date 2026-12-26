@@ -84,10 +84,10 @@ def extract_deberta_counterfactual_signals(
     qa_tok = AutoTokenizer.from_pretrained(qa_name)
     qa_mod = AutoModelForQuestionAnswering.from_pretrained(qa_name).to(device).eval()
 
-    def _qa_extract(question: str, context: str) -> tuple[float, str]:
+    def _qa_extract(question: str, context: str, _mod: Any = qa_mod) -> tuple[float, str]:
         enc = qa_tok(question, context[:1400], truncation=True, max_length=512, return_tensors="pt").to(device)
         with torch.no_grad():
-            out = qa_mod(**enc)
+            out = _mod(**enc)
         st = out.start_logits[0].cpu().numpy()
         en = out.end_logits[0].cpu().numpy()
         null_score = float(st[0] + en[0])
@@ -132,7 +132,7 @@ def extract_deberta_counterfactual_signals(
     contra_idx = next(i for i, v in id2lbl.items() if "contra" in v)
     entail_idx = next(i for i, v in id2lbl.items() if "entail" in v)
 
-    def _nli_probs(pairs: list[tuple[str, str]], target_idx: int) -> list[float]:
+    def _nli_probs(pairs: list[tuple[str, str]], target_idx: int, _mod: Any = nli_mod) -> list[float]:
         out_p: list[float] = []
         bs = 32
         for i in range(0, len(pairs), bs):
@@ -146,7 +146,7 @@ def extract_deberta_counterfactual_signals(
                 return_tensors="pt",
             ).to(device)
             with torch.no_grad():
-                probs = torch.softmax(nli_mod(**enc).logits, dim=-1)[:, target_idx].cpu().tolist()
+                probs = torch.softmax(_mod(**enc).logits, dim=-1)[:, target_idx].cpu().tolist()
             out_p.extend(float(p) for p in probs)
         return out_p
 
@@ -337,14 +337,14 @@ def extract_frozen_llm_logprobs(
         except Exception:
             return prompt + " "
 
-    def _batch_choice_probs(prompts: list[str], id_map: dict[str, list[int]], bs: int = 4) -> list[dict[str, float]]:
+    def _batch_choice_probs(prompts: list[str], id_map: dict[str, list[int]], bs: int = 4, _mod: Any = mod) -> list[dict[str, float]]:
         keys = list(id_map.keys())
         out_probs: list[dict[str, float]] = []
         for i in range(0, len(prompts), bs):
             batch_txt = [_format_chat(p) for p in prompts[i : i + bs]]
-            enc = tok(batch_txt, padding=True, truncation=True, max_length=1536, return_tensors="pt").to(mod.device)
+            enc = tok(batch_txt, padding=True, truncation=True, max_length=1536, return_tensors="pt").to(_mod.device)
             with torch.no_grad():
-                logits = mod(**enc).logits[:, -1, :].float()  # exact float32 next-token logits
+                logits = _mod(**enc).logits[:, -1, :].float()  # exact float32 next-token logits
             for row in logits:
                 raw_sc = [max(float(row[tid]) for tid in id_map[k]) for k in keys]
                 m = max(raw_sc)

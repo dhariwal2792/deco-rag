@@ -31,7 +31,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import torch
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -220,10 +219,10 @@ def _verify_unanswerable_with_squad2(items: list[dict[str, Any]]) -> set[str]:
     qa_tok = AutoTokenizer.from_pretrained(qa_name)
     qa_mod = AutoModelForQuestionAnswering.from_pretrained(qa_name).to(device).eval()
 
-    def _p_ans(q: str, ctx: str) -> float:
+    def _p_ans(q: str, ctx: str, _mod: Any = qa_mod) -> float:
         enc = qa_tok(q, ctx[:1300], truncation=True, max_length=512, return_tensors="pt").to(device)
         with torch.no_grad():
-            out = qa_mod(**enc)
+            out = _mod(**enc)
         st = out.start_logits[0].cpu().numpy()
         en = out.end_logits[0].cpu().numpy()
         null_sc = float(st[0] + en[0])
