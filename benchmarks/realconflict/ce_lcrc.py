@@ -717,7 +717,7 @@ def _binom_upper_pvalue(k_errors: int, n: int, alpha: float) -> float:
     log_1a = math.log(1.0 - alpha)
     log_n_fact = math.lgamma(n + 1)
     total = 0.0
-    for j in range(0, k_errors + 1):
+    for j in range(k_errors + 1):
         lp = log_n_fact - math.lgamma(j + 1) - math.lgamma(n - j + 1) + j * log_a + (n - j) * log_1a
         total += math.exp(lp)
     return min(1.0, total)
@@ -731,19 +731,23 @@ def calibrate_2d_ltt(
     delta: float = 0.10,
     grid_cov: list[float] | None = None,
     grid_conf: list[float] | None = None,
+    scope_scores: list[float] | None = None,
+    scope_thresh: float = 0.50,
 ) -> tuple[float, float]:
-    """2D Learn-then-Test (Angelopoulos et al., 2021) over (lambda_cov, lambda_conf).
+    """2D Learn-then-Test (Angelopoulos et al., 2025) over (lambda_cov, lambda_conf).
 
     Tests every grid point (l_cov, l_conf) against H0: R(l_cov, l_conf) > alpha using exact
     one-sided Binomial p-values with Bonferroni FWER control at level delta across M = |G_cov|*|G_conf|
-    hypotheses. Among valid points (p <= delta / M), selects the threshold pair maximizing
-    answer rate on calibration items (minimum refusal rate).
+    hypotheses (providing a PAC bound P(R <= alpha) >= 1 - delta, strictly stronger than CRC's
+    marginal expectation bound E[L] <= alpha). When `scope_scores` is supplied, non-abstained and
+    non-escalated items with `scope_score >= scope_thresh` route to CONDITIONAL for 4-action parity.
     """
     g_cov = grid_cov or [round(float(x), 3) for x in np.linspace(0.05, 0.95, 10)]
     g_conf = grid_conf or [round(float(x), 3) for x in np.linspace(0.05, 0.95, 10)]
     n = len(cal_items)
     m_tests = len(g_cov) * len(g_conf)
     thresh_p = delta / max(1, m_tests)
+    sc_list = scope_scores if scope_scores is not None else [0.0] * n
 
     best_pair = (1.0 + 1e-6, 0.0)  # Safe fallback: abstain/escalate everything
     best_ans_rate = -1.0
@@ -751,11 +755,14 @@ def calibrate_2d_ltt(
         for lf in g_conf:
             errs = 0
             answered = 0
-            for it, sc, sf in zip(cal_items, cov_scores, conf_scores):
+            for it, sc, sf, ss in zip(cal_items, cov_scores, conf_scores, sc_list):
                 if sc < lc:
                     pa = "ABSTAIN"
                 elif sf >= lf:
                     pa = "ESCALATE_CONFLICT"
+                elif ss >= scope_thresh:
+                    pa = "CONDITIONAL"
+                    answered += 1
                 else:
                     pa = "ANSWER"
                     answered += 1

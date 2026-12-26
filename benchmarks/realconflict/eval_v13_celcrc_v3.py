@@ -437,8 +437,12 @@ def main() -> None:
             lodo[dom]["iw_em_qwen14b_l_crc"] = round(r14["l_crc"], 3)
             lodo[dom]["iw_em_qwen14b_ans_rt"] = round(r14["ans_rt"], 3)
 
-    # Unlabeled Prior Shift: Uniform cal -> 60% NONE target stream (transductive batch EM, ZERO target labels!)
+    # Unlabeled Prior Shift:
+    # (A) Benign shift: Uniform cal -> 60% NONE target stream (transductive batch EM, ZERO target labels)
+    # (B) Adversarial unsafe-heavy shift: Uniform cal -> 60% {ACTIVE_CONFLICT, UNANSWERABLE}
+    #     under Utility-First cost (a=0.10 & a=0.05), stressing w_max^unsafe > 1 and active IW-EM-LCRC!
     ps_rows: dict[str, list[dict[str, float]]] = defaultdict(list)
+    unsafe_ps_rows: dict[str, list[dict[str, float]]] = defaultdict(list)
     for seed in range(20):
         cal, test = make_doc_disjoint_stratified_split(items, seed=seed, cal_frac=0.35)
         rng = random.Random(1000 + seed)
@@ -454,12 +458,28 @@ def main() -> None:
         ps_rows["Qwen_Mono (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q), cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.25, use_iw_em=False, pruning_mode="none"))
         ps_rows["CE-LCRC_v3 Qwen NoEM (Unif->60%NONE)"].append(_eval_v3_split(fn_q_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, use_iw_em=False))
         ps_rows["CE-LCRC_v3 Qwen IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_q_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, use_iw_em=True))
+        ps_rows["CE-LCRC_v3 Dual NoEM (Unif->60%NONE)"].append(_eval_v3_split(fn_d_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, use_iw_em=False))
         ps_rows["CE-LCRC_v3 Dual IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_d_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, use_iw_em=True))
         if q14 is not None and fn_q14_fg is not None:
             ps_rows["Qwen14B_Mono (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(lambda qid: _f_mono(qid, q14), cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.25, use_iw_em=False, pruning_mode="none"))
+            ps_rows["CE-LCRC_v3 Qwen14B NoEM (Unif->60%NONE)"].append(_eval_v3_split(fn_q14_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=False))
             ps_rows["CE-LCRC_v3 Qwen14B IW-EM (Unif->60%NONE, 0 labels)"].append(_eval_v3_split(fn_q14_fg, cal, te_nu, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, use_iw_em=True))
 
-    bal_agg, act_agg, ps_agg = _agg(bal), _agg(active_crc), _agg(ps_rows)
+        # Adversarial unsafe-heavy shift: 70% {ACTIVE_CONFLICT, UNANSWERABLE}, 30% answerable!
+        unsafe_pool = list(by_c["ACTIVE_CONFLICT"]) + list(by_c["UNANSWERABLE"])
+        safe_pool = list(by_c["NONE"]) + list(by_c["SUPERSEDED"]) + list(by_c["SCOPE_DISJOINT"])
+        rng.shuffle(safe_pool)
+        n_safe = max(6, round(len(unsafe_pool) * (3.0 / 7.0)))
+        te_un = unsafe_pool + safe_pool[: min(n_safe, len(safe_pool))]
+        unsafe_ps_rows["UtilCost Qwen7B NoEM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.08, use_iw_em=False, cost_mat=UTIL_C))
+        unsafe_ps_rows["UtilCost Qwen7B IW-EM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.08, use_iw_em=True, cost_mat=UTIL_C))
+        unsafe_ps_rows["UtilCost Dual7B NoEM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_d_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, alpha=0.08, use_iw_em=False, cost_mat=UTIL_C))
+        unsafe_ps_rows["UtilCost Dual7B IW-EM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_d_fg, cal, te_un, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.08, alpha=0.08, use_iw_em=True, cost_mat=UTIL_C))
+        if q14 is not None and fn_q14_fg is not None:
+            unsafe_ps_rows["UtilCost Qwen14B NoEM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=0.08, use_iw_em=False, cost_mat=UTIL_C))
+            unsafe_ps_rows["UtilCost Qwen14B IW-EM (Unif->70%UNSAFE, a=0.08)"].append(_eval_v3_split(fn_q14_fg, cal, te_un, ans_map, ans_p0, ans_p1, q14["factors"], c_reg=0.12, alpha=0.08, use_iw_em=True, cost_mat=UTIL_C))
+
+    bal_agg, act_agg, ps_agg, ups_agg = _agg(bal), _agg(active_crc), _agg(ps_rows), _agg(unsafe_ps_rows)
 
     print("=== 6x5 DOMAIN x CLASS COUNTS (RealConflict-v1.3, n=395) ===")
     for dom, row in dom_class_table.items():
@@ -486,7 +506,11 @@ def main() -> None:
 
     print("\n=== UNLABELED PRIOR SHIFT (Uniform cal -> 60% NONE, ZERO TARGET LABELS) ===")
     for k, r in ps_agg.items():
-        print(f"  {k:<48} | Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} (>0.10:{r['seeds_above_010']:2d}/20) Cost={r['cost_mean']:.2f} AnsRt={r['ans_rt_mean']:.3f}")
+        print(f"  {k:<48} | Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} (>0.10:{r['seeds_above_010']:2d}/20) Cost={r['cost_mean']:.2f} AnsRt={r['ans_rt_mean']:.3f} lam>0:{r['lam_active_pct']:5.1f}%")
+
+    print("\n=== ADVERSARIAL UNSAFE-HEAVY PRIOR SHIFT (Uniform cal -> 70% UNSAFE, UtilCost a=0.08, w_max^unsafe > 1) ===")
+    for k, r in ups_agg.items():
+        print(f"  {k:<50} | Acc={r['acc_mean']:.3f} L_CRC={r['l_crc_mean']:.3f} (>0.10:{r['seeds_above_010']:2d}/20) Cost={r['cost_mean']:.2f} AnsRt={r['ans_rt_mean']:.3f} lam>0:{r['lam_active_pct']:5.1f}%")
 
     report = {
         "framework": "CE-LCRC v3 (Permutation-Invariant Factor-Graph Log-Linear Calibration + Transductive Importance-Weighted Saerens-EM Conformal Risk Control)",
@@ -511,6 +535,7 @@ def main() -> None:
         "win_rates_20seed": wins,
         "lodo_unsupervised_iw_em": lodo,
         "unlabeled_prior_shift_60pct_none": ps_agg,
+        "adversarial_unsafe_prior_shift_70pct_unsafe": ups_agg,
     }
     out_path = out_dir / "v13_celcrc_v3_report.json"
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")

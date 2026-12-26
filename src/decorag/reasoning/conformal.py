@@ -128,6 +128,78 @@ def calibrate_4state_crc(
     )
 
 
+def calibrate_cluster_4state_crc(
+    cal_points: list[CalibrationPoint],
+    cluster_ids: list[str],
+    alpha: float = 0.10,
+    grid_size: int = 201,
+) -> FourStateCRCParams:
+    """Cluster-Exchangeable 4-State CRC over document clusters c in {1, ..., G}.
+
+    When queries share source documents, individual queries within a cluster are correlated while
+    disjoint document clusters are exchangeable. Defining bounded cluster loss
+        L_bar_c(lambda) = (1 / |c|) * sum_{q in c} L_CRC(q, lambda) in [0, 1]
+    and applying Theorem 1 of Angelopoulos et al. (2024) at the cluster level:
+        lambda_hat = inf { lambda : (G / (G + 1)) * R_hat_cluster(lambda) + 1 / (G + 1) <= alpha }
+    guarantees E[L_bar_{c_test}(lambda_hat)] <= alpha over unseen document clusters.
+    """
+    if len(cal_points) != len(cluster_ids):
+        raise ValueError("cal_points and cluster_ids must have identical length")
+    if not cal_points:
+        return calibrate_4state_crc([], alpha=alpha, grid_size=grid_size)
+
+    by_cluster: dict[str, list[CalibrationPoint]] = {}
+    for pt, cid in zip(cal_points, cluster_ids):
+        by_cluster.setdefault(cid, []).append(pt)
+    g_cal = len(by_cluster)
+
+    grid = np.append(np.linspace(0.0, 1.0, grid_size), 1.0 + 1e-6)
+    chosen_lam = float(grid[-1])
+    chosen_emp = 0.0
+    chosen_bound = 1.0
+
+    for lam in grid:
+        l_cov, l_conf = map_lambda_to_thresholds(float(lam))
+        cluster_losses = [
+            float(
+                np.mean(
+                    [
+                        crc_controlled_risk_loss(
+                            pt.expected_action,
+                            predict_4state_action(
+                                pt.coverage_score,
+                                pt.conflict_score,
+                                pt.has_scope_split,
+                                l_cov,
+                                l_conf,
+                            ),
+                        )
+                        for pt in pts
+                    ]
+                )
+            )
+            for pts in by_cluster.values()
+        ]
+        emp_risk = float(np.mean(cluster_losses))
+        crc_bound = (g_cal / (g_cal + 1.0)) * emp_risk + (1.0 / (g_cal + 1.0))
+        chosen_lam = float(lam)
+        chosen_emp = emp_risk
+        chosen_bound = crc_bound
+        if crc_bound <= alpha:
+            break
+
+    lc, lf = map_lambda_to_thresholds(chosen_lam)
+    return FourStateCRCParams(
+        alpha=alpha,
+        lambda_hat=chosen_lam,
+        lambda_cov=lc,
+        lambda_conf=lf,
+        cal_empirical_risk=chosen_emp,
+        cal_finite_sample_bound=chosen_bound,
+        n_cal=g_cal,
+    )
+
+
 def calibrate_decoupled_4state_crc(
     cal_points: list[CalibrationPoint],
     alpha: float = 0.10,

@@ -569,8 +569,31 @@ def test_v16_rank_fusion_2d_ltt_and_topk_aggregation() -> None:
         )
         for i, ct in enumerate(list(ConflictType) * 4)
     ]
-    lc, lf = calibrate_2d_ltt(cal_it, [0.9 if it.conflict_type != ConflictType.UNANSWERABLE else 0.1 for it in cal_it], [0.9 if it.conflict_type == ConflictType.ACTIVE_CONFLICT else 0.1 for it in cal_it], alpha=0.15)
+    lc, lf = calibrate_2d_ltt(
+        cal_it,
+        [0.9 if it.conflict_type != ConflictType.UNANSWERABLE else 0.1 for it in cal_it],
+        [0.9 if it.conflict_type == ConflictType.ACTIVE_CONFLICT else 0.1 for it in cal_it],
+        alpha=0.15,
+        scope_scores=[0.9 if it.conflict_type == ConflictType.SCOPE_DISJOINT else 0.1 for it in cal_it],
+    )
     assert 0.0 <= lc <= 1.01 and 0.0 <= lf <= 1.0
+
+    # 4. Cluster-Exchangeable 4-State CRC uses cluster count G_cal (more conservative than query count when clusters > 1)
+    from decorag.reasoning.conformal import (
+        CalibrationPoint,
+        calibrate_4state_crc,
+        calibrate_cluster_4state_crc,
+    )
+    from decorag.schemas import EpistemicAction
+
+    pts = [CalibrationPoint(f"q{i}", 0.85, 0.1, False, EpistemicAction.ANSWER) for i in range(18)] + [
+        CalibrationPoint("q_err", 0.70, 0.1, False, EpistemicAction.ABSTAIN)
+    ]
+    cids = [f"C{i // 3}" for i in range(18)] + ["C_err"]  # 7 clusters vs 19 queries
+    p_q = calibrate_4state_crc(pts, alpha=0.12)
+    p_c = calibrate_cluster_4state_crc(pts, cids, alpha=0.12)
+    assert p_c.n_cal == 7 and p_q.n_cal == 19
+    assert p_c.lambda_hat >= p_q.lambda_hat
 
 
 

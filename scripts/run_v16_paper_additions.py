@@ -25,7 +25,6 @@ from typing import Any
 import numpy as np
 
 from benchmarks.realconflict.ce_lcrc import (
-    aggregate_topk_epistemic_factors,
     calibrate_2d_ltt,
     fg_nonlinear_features,
     make_doc_disjoint_stratified_split,
@@ -44,6 +43,7 @@ from decorag.reasoning.conformal import (
     CalibrationPoint,
     calibrate_4state_crc,
     calibrate_binary_crc,
+    calibrate_cluster_4state_crc,
     predict_4state_action,
 )
 from decorag.schemas import EpistemicAction, QueryRequest
@@ -101,7 +101,7 @@ def run_scopeconflict_doc_disjoint_and_ltt(dataset_path: Path, n_seeds: int = 20
     q_docs: list[set[str]] = []
     for bq in queries:
         req = QueryRequest(query_id=bq.query_id, query=bq.query, tenant_id=bq.tenant_id, user_role=bq.user_role)
-        reranked, sp, cov_d = deco._run_retrieval_and_spodeg(req, timings={})
+        _, sp, cov_d = deco._run_retrieval_and_spodeg(req, timings={})
         deco_pts.append(CalibrationPoint(bq.query_id, cov_d, sp.max_conflict_score, bool(sp.scope_disjoint_pairs), bq.expected_action))
         _, cov_b = bin_p._retrieve_and_score(req)
         bin_pts.append(CalibrationPoint(bq.query_id, cov_b, 0.0, False, bq.expected_action))
@@ -129,8 +129,11 @@ def run_scopeconflict_doc_disjoint_and_ltt(dataset_path: Path, n_seeds: int = 20
             parent[find(q_i)] = r0
 
     comp_map: dict[int, list[int]] = defaultdict(list)
+    q_to_cid: dict[int, str] = {}
     for i in non_dev:
-        comp_map[find(i)].append(i)
+        root = find(i)
+        comp_map[root].append(i)
+        q_to_cid[i] = f"C_{root}"
     clusters = list(comp_map.values())
     print(f"  Non-dev queries={len(non_dev)} partitioned into {len(clusters)} strictly doc-disjoint clusters (max cluster={max(len(c) for c in clusters)})", flush=True)
 
@@ -153,6 +156,10 @@ def run_scopeconflict_doc_disjoint_and_ltt(dataset_path: Path, n_seeds: int = 20
             assert not (c_docs & t_docs), "Doc overlap detected!"
 
             d_cal, d_test = [deco_pts[i] for i in cal_i], [deco_pts[i] for i in test_i]
+            c_cal_ids = [q_to_cid[i] for i in cal_i]
+            c_test_ids = [q_to_cid[i] for i in test_i]
+
+            # (A) Naive query-level 4-CRC (treats intra-cluster queries as i.i.d.)
             params = calibrate_4state_crc(d_cal, alpha=alpha)
             d_preds = [predict_4state_action(p.coverage_score, p.conflict_score, p.has_scope_split, params.lambda_cov, params.lambda_conf) for p in d_test]
             m["deco_l_crc"].append(float(np.mean([crc_controlled_risk_loss(p.expected_action, pr) for p, pr in zip(d_test, d_preds)])))
@@ -160,6 +167,19 @@ def run_scopeconflict_doc_disjoint_and_ltt(dataset_path: Path, n_seeds: int = 20
             m["deco_acc"].append(float(np.mean([1.0 if p.expected_action == pr else 0.0 for p, pr in zip(d_test, d_preds)])))
             ans_gt = [(p, pr) for p, pr in zip(d_test, d_preds) if p.expected_action in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL)]
             m["deco_util"].append(sum(1.0 for p, pr in ans_gt if pr == p.expected_action) / max(1, len(ans_gt)))
+
+            # (B) Cluster-Exchangeable 4-CRC (calibrates over exchangeable document clusters!)
+            cl_params = calibrate_cluster_4state_crc(d_cal, c_cal_ids, alpha=alpha)
+            cl_preds = [predict_4state_action(p.coverage_score, p.conflict_score, p.has_scope_split, cl_params.lambda_cov, cl_params.lambda_conf) for p in d_test]
+            m["cluster_crc_query_l_crc"].append(float(np.mean([crc_controlled_risk_loss(p.expected_action, pr) for p, pr in zip(d_test, cl_preds)])))
+            by_tc: dict[str, list[float]] = defaultdict(list)
+            for cid, p, pr in zip(c_test_ids, d_test, cl_preds):
+                by_tc[cid].append(crc_controlled_risk_loss(p.expected_action, pr))
+            m["cluster_crc_cluster_l_crc"].append(float(np.mean([float(np.mean(v)) for v in by_tc.values()])))
+            m["cluster_crc_l_full"].append(float(np.mean([epistemic_risk_loss(p.expected_action, pr) for p, pr in zip(d_test, cl_preds)])))
+            m["cluster_crc_acc"].append(float(np.mean([1.0 if p.expected_action == pr else 0.0 for p, pr in zip(d_test, cl_preds)])))
+            cl_ans = [(p, pr) for p, pr in zip(d_test, cl_preds) if p.expected_action in (EpistemicAction.ANSWER, EpistemicAction.CONDITIONAL)]
+            m["cluster_crc_util"].append(sum(1.0 for p, pr in cl_ans if pr == p.expected_action) / max(1, len(cl_ans)))
 
             # Conflict-Aware Binary CRC
             ca_preds = [EpistemicAction.ABSTAIN if (p.coverage_score < params.lambda_cov or p.conflict_score >= params.lambda_conf) else EpistemicAction.ANSWER for p in d_test]
@@ -195,88 +215,89 @@ def run_realconflict_ltt_and_topk(n_seeds: int = 20) -> dict[str, Any]:
     p0p1 = json.loads((out_dir / "v13_qwen25_7b_p0p1_answers.json").read_text())
     ans_map, ans_p0, ans_p1 = q["answers"], p0p1["ans_p0"], p0p1["ans_p1"]
 
-    # Empirical distractor answerability distribution from real NONE-hneg & UNANSWERABLE items
-    dis_a = [
-        q["factors"][it.query_id]["a1_llm"] if it.passages[0].role == "distractor" else q["factors"][it.query_id]["a2_llm"]
-        for it in items
-        if any(p.role == "distractor" for p in it.passages)
-    ]
-    dis_k = [q["factors"][it.query_id]["k_raw"] for it in items if it.conflict_type.value in ("NONE", "UNANSWERABLE")]
-    dis_s = [q["factors"][it.query_id]["s_llm"] for it in items if it.conflict_type.value in ("NONE", "UNANSWERABLE")]
-
-    # Experiment 2: 2D LTT (Angelopoulos et al. 2021) on RealConflict-v1.3 (using DeBERTa cov/conf & Qwen cov/conf)
+    # Experiment 2: 4-Action 2D LTT (Angelopoulos et al. 2025) on RealConflict-v1.3 (PAC 1-delta=0.90)
+    # Routes high-scope non-abstained/non-escalated items to CONDITIONAL for full 4-action parity.
     ltt_res: dict[str, list[dict[str, float]]] = defaultdict(list)
     for seed in range(n_seeds):
         cal, test = make_doc_disjoint_stratified_split(items, seed=seed, cal_frac=0.35)
-        for tag, cov_fn, conf_fn in [
+        for tag, cov_fn, conf_fn, scope_fn in [
             (
-                "2D_LTT_DeBERTa (a=0.10, d=0.10)",
+                "2D_LTT_4Action_DeBERTa (a=0.10, d=0.10)",
                 lambda it: float(sigs[it.query_id]["s_ans_max"]),
                 lambda it: float(sigs[it.query_id]["s_ans_1"] * sigs[it.query_id]["s_ans_2"] * max(sigs[it.query_id]["qf_claim_min"], sigs[it.query_id]["qf_pass_min"])),
+                lambda it: float(sigs[it.query_id]["nli_h_scope"]),
             ),
             (
-                "2D_LTT_QwenFactors (a=0.10, d=0.10)",
+                "2D_LTT_4Action_QwenFactors (a=0.10, d=0.10)",
                 lambda it: max(float(q["factors"][it.query_id]["a1_llm"]), float(q["factors"][it.query_id]["a2_llm"])),
                 lambda it: float(q["factors"][it.query_id]["a1_llm"] * q["factors"][it.query_id]["a2_llm"] * q["factors"][it.query_id]["k_raw"]),
+                lambda it: float(q["factors"][it.query_id]["s_llm"]),
             ),
         ]:
-            lc, lf = calibrate_2d_ltt(cal, [cov_fn(it) for it in cal], [conf_fn(it) for it in cal], alpha=0.10, delta=0.10)
+            lc, lf = calibrate_2d_ltt(
+                cal,
+                [cov_fn(it) for it in cal],
+                [conf_fn(it) for it in cal],
+                alpha=0.10,
+                delta=0.10,
+                scope_scores=[scope_fn(it) for it in cal],
+                scope_thresh=0.50,
+            )
             preds = []
             for it in test:
                 if cov_fn(it) < lc:
                     pt, pa = "UNANSWERABLE", "ABSTAIN"
                 elif conf_fn(it) >= lf:
                     pt, pa = "ACTIVE_CONFLICT", "ESCALATE_CONFLICT"
+                elif scope_fn(it) >= 0.50:
+                    pt, pa = "SCOPE_DISJOINT", "CONDITIONAL"
                 else:
                     pt, pa = "NONE", "ANSWER"
-                preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans_map[it.query_id] if pa == "ANSWER" else ""})
+                preds.append({"query_id": it.query_id, "pred_type": pt, "pred_action": pa, "answer": ans_map[it.query_id] if pa in ("ANSWER", "CONDITIONAL") else ""})
             sc = score_predictions(test, preds)
             cost = float(np.mean([BAL_C[p["pred_action"]][it.conflict_type.value] for it, p in zip(test, preds)]))
             ltt_res[tag].append({"acc": sc["action_acc"], "l_crc": sc["l_crc"], "cost": cost, "ans_rt": sc["answer_rate_on_answerable"]})
 
-    # Experiment 3: Top-K (K=2, 4, 6) Epistemic Frontier Aggregation Stress Test
-    # For K > 2, inject (K - 2) distractors drawn from the empirical distractor distribution
-    # and run aggregate_topk_epistemic_factors before CE-LCRC v3!
-    topk_out: dict[str, dict[str, float]] = {}
-    for K in (2, 4, 6):
-        rng_k = random.Random(42 + K)
-        agg_factors: dict[str, dict[str, float]] = {}
-        for it in items:
-            f = q["factors"][it.query_id]
-            if K == 2:
-                agg_factors[it.query_id] = aggregate_topk_epistemic_factors(
-                    [f["a1_llm"], f["a2_llm"]],
-                    [{"a_i": f["a1_llm"], "a_j": f["a2_llm"], "k_raw": f["k_raw"], "k_scoped": f["k_scoped"], "s_llm": f["s_llm"], "t_llm": f["t_llm"]}],
-                )
-            else:
-                a_list = [f["a1_llm"], f["a2_llm"]] + [rng_k.choice(dis_a) for _ in range(K - 2)]
-                pairs = [{"a_i": f["a1_llm"], "a_j": f["a2_llm"], "k_raw": f["k_raw"], "k_scoped": f["k_scoped"], "s_llm": f["s_llm"], "t_llm": f["t_llm"]}]
-                for i_d in range(2, K):
-                    for j_e in range(i_d):
-                        pairs.append({
-                            "a_i": a_list[j_e],
-                            "a_j": a_list[i_d],
-                            "k_raw": rng_k.choice(dis_k),
-                            "k_scoped": rng_k.choice(dis_k) * 0.5,
-                            "s_llm": rng_k.choice(dis_s),
-                            "t_llm": 0.10,
-                        })
-                agg_factors[it.query_id] = aggregate_topk_epistemic_factors(a_list, pairs, cov_gate_ratio=0.50)
+    # Experiment 3: REAL End-to-End Top-K (K=2, 4, 6) Multi-Passage Retrieval & Frontier Re-Scoring
+    # Uses real BGE-large in-domain distractors + real SQuAD-2.0 Top-2 frontier selection + full
+    # DeBERTa-v3-large NLI & Qwen2.5-7B BF16 re-scoring on ALL distractor-contaminated pairs (ZERO
+    # frozen K=2 oracle features!).
+    topk_real_path = out_dir / "v13_topk_real_l4.json"
+    topk_out: dict[str, Any] = {}
+    if topk_real_path.exists():
+        real_tk = json.loads(topk_real_path.read_text())
+        topk_out["retrieval_frontier_stats"] = real_tk["stats"]
+        for K in (2, 4, 6):
+            kmap = {} if K == 2 else real_tk[f"K{K}_map"]
+            rescored = real_tk["rescored_pairs"]
 
-        fn_k = lambda qid, af=agg_factors: _f_mono(qid, q) + fg_nonlinear_features(af[qid], sigs[qid]) + _f_deb(qid, sigs)
-        rows = []
-        for seed in range(n_seeds):
-            cal, test = make_doc_disjoint_stratified_split(items, seed=seed, cal_frac=0.35)
-            rows.append(_eval_v3_split(fn_k, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.10))
-        topk_out[f"K={K}"] = {
-            "argmax_f1": round(float(np.mean([r["argmax_f1"] for r in rows])), 3),
-            "acc": round(float(np.mean([r["acc"] for r in rows])), 3),
-            "l_crc": round(float(np.mean([r["l_crc"] for r in rows])), 3),
-            "seeds_above_010": int(sum(1 for r in rows if r["l_crc"] > 0.10)),
-            "cost": round(float(np.mean([r["cost"] for r in rows])), 2),
-            "content_cost": round(float(np.mean([r["content_cost"] for r in rows])), 2),
-            "ans_rt": round(float(np.mean([r["ans_rt"] for r in rows])), 3),
-        }
+            def _make_real_fn(km: dict[str, Any], rs: dict[str, Any]) -> Any:
+                def _fn(qid: str) -> list[float]:
+                    pk = km.get(qid)
+                    if pk is not None and pk in rs:
+                        r = rs[pk]
+                        q_local = {"mono": {qid: {"trackA": r["mono_trackA"]}}}
+                        s_local = {qid: r["sigs"]}
+                        return _f_mono(qid, q_local) + fg_nonlinear_features(r["factors"], r["sigs"]) + _f_deb(qid, s_local)
+                    return _f_mono(qid, q) + fg_nonlinear_features(q["factors"][qid], sigs[qid]) + _f_deb(qid, sigs)
+                return _fn
+
+            fn_k = _make_real_fn(kmap, rescored)
+            rows = []
+            for seed in range(n_seeds):
+                cal, test = make_doc_disjoint_stratified_split(items, seed=seed, cal_frac=0.35)
+                rows.append(_eval_v3_split(fn_k, cal, test, ans_map, ans_p0, ans_p1, q["factors"], c_reg=0.12, alpha=0.10))
+            topk_out[f"K={K}"] = {
+                "argmax_f1": round(float(np.mean([r["argmax_f1"] for r in rows])), 3),
+                "acc": round(float(np.mean([r["acc"] for r in rows])), 3),
+                "l_crc": round(float(np.mean([r["l_crc"] for r in rows])), 3),
+                "seeds_above_010": int(sum(1 for r in rows if r["l_crc"] > 0.10)),
+                "cost": round(float(np.mean([r["cost"] for r in rows])), 2),
+                "content_cost": round(float(np.mean([r["content_cost"] for r in rows])), 2),
+                "ans_rt": round(float(np.mean([r["ans_rt"] for r in rows])), 3),
+            }
+    else:
+        topk_out["note"] = "Missing results/realconflict_v13_final/v13_topk_real_l4.json"
 
     return {
         "ltt_2d_realconflict": {

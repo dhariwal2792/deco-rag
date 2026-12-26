@@ -117,26 +117,39 @@ With explicit `em_slack = 0.015`, `max_weight = 6.0`, and worst-case risk-bearin
 
 ---
 
-## 5. Unlabeled Prior Shift Stress Test (`Uniform D_cal → 60% NONE`, Transductive Batch EM, ZERO Target Labels)
+## 5. Dual-Direction Unlabeled Prior Shift Stress Tests (Transductive Batch EM, ZERO Target Labels)
 
+### 5a. Benign Shift (`Uniform D_cal → 60% NONE`, $w_{\max}^{\text{unsafe}} < 1$)
 | System (Calibrated on Uniform `D_cal`, Tested on Unlabeled `60%-NONE` Batch) | Action Acc ↑ | `L_CRC` ↓ | `> 0.10` | Cost ↓ | Ans Rate ↑ |
 |---|---:|---:|---:|---:|---:|
 | `Qwen2.5-7B Mono (OOF-Cal, NoEM)` | 0.247 | 0.007 | 0/20 | 3.28 | 0.108 |
 | `Qwen2.5-14B Mono (OOF-Cal, NoEM)` | 0.221 | 0.002 | 0/20 | 3.16 | 0.057 |
 | `CE-LCRC v3 Qwen7B (NoEM)` | 0.606 | 0.015 | 0/20 | 1.75 | 0.572 |
 | `CE-LCRC v3 Qwen7B (IW-EM, 0 target labels)` | 0.730 | 0.104* | 12/20 | 1.84 | 0.881 |
+| `CE-LCRC v3 Dual7B (NoEM)` | 0.617 | 0.014 | 0/20 | 1.70 | 0.584 |
 | `CE-LCRC v3 Dual7B (IW-EM, 0 target labels)` | 0.761 | **0.067** | 4/20 | 1.48 | 0.863 |
+| `CE-LCRC v3 Qwen14B (NoEM)` | 0.605 | 0.015 | 0/20 | 1.73 | 0.574 |
 | **`CE-LCRC v3 Qwen14B (IW-EM, 0 target labels)`** | **0.794** | **0.071** | 5/20 | **1.34** | **0.908** |
 
-*\*Note:* Single-LLM `Qwen7B IW-EM` exhibits slight finite-sample EM estimation variance on small shifted batches (`L_CRC = 0.104` vs `α = 0.10`, matching Podkopaev & Ramdas 2021 Theorem 2's $\Delta_{\text{EM}}(\hat{w}, w)$ bound); `Dual7B` (`0.067`) and `Qwen14B` (`0.071`, `Cost = 1.34`) eliminate this drift with zero target labels.
+*\*Note:* Under benign shift ($w_{\max}^{\text{unsafe}} < 1$, $\hat{\lambda}=0$), gains over `NoEM` come from Saerens-EM prior adjustment; single-LLM `Qwen7B IW-EM` exhibits small-batch EM variance (`0.104`, matching Podkopaev & Ramdas 2021 Theorem 2), eliminated by `Dual7B` (`0.067`) and `Qwen14B` (`0.071`).
+
+### 5b. Adversarial Unsafe-Heavy Shift (`Uniform D_cal → 70% {ACTIVE_CONFLICT, UNANSWERABLE}`, `UtilCost`, `α = 0.08`, $w_{\max}^{\text{unsafe}} > 1$)
+| System (Zero Target Labels) | Action Acc ↑ | `L_CRC` ↓ (`α = 0.08`) | `> 0.10` | Cost ↓ | Ans Rate ↑ |
+|---|---:|---:|---:|---:|---:|
+| `UtilCost Qwen7B NoEM` | 0.735 | **0.132** *(fails `0.08`!)* | 17/20 | 1.40 | 0.789 |
+| **`UtilCost Qwen7B IW-EM`** | **0.744** | **`0.057 ≤ 0.08`** | **1/20** | **1.30** | 0.559 |
+| `UtilCost Dual7B NoEM` | 0.762 | **0.125** *(fails `0.08`!)* | 19/20 | 1.26 | 0.849 |
+| **`UtilCost Dual7B IW-EM`** | **0.765** | **`0.050 ≤ 0.08`** | **1/20** | **1.19** | 0.582 |
+| `UtilCost Qwen14B NoEM` | 0.753 | **0.120** *(fails `0.08`!)* | 15/20 | 1.32 | 0.801 |
+| **`UtilCost Qwen14B IW-EM`** | **0.757** | **`0.059 ≤ 0.08`** | **3/20** | **1.25** | 0.606 |
 
 ---
 
-## 6. 2D Learn-then-Test (`LTT`) & Top-$K$ ($K \in \{2, 4, 6\}$) Multi-Passage Stress Test
+## 6. 4-Action 2D Learn-then-Test (`LTT`) & Real End-to-End Top-$K$ ($K \in \{2, 4, 6\}$) Multi-Passage Retrieval
 
-Reproduced via `python scripts/run_v16_paper_additions.py` ([`v16_paper_additions.json`](../../results/v16_paper_additions.json)):
-- **2D Learn-then-Test (`LTT`, $\alpha=0.10, \delta=0.10$, Bonferroni-corrected binomial upper bounds):** `2D_LTT_DeBERTa` collapses to `AnsRt = 0.0%` (`Cost = 3.50`, `Acc = 0.255`) and `2D_LTT_QwenFactors` to `AnsRt = 1.9%` (`Cost = 3.49`, `Acc = 0.264`), whereas 1D `CE-LCRC v3` achieves `Cost = 1.59–1.70` and `AnsRt = 57.7%–62.2%`.
-- **Top-$K$ ($K \in \{2, 4, 6\}$) Epistemic Frontier Aggregation (`aggregate_topk_epistemic_factors`, `CE-LCRC v3 Qwen7B+DeB`):**
-  - `K = 2`: `ArgF1 = 0.562`, `Acc = 0.662`, `L_CRC = 0.042` (`0/20 > 0.10`), `Cost = 1.71`, `CCost = 1.99`
-  - `K = 4`: `ArgF1 = 0.560`, `Acc = 0.660`, `L_CRC = 0.041` (`0/20 > 0.10`), `Cost = 1.71`, `CCost = 2.00`
-  - `K = 6`: `ArgF1 = 0.557`, `Acc = 0.657`, `L_CRC = 0.044` (`0/20 > 0.10`), `Cost = 1.73`, `CCost = 1.98`
+Reproduced via `PYTHONPATH=. HF_HUB_OFFLINE=1 .venv/bin/python scripts/run_v16_paper_additions.py` ([`v16_paper_additions.json`](../../results/v16_paper_additions.json)):
+- **4-Action 2D Learn-then-Test (`LTT`, $\alpha=0.10, \delta=0.10$, $10 \times 10$ grid, PAC $\mathbb{P}(R \le \alpha) \ge 1-\delta$ with Bonferroni correction, `CONDITIONAL` enabled):** `2D_LTT_4Action_DeBERTa` still collapses to `AnsRt = 0.0%` (`Cost = 3.50`, `Acc = 0.255`) and `2D_LTT_4Action_QwenFactors` to `AnsRt = 1.9%` (`Cost = 3.49`, `Acc = 0.264`), whereas 1D `CE-LCRC v3` achieves `Cost = 1.59–1.70` and `AnsRt = 57.7%–62.2%`.
+- **Real End-to-End Top-$K$ ($K \in \{2, 4, 6\}$) Multi-Passage Retrieval (`v13_topk_real_l4.json`):** Retrieves real in-domain `BAAI/bge-large-en-v1.5` distractors, selects the Top-2 frontier strictly via zero-LLM `deepset/deberta-v3-large-squad2` (zero oracle knowledge of original pairs), and re-scores **all 29 features** (`DeBERTa-v3-large` NLI + BF16 `Qwen2.5-7B-Instruct`) on all `341` distractor-contaminated pairs (`237/395` at `K=4`, `252/395` at `K=6`; non-unanswerable Frontier Recall@2 = `52.0%` at `K=4`, `47.6%` at `K=6`, matching BGE top-2 `52.4%`):
+  - `K = 2`: `ArgF1 = 0.558`, `Acc = 0.667`, **`L_CRC = 0.041`** (`0/20 > 0.10`), `Cost = 1.70`, `CCost = 1.99`, `AnsRt = 0.577`
+  - `K = 4`: `ArgF1 = 0.423`, `Acc = 0.496`, **`L_CRC = 0.070 ≤ 0.10`** (`2/20 > 0.10`), `Cost = 2.63`, `CCost = 2.85`, `AnsRt = 0.432`
+  - `K = 6`: `ArgF1 = 0.405`, `Acc = 0.504`, **`L_CRC = 0.065 ≤ 0.10`** (`0/20 > 0.10`), `Cost = 2.61`, `CCost = 2.84`, `AnsRt = 0.466` *(still beats `Always_Escalate = 3.12` while holding strict conformal safety!)*
