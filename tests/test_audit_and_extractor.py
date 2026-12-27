@@ -631,3 +631,190 @@ def test_audit_corpus_default_preserves_pre_pr_spodeg_findings() -> None:
     )
     assert rep_shop.summary_counts["STALE_SUPERSEDED"] == 0
     assert rep_shop.summary_counts["ACTIVE_CONFLICT"] == 2
+
+
+def test_faq_qa_chunking_off_by_default_and_groups_when_enabled() -> None:
+    from decorag.ingestion.parser import parse_document_structured
+
+    faq_doc = SourceDocument(
+        doc_id="shop_faq",
+        title="Shop FAQ",
+        content=(
+            "# Frequently Asked Questions\n\n"
+            "Who pays for return postage?\n\n"
+            "You do. We suggest using a tracked service.\n\n"
+            "**Q: How long do refunds take?**\n\n"
+            "A: Refunds appear within 5 business days.\n\n"
+            "Q: Can I exchange sizes?\n"
+            "A: Yes, free size exchanges within 30 days.\n"
+            "Q: Do gift cards expire?\n"
+            "A: No, gift cards never expire.\n"
+        ),
+    )
+
+    # Default (off): blank-line separated Q and A stay in separate chunks (paper behavior unchanged)
+    default_chunks = parse_document_structured(faq_doc)
+    assert any(c.text.endswith("Who pays for return postage?") for c in default_chunks)
+    assert any("You do. We suggest using a tracked service." in c.text and "Who pays" not in c.text for c in default_chunks)
+
+    # Enabled: every FAQ question stays in the same chunk as its own answer
+    faq_chunks = parse_document_structured(faq_doc, keep_faq_qa_together=True)
+    assert len(faq_chunks) == 4
+    assert "Who pays for return postage?" in faq_chunks[0].text
+    assert "You do. We suggest using a tracked service." in faq_chunks[0].text
+    assert "How long do refunds take?" in faq_chunks[1].text
+    assert "5 business days" in faq_chunks[1].text
+    assert "Can I exchange sizes?" in faq_chunks[2].text
+    assert "free size exchanges" in faq_chunks[2].text
+    assert "Do gift cards expire?" in faq_chunks[3].text
+    assert "never expire" in faq_chunks[3].text
+
+
+def test_audit_cli_turns_on_faq_qa_together_for_website_pages_only(tmp_path: Path, monkeypatch) -> None:
+    import decorag.cli as cli_mod
+
+    seen_flags: list[bool] = []
+    orig_audit_corpus = cli_mod.audit_corpus
+
+    def spy_audit_corpus(*args, **kwargs):
+        seen_flags.append(bool(kwargs.get("keep_faq_qa_together", False)))
+        return orig_audit_corpus(*args, **kwargs)
+
+    monkeypatch.setattr("decorag.cli._has_local_ml", lambda: False)
+    monkeypatch.setattr("decorag.cli.audit_corpus", spy_audit_corpus)
+
+    # Website URL -> keep_faq_qa_together=True automatically
+    web_docs = [
+        SourceDocument(
+            doc_id="faq",
+            title="FAQ (https://shop.example/faq)",
+            content="Who pays for return shipping?\n\nCustomers pay for return shipping.",
+        ),
+        SourceDocument(
+            doc_id="returns",
+            title="Returns (https://shop.example/returns)",
+            content="Return shipping is free for all orders.",
+        ),
+    ]
+    monkeypatch.setattr(
+        "decorag.cli.load_website_url",
+        lambda url, max_pages=20, mode="fast", llm=None: (web_docs, []),
+    )
+    runner = CliRunner()
+    res_web = runner.invoke(app, ["audit", "https://shop.example", "--out-dir", str(tmp_path / "web_out")])
+    assert res_web.exit_code == 0, res_web.output
+    assert seen_flags[-1] is True
+
+    # Folder input -> keep_faq_qa_together=False by default, True when --keep-faq-qa is passed
+    folder = tmp_path / "my_shop"
+    folder.mkdir()
+    (folder / "faq.md").write_text("# FAQ\nWho pays for returns?\n\nCustomers pay.\n", encoding="utf-8")
+    (folder / "returns.md").write_text("# Returns\nReturns are free.\n", encoding="utf-8")
+
+    res_dir = runner.invoke(app, ["audit", str(folder), "--out-dir", str(tmp_path / "dir_out")])
+    assert res_dir.exit_code == 0, res_dir.output
+    assert seen_flags[-1] is False
+
+    res_dir_opt = runner.invoke(
+        app, ["audit", str(folder), "--keep-faq-qa", "--out-dir", str(tmp_path / "dir_opt_out")]
+    )
+    assert res_dir_opt.exit_code == 0, res_dir_opt.output
+    assert seen_flags[-1] is True
+
+
+def test_audit_cli_warns_when_benchmark_limits_used_on_other_documents(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("decorag.cli._has_local_ml", lambda: False)
+    runner = CliRunner()
+
+    shop_dir = tmp_path / "acme_store"
+    shop_dir.mkdir()
+    (shop_dir / "returns.md").write_text("# Returns\nReturns accepted within 30 days.\n", encoding="utf-8")
+    (shop_dir / "faq.md").write_text("# FAQ\nReturns accepted within 60 days.\n", encoding="utf-8")
+
+    # 1. Default benchmark-tuned limits on other documents -> shows warning in CLI & JSON report
+    out1 = tmp_path / "out_default"
+    r1 = runner.invoke(app, ["audit", str(shop_dir), "--out-dir", str(out1)])
+    assert r1.exit_code == 0, r1.output
+    norm1 = " ".join(r1.output.split())
+    assert "Warning:" in norm1 and "tuned on the benchmark" in norm1
+    rep1 = json.loads((out1 / "audit_report.json").read_text(encoding="utf-8"))
+    assert any("tuned on the benchmark" in str(w) for w in rep1["metadata_warnings"])
+
+    # 2. Explicit custom limits -> no benchmark-limit warning
+    out2 = tmp_path / "out_custom"
+    r2 = runner.invoke(
+        app,
+        ["audit", str(shop_dir), "--min-cosine", "0.30", "--rebuttal-threshold", "0.60", "--out-dir", str(out2)],
+    )
+    assert r2.exit_code == 0, r2.output
+    assert "tuned on the benchmark" not in " ".join(r2.output.split())
+
+    # 3. Benchmark path -> no warning
+    bench_dir = tmp_path / "scope_conflict_eval"
+    bench_dir.mkdir()
+    (bench_dir / "a.md").write_text("# A\nReturns accepted within 30 days.\n", encoding="utf-8")
+    (bench_dir / "b.md").write_text("# B\nReturns accepted within 60 days.\n", encoding="utf-8")
+    out3 = tmp_path / "out_bench"
+    r3 = runner.invoke(app, ["audit", str(bench_dir), "--out-dir", str(out3)])
+    assert r3.exit_code == 0, r3.output
+    assert "tuned on the benchmark" not in " ".join(r3.output.split())
+
+
+def test_v2_pipeline_warns_when_benchmark_limits_used_on_other_documents() -> None:
+    import warnings
+
+    from decorag.pipelines import V2DecoRAGPipeline
+    from decorag.providers.llm import LocalExtractiveLLM
+    from decorag.schemas import BenchmarkQuery, EpistemicAction, QueryRequest
+    from decorag.storage.memory import MemoryVectorStore
+
+    bench_docs = [
+        SourceDocument(
+            doc_id="bench_doc_1",
+            title="Benchmark Policy",
+            content="Returns are allowed within 30 days of delivery.",
+        )
+    ]
+    other_docs = [
+        SourceDocument(
+            doc_id="customer_doc_1",
+            title="Customer Policy",
+            content="Warranty covers manufacturing defects for 2 years.",
+        )
+    ]
+    pipe = V2DecoRAGPipeline(
+        embedder=LocalHashEmbedder(dim=128),
+        llm=LocalExtractiveLLM(),
+        store=MemoryVectorStore(),
+    )
+    pipe.index_documents(bench_docs)
+
+    # 1. Querying without calibrating uses benchmark-tuned default limits -> UserWarning
+    with warnings.catch_warnings(record=True) as caught_uncal:
+        warnings.simplefilter("always")
+        pipe.query(QueryRequest(query_id="q1", query="What is the return window?"))
+    assert any("tuned on the benchmark" in str(w.message) for w in caught_uncal)
+
+    # 2. Calibrating on bench_docs and querying bench_docs -> NO warning
+    cal_q = [
+        BenchmarkQuery(
+            query_id="cal1",
+            query="What is the return window?",
+            split="cal",
+            category="clean",
+            expected_action=EpistemicAction.ANSWER,
+            relevant_doc_ids=["bench_doc_1"],
+        )
+    ]
+    pipe.calibrate(cal_q)
+    with warnings.catch_warnings(record=True) as caught_same:
+        warnings.simplefilter("always")
+        pipe.query(QueryRequest(query_id="q2", query="What is the return window?"))
+    assert not any("limits" in str(w.message).lower() for w in caught_same)
+
+    # 3. Replacing indexed documents with OTHER documents without recalibrating -> UserWarning
+    pipe.index_documents(other_docs)
+    with warnings.catch_warnings(record=True) as caught_other:
+        warnings.simplefilter("always")
+        pipe.query(QueryRequest(query_id="q3", query="What is the warranty?"))
+    assert any("different document set" in str(w.message) for w in caught_other)

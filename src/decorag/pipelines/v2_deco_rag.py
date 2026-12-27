@@ -10,6 +10,7 @@ Unifies all 4 novel algorithmic pillars with single-flag ablation toggles:
 from __future__ import annotations
 
 import time
+import warnings
 
 from decorag.ingestion.parser import ChecksumSyncTracker, parse_document_structured
 from decorag.pipelines.base import BaseRAGPipeline
@@ -103,6 +104,9 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
 
         self._sync = ChecksumSyncTracker()
         self._scope_vocab: dict[str, set[str]] = {}
+        self._indexed_doc_ids: frozenset[str] = frozenset()
+        self._calibrated_doc_ids: frozenset[str] | None = None
+        self._warned_limit_state: tuple[frozenset[str], frozenset[str] | None] | None = None
 
     def index_documents(self, documents: list[SourceDocument]) -> int:
         to_reindex, stale_ids = self._sync.diff(documents)
@@ -114,7 +118,9 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
                 new_chunks.extend(parse_document_structured(doc))
             embeddings = self._embedder.embed_texts([c.text for c in new_chunks])
             self._store.add_chunks(new_chunks, embeddings)
-        self._scope_vocab = collect_corpus_scope_vocab(self._store.all_chunks())
+        all_chunks = self._store.all_chunks()
+        self._scope_vocab = collect_corpus_scope_vocab(all_chunks)
+        self._indexed_doc_ids = frozenset(c.doc_id for c in all_chunks)
         return self._store.count()
 
     def _run_retrieval_and_spodeg(
@@ -215,6 +221,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
             )
         params = calibrate_4state_crc(cal_points, alpha=self._alpha)
         self.crc_params = params
+        self._calibrated_doc_ids = self._indexed_doc_ids
         if self._use_crc:
             self._lambda_cov = params.lambda_cov
             self._lambda_conf = params.lambda_conf
@@ -255,9 +262,33 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         ]
         return focused[:2] if focused else [sp.frontier[0].chunk]
 
+    def _warn_if_benchmark_limits_on_other_docs(self) -> None:
+        state = (self._indexed_doc_ids, self._calibrated_doc_ids)
+        if not self._indexed_doc_ids or state == self._warned_limit_state:
+            return
+        if self.crc_params is None:
+            self._warned_limit_state = state
+            warnings.warn(
+                f"Using default limits (lambda_cov={self._lambda_cov:.2f}, "
+                f"lambda_conf={self._lambda_conf:.2f}) tuned on the benchmark without calibrating "
+                "on the current documents; call calibrate() on your own calibration set.",
+                UserWarning,
+                stacklevel=3,
+            )
+        elif self._calibrated_doc_ids is not None and self._calibrated_doc_ids != self._indexed_doc_ids:
+            self._warned_limit_state = state
+            warnings.warn(
+                f"Using limits (lambda_cov={self._lambda_cov:.2f}, "
+                f"lambda_conf={self._lambda_conf:.2f}) calibrated on a different document set "
+                "on other documents; recalibrate on the current documents before relying on risk bounds.",
+                UserWarning,
+                stacklevel=3,
+            )
+
     def query(self, request: QueryRequest) -> PipelineResponse:
         total_start = time.perf_counter()
         timings: dict[str, float] = {}
+        self._warn_if_benchmark_limits_on_other_docs()
 
         reranked, sp, cov_score = self._run_retrieval_and_spodeg(request, timings)
 
