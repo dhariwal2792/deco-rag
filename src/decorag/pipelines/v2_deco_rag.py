@@ -78,6 +78,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         use_firewall: bool = True,
         verify_metadata_consistency: bool = False,
         use_rank_fusion_rerank: bool = False,
+        keep_faq_qa_together: bool = False,
         heuristic_cov_threshold: float = 0.42,
         heuristic_conf_threshold: float = 0.72,
         neural_reranker: object | None = None,
@@ -94,6 +95,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         self._use_firewall = use_firewall
         self._verify_metadata_consistency = verify_metadata_consistency
         self._use_rank_fusion_rerank = use_rank_fusion_rerank
+        self._keep_faq_qa_together = keep_faq_qa_together
         self._neural_reranker = neural_reranker
         self._neural_nli = neural_nli
 
@@ -115,7 +117,9 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         if to_reindex:
             new_chunks: list[EvidenceChunk] = []
             for doc in to_reindex:
-                new_chunks.extend(parse_document_structured(doc))
+                new_chunks.extend(
+                    parse_document_structured(doc, keep_faq_qa_together=self._keep_faq_qa_together)
+                )
             embeddings = self._embedder.embed_texts([c.text for c in new_chunks])
             self._store.add_chunks(new_chunks, embeddings)
         all_chunks = self._store.all_chunks()
@@ -266,21 +270,13 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         state = (self._indexed_doc_ids, self._calibrated_doc_ids)
         if not self._indexed_doc_ids or state == self._warned_limit_state:
             return
-        if self.crc_params is None:
+        if self.crc_params is None or (
+            self._calibrated_doc_ids is not None and self._calibrated_doc_ids != self._indexed_doc_ids
+        ):
             self._warned_limit_state = state
             warnings.warn(
-                f"Using default limits (lambda_cov={self._lambda_cov:.2f}, "
-                f"lambda_conf={self._lambda_conf:.2f}) tuned on the benchmark without calibrating "
-                "on the current documents; call calibrate() on your own calibration set.",
-                UserWarning,
-                stacklevel=3,
-            )
-        elif self._calibrated_doc_ids is not None and self._calibrated_doc_ids != self._indexed_doc_ids:
-            self._warned_limit_state = state
-            warnings.warn(
-                f"Using limits (lambda_cov={self._lambda_cov:.2f}, "
-                f"lambda_conf={self._lambda_conf:.2f}) calibrated on a different document set "
-                "on other documents; recalibrate on the current documents before relying on risk bounds.",
+                "These limits were tuned on our test data, not on your documents. "
+                "Results may be less accurate.",
                 UserWarning,
                 stacklevel=3,
             )

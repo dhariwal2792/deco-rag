@@ -731,14 +731,20 @@ def test_audit_cli_warns_when_benchmark_limits_used_on_other_documents(tmp_path:
     (shop_dir / "returns.md").write_text("# Returns\nReturns accepted within 30 days.\n", encoding="utf-8")
     (shop_dir / "faq.md").write_text("# FAQ\nReturns accepted within 60 days.\n", encoding="utf-8")
 
-    # 1. Default benchmark-tuned limits on other documents -> shows warning in CLI & JSON report
+    # 1. Default benchmark-tuned limits on other documents -> plain-English warning in CLI (no numbers), numbers in JSON only
+    expected_msg = "These limits were tuned on our test data, not on your documents. Results may be less accurate."
     out1 = tmp_path / "out_default"
     r1 = runner.invoke(app, ["audit", str(shop_dir), "--out-dir", str(out1)])
     assert r1.exit_code == 0, r1.output
     norm1 = " ".join(r1.output.split())
-    assert "Warning:" in norm1 and "tuned on the benchmark" in norm1
+    assert f"Warning: {expected_msg}" in norm1
+    assert "min_cosine" not in norm1 and "rebuttal_threshold" not in norm1
     rep1 = json.loads((out1 / "audit_report.json").read_text(encoding="utf-8"))
-    assert any("tuned on the benchmark" in str(w) for w in rep1["metadata_warnings"])
+    limit_entries = [w for w in rep1["metadata_warnings"] if w.get("scope") == "limits"]
+    assert len(limit_entries) == 1
+    assert limit_entries[0]["warning"] == expected_msg
+    assert limit_entries[0]["min_cosine"] == 0.25
+    assert limit_entries[0]["rebuttal_threshold"] == 0.55
 
     # 2. Explicit custom limits -> no benchmark-limit warning
     out2 = tmp_path / "out_custom"
@@ -747,7 +753,7 @@ def test_audit_cli_warns_when_benchmark_limits_used_on_other_documents(tmp_path:
         ["audit", str(shop_dir), "--min-cosine", "0.30", "--rebuttal-threshold", "0.60", "--out-dir", str(out2)],
     )
     assert r2.exit_code == 0, r2.output
-    assert "tuned on the benchmark" not in " ".join(r2.output.split())
+    assert expected_msg not in " ".join(r2.output.split())
 
     # 3. Benchmark path -> no warning
     bench_dir = tmp_path / "scope_conflict_eval"
@@ -757,7 +763,7 @@ def test_audit_cli_warns_when_benchmark_limits_used_on_other_documents(tmp_path:
     out3 = tmp_path / "out_bench"
     r3 = runner.invoke(app, ["audit", str(bench_dir), "--out-dir", str(out3)])
     assert r3.exit_code == 0, r3.output
-    assert "tuned on the benchmark" not in " ".join(r3.output.split())
+    assert expected_msg not in " ".join(r3.output.split())
 
 
 def test_v2_pipeline_warns_when_benchmark_limits_used_on_other_documents() -> None:
@@ -768,6 +774,7 @@ def test_v2_pipeline_warns_when_benchmark_limits_used_on_other_documents() -> No
     from decorag.schemas import BenchmarkQuery, EpistemicAction, QueryRequest
     from decorag.storage.memory import MemoryVectorStore
 
+    expected_msg = "These limits were tuned on our test data, not on your documents. Results may be less accurate."
     bench_docs = [
         SourceDocument(
             doc_id="bench_doc_1",
@@ -789,11 +796,13 @@ def test_v2_pipeline_warns_when_benchmark_limits_used_on_other_documents() -> No
     )
     pipe.index_documents(bench_docs)
 
-    # 1. Querying without calibrating uses benchmark-tuned default limits -> UserWarning
+    # 1. Querying without calibrating uses benchmark-tuned default limits -> plain-English UserWarning (no numbers)
     with warnings.catch_warnings(record=True) as caught_uncal:
         warnings.simplefilter("always")
         pipe.query(QueryRequest(query_id="q1", query="What is the return window?"))
-    assert any("tuned on the benchmark" in str(w.message) for w in caught_uncal)
+    msgs_uncal = [str(w.message) for w in caught_uncal]
+    assert expected_msg in msgs_uncal
+    assert all("lambda_cov" not in m and "0.42" not in m for m in msgs_uncal)
 
     # 2. Calibrating on bench_docs and querying bench_docs -> NO warning
     cal_q = [
@@ -812,9 +821,57 @@ def test_v2_pipeline_warns_when_benchmark_limits_used_on_other_documents() -> No
         pipe.query(QueryRequest(query_id="q2", query="What is the return window?"))
     assert not any("limits" in str(w.message).lower() for w in caught_same)
 
-    # 3. Replacing indexed documents with OTHER documents without recalibrating -> UserWarning
+    # 3. Replacing indexed documents with OTHER documents without recalibrating -> plain-English UserWarning
     pipe.index_documents(other_docs)
     with warnings.catch_warnings(record=True) as caught_other:
         warnings.simplefilter("always")
         pipe.query(QueryRequest(query_id="q3", query="What is the warranty?"))
-    assert any("different document set" in str(w.message) for w in caught_other)
+    msgs_other = [str(w.message) for w in caught_other]
+    assert expected_msg in msgs_other
+    assert all("lambda_cov" not in m for m in msgs_other)
+
+
+def test_v2_pipeline_indexes_faq_page_with_keep_faq_qa_together_off_and_on() -> None:
+    from decorag.pipelines import V2DecoRAGPipeline
+    from decorag.providers.llm import LocalExtractiveLLM
+    from decorag.storage.memory import MemoryVectorStore
+
+    faq_doc = SourceDocument(
+        doc_id="shop_faq",
+        title="Shop FAQ",
+        content=(
+            "# FAQ\n\n"
+            "Who pays for return postage?\n\n"
+            "You do. We suggest using a tracked service.\n\n"
+            "How long do refunds take?\n\n"
+            "About 5 working days once the parcel reaches us.\n"
+        ),
+    )
+
+    # Default (keep_faq_qa_together=False): questions and answers are indexed as separate chunks
+    store_off = MemoryVectorStore()
+    pipe_off = V2DecoRAGPipeline(
+        embedder=LocalHashEmbedder(dim=128),
+        llm=LocalExtractiveLLM(),
+        store=store_off,
+    )
+    pipe_off.index_documents([faq_doc])
+    chunks_off = store_off.all_chunks()
+    assert len(chunks_off) == 4
+    assert any("Who pays for return postage?" in c.text and "tracked service" not in c.text for c in chunks_off)
+
+    # Enabled (keep_faq_qa_together=True): each question is indexed in the same chunk as its answer
+    store_on = MemoryVectorStore()
+    pipe_on = V2DecoRAGPipeline(
+        embedder=LocalHashEmbedder(dim=128),
+        llm=LocalExtractiveLLM(),
+        store=store_on,
+        keep_faq_qa_together=True,
+    )
+    pipe_on.index_documents([faq_doc])
+    chunks_on = store_on.all_chunks()
+    assert len(chunks_on) == 2
+    assert "Who pays for return postage?" in chunks_on[0].text
+    assert "You do. We suggest using a tracked service." in chunks_on[0].text
+    assert "How long do refunds take?" in chunks_on[1].text
+    assert "About 5 working days once the parcel reaches us." in chunks_on[1].text

@@ -654,9 +654,8 @@ def audit_cmd(
     limit_warning: str | None = None
     if (min_cosine is None or rebuttal_threshold is None) and not _is_benchmark_source(source):
         limit_warning = (
-            f"Using default limits (min_cosine={effective_min_cosine}, "
-            f"rebuttal_threshold={effective_rebuttal_threshold}) tuned on the benchmark on other documents; "
-            "pass --min-cosine and --rebuttal-threshold to adjust if needed."
+            "These limits were tuned on our test data, not on your documents. "
+            "Results may be less accurate."
         )
         console.print(f"[yellow]Warning: {limit_warning}[/yellow]")
 
@@ -672,7 +671,14 @@ def audit_cmd(
 
     meta_warnings: list[dict[str, object]] = []
     if limit_warning is not None:
-        meta_warnings.append({"scope": "limits", "warning": limit_warning})
+        meta_warnings.append(
+            {
+                "scope": "limits",
+                "warning": limit_warning,
+                "min_cosine": effective_min_cosine,
+                "rebuttal_threshold": effective_rebuttal_threshold,
+            }
+        )
     explicit_date_doc_ids: set[str] | None = None
     report_name = name
     if is_web:
