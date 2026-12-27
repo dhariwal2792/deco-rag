@@ -10,17 +10,21 @@ import pytest
 from typer.testing import CliRunner
 
 from decorag.audit import (
+    DEFAULT_LLM_TIMEOUT_SECONDS,
     DEFAULT_MAX_INPUT_CHARS,
     MAX_OUTPUT_TOKENS,
     AuditFinding,
+    CorpusAuditReport,
     LLMAuditConfig,
     LLMAuditError,
     audit_corpus_llm,
     find_verbatim_quote,
+    format_quote_for_report,
     load_llm_audit_config,
     load_raw_pages_for_llm,
     load_website_url,
     quote_exists_verbatim,
+    render_audit_client_html,
     render_audit_html,
     render_audit_markdown,
     render_audit_summary,
@@ -265,6 +269,8 @@ def test_quote_matching_ignores_capital_letters_and_keeps_original_case() -> Non
     assert rep.dropped_wrong_quotes == 0
     assert rep.findings[0].excerpt_a == page_a
     assert rep.findings[0].excerpt_b == page_b
+
+
 
 
 def test_pass2_missing_or_unknown_label_retries_once_then_marks_not_sorted() -> None:
@@ -731,3 +737,405 @@ def test_web_loader_inline_element_spacing_and_spaceless_quote_check() -> None:
     assert rep.dropped_wrong_quotes == 0
     assert rep.findings[0].excerpt_a == page_a
     assert rep.findings[0].excerpt_b == page_b
+
+
+# ---------------------------------------------------------------------------
+# Client-Ready Report & Bug Fixes (Items 1-8)
+# ---------------------------------------------------------------------------
+
+
+def test_repeated_model_candidate_ids_are_renumbered_c1_c2_before_pass2() -> None:
+    # Fix 1: Ignore candidate IDs returned by Pass 1 and assign C1, C2, ... before Pass 2
+    docs = [
+        SourceDocument(
+            doc_id="returns",
+            title="Returns Policy",
+            content="Returns accepted within 30 days of delivery. Return postage is free.",
+        ),
+        SourceDocument(
+            doc_id="faq",
+            title="FAQ",
+            content="Returns accepted within 14 days of delivery. Customers pay return postage.",
+        ),
+    ]
+    pass2_inputs: list[str] = []
+
+    def fake_llm(_sys: str, usr: str) -> str:
+        if "CANDIDATES FROM PASS 1" not in usr:
+            # Model repeats "id": "C1" on BOTH candidates!
+            return json.dumps(
+                {
+                    "candidates": [
+                        {
+                            "id": "C1",
+                            "page_a": "returns",
+                            "quote_a": "Returns accepted within 30 days of delivery.",
+                            "page_b": "faq",
+                            "quote_b": "Returns accepted within 14 days of delivery.",
+                            "summary": "Return window clash.",
+                        },
+                        {
+                            "id": "C1",
+                            "page_a": "returns",
+                            "quote_a": "Return postage is free.",
+                            "page_b": "faq",
+                            "quote_b": "Customers pay return postage.",
+                            "summary": "Return postage clash.",
+                        },
+                    ]
+                }
+            )
+        pass2_inputs.append(usr)
+        return json.dumps(
+            {
+                "verified": [
+                    {
+                        "id": "C1",
+                        "label": "real_contradiction",
+                        "reason": "One page says 30 days and the other says 14 days.",
+                    },
+                    {
+                        "id": "C2",
+                        "label": "valid_exception",
+                        "reason": "Second item got its own distinct label and reason.",
+                    },
+                ]
+            }
+        )
+
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=fake_llm)
+
+    assert len(pass2_inputs) == 1
+    assert '"id": "C1"' in pass2_inputs[0]
+    assert '"id": "C2"' in pass2_inputs[0]
+    assert len(rep.findings) == 2
+    types = {f.finding_type for f in rep.findings}
+    reasons = {f.reason for f in rep.findings}
+    assert types == {"ACTIVE_CONFLICT", "SCOPE_SPLIT"}
+    assert "One page says 30 days and the other says 14 days." in reasons
+    assert "Second item got its own distinct label and reason." in reasons
+
+
+def test_identical_quotes_finding_is_dropped() -> None:
+    # Fix 2: Drop a finding if both quotes are the same text (exact or differing only in case/spaces)
+    docs = [
+        SourceDocument(
+            doc_id="p1",
+            title="Page One",
+            content="All orders ship free over $50. Returns are accepted within 30 days.",
+        ),
+        SourceDocument(
+            doc_id="p2",
+            title="Page Two",
+            content="all orders  ship free over $50. Returns are accepted within 14 days.",
+        ),
+    ]
+    responses = [
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "id": "C1",
+                        "page_a": "p1",
+                        "quote_a": "All orders ship free over $50.",
+                        "page_b": "p2",
+                        "quote_b": "all orders  ship free over $50.",
+                        "summary": "Same text mistakenly flagged.",
+                    },
+                    {
+                        "id": "C2",
+                        "page_a": "p1",
+                        "quote_a": "Returns are accepted within 30 days.",
+                        "page_b": "p2",
+                        "quote_b": "Returns are accepted within 14 days.",
+                        "summary": "30 vs 14 days.",
+                    },
+                ]
+            }
+        ),
+        json.dumps(
+            {
+                "verified": [
+                    {"id": "C1", "label": "real_contradiction", "reason": "Bogus duplicate quote."},
+                    {"id": "C2", "label": "real_contradiction", "reason": "30 days vs 14 days."},
+                ]
+            }
+        ),
+    ]
+    idx = 0
+
+    def fake_llm(_s: str, _u: str) -> str:
+        nonlocal idx
+        out = responses[idx]
+        idx += 1
+        return out
+
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=fake_llm)
+    assert len(rep.findings) == 1
+    assert rep.dropped_wrong_quotes == 0
+    assert "30 days" in rep.findings[0].excerpt_a
+
+
+def test_shared_quote_grouped_in_summary_and_client_html_but_kept_separate_in_json() -> None:
+    # Fix 3 + Fix 5: Findings sharing a quote (ignoring case and spaces) render as ONE group
+    # with all pages, quotes, and reasons, while staying separate entries in audit_report.json.
+    report = CorpusAuditReport(
+        corpus_name="BrightHome Shop",
+        total_docs=4,
+        total_chunks=4,
+        candidate_pairs_checked=2,
+        audit_time_ms=1234.5,
+        summary_counts={"ACTIVE_CONFLICT": 2, "STALE_SUPERSEDED": 0, "SCOPE_SPLIT": 0},
+        report_date="December 27, 2026",
+        findings=[
+            AuditFinding(
+                finding_id="AUD-001",
+                finding_type="ACTIVE_CONFLICT",
+                severity="HIGH",
+                doc_a_id="returns_page",
+                doc_a_title="Returns Policy (https://brighthome.example/returns)",
+                doc_b_id="faq_page",
+                doc_b_title="FAQ (https://brighthome.example/faq)",
+                confidence=1.0,
+                reason="Returns Policy promises 30 days while FAQ limits returns to 14 days.",
+                excerpt_a="Unused items may be returned within 30 days.",
+                excerpt_b="All returns must be sent back within 14 days.",
+                recommendation="Align the return window.",
+            ),
+            AuditFinding(
+                finding_id="AUD-002",
+                finding_type="ACTIVE_CONFLICT",
+                severity="HIGH",
+                doc_a_id="returns_page",
+                doc_a_title="Returns Policy (https://brighthome.example/returns)",
+                doc_b_id="shipping_page",
+                doc_b_title="Shipping Guide (https://brighthome.example/shipping)",
+                confidence=1.0,
+                reason="Returns Policy says 30 days while Shipping Guide says 60 days.",
+                excerpt_a="unused  items may be returned within 30 days.",
+                excerpt_b="Enjoy hassle-free returns for up to 60 days.",
+                recommendation="Align the return window.",
+            ),
+        ],
+    )
+
+    # JSON keeps both individual findings!
+    json_dict = report.to_dict()
+    assert len(json_dict["findings"]) == 2
+
+    # audit_summary.md shows them as ONE group with all 3 pages, all quotes, and both reasons!
+    summary = render_audit_summary(report)
+    assert "grouped findings #1, 2" in summary
+    assert "Returns Policy" in summary
+    assert "FAQ" in summary
+    assert "Shipping Guide" in summary
+    assert "Unused items may be returned within 30 days." in summary
+    assert "All returns must be sent back within 14 days." in summary
+    assert "Enjoy hassle-free returns for up to 60 days." in summary
+    assert "**Reason:** Returns Policy promises 30 days while FAQ limits returns to 14 days." in summary
+    assert "**Reason:** Returns Policy says 30 days while Shipping Guide says 60 days." in summary
+
+    # audit_client.html renders them as ONE card with all 3 page links, quotes, and both reasons!
+    client_html = render_audit_client_html(report)
+    assert client_html.count('<article class="card">') == 1
+    assert "#1, 2" in client_html
+    assert 'href="https://brighthome.example/returns"' in client_html
+    assert 'href="https://brighthome.example/faq"' in client_html
+    assert 'href="https://brighthome.example/shipping"' in client_html
+    assert "Returns Policy promises 30 days while FAQ limits returns to 14 days." in client_html
+    assert "Returns Policy says 30 days while Shipping Guide says 60 days." in client_html
+
+
+def test_quotes_up_to_400_chars_full_and_longer_keeps_disagreeing_part() -> None:
+    # Fix 4: Full up to 400 chars; if longer, keep the part that disagrees
+    q_350 = "We accept returns of unused items in original packaging with all tags attached. " * 4 + "Full refund issued."
+    assert 300 <= len(q_350) <= 400
+    assert format_quote_for_report(q_350, "Returns are not accepted.") == q_350
+
+    shared_prefix = (
+        "Welcome to our store customer service guide. We pack every order carefully from our warehouse and send "
+        "tracking updates by email as soon as your parcel leaves the depot. Our support team answers messages Monday "
+        "through Friday from nine to five and helps with address updates, carrier delays, damaged parcels, and order "
+        "questions for every customer across all regions. "
+    )
+    assert len(shared_prefix) > 350
+    long_a = shared_prefix + "Unused items may be returned within 30 days of delivery for a full refund."
+    long_b = shared_prefix + "Unused items may be returned within 60 days of delivery for a full refund."
+    assert len(long_a) > 400
+
+    clipped_a = format_quote_for_report(long_a, long_b, limit=400)
+    clipped_b = format_quote_for_report(long_b, long_a, limit=400)
+    assert len(clipped_a) <= 400
+    assert len(clipped_b) <= 400
+    assert "30 days" in clipped_a
+    assert "60 days" in clipped_b
+
+    # Also works when paired with a short quote (sentence-level disagreement matching)
+    clipped_vs_short = format_quote_for_report(long_a, "We accept returns within 60 days of delivery.", limit=400)
+    assert len(clipped_vs_short) <= 400
+    assert "30 days" in clipped_vs_short
+
+
+def test_audit_client_html_plain_english_no_internals_and_shows_links_and_caveat() -> None:
+    # Fix 6: Shop name, date, pages checked, numbered findings, quotes, links, what to fix, caveat;
+    # NO scores, NO run time, NO {} in body, NO internal IDs.
+    report = CorpusAuditReport(
+        corpus_name="Cozy Paws Store",
+        total_docs=8,
+        total_chunks=8,
+        candidate_pairs_checked=12,
+        audit_time_ms=4321.9,
+        summary_counts={"ACTIVE_CONFLICT": 1, "STALE_SUPERSEDED": 0, "SCOPE_SPLIT": 0},
+        model_name="claude-sonnet-4-6",
+        report_date="December 27, 2026",
+        findings=[
+            AuditFinding(
+                finding_id="AUD-001",
+                finding_type="ACTIVE_CONFLICT",
+                severity="HIGH",
+                doc_a_id="internal_returns_slug_99",
+                doc_a_title="Returns & Refunds (https://cozypaws.example/returns)",
+                doc_b_id="internal_faq_slug_88",
+                doc_b_title="Frequently Asked Questions (https://cozypaws.example/faq)",
+                confidence=0.97,
+                reason="The returns page says return postage is free, while the FAQ says the customer pays.",
+                excerpt_a="Return postage is on us.",
+                excerpt_b="Who pays for the return postage? You do.",
+                scope_a={},
+                scope_b={},
+                recommendation="Make both pages state the same return postage rule.",
+            )
+        ],
+    )
+
+    html_doc = render_audit_client_html(report)
+    body = html_doc.split("<body>", 1)[1]
+
+    assert "Cozy Paws Store" in body
+    assert "December 27, 2026" in body
+    assert "8 pages checked" in body
+    assert "#1" in body
+    assert "Return postage is on us." in body
+    assert "Who pays for the return postage? You do." in body
+    assert 'href="https://cozypaws.example/returns"' in body
+    assert 'href="https://cozypaws.example/faq"' in body
+    assert "What to fix" in body
+    assert "The returns page says return postage is free, while the FAQ says the customer pays." in body
+    assert "can miss some" in body.lower()
+
+    # Strictly forbidden internal details in visible body
+    assert "4321" not in body
+    assert " ms" not in body
+    assert "0.97" not in body
+    assert "score" not in body.lower()
+    assert "{}" not in body
+    assert "internal_returns_slug_99" not in body
+    assert "internal_faq_slug_88" not in body
+    assert "AUD-001" not in body
+    assert "ACTIVE_CONFLICT" not in body
+
+
+def test_decorag_report_cli_removes_findings_and_replaces_reason_without_llm(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # Fix 7: `decorag report audit_report.json --remove 3,10 --set-reason "2=..."` rebuilds all reports offline
+    for key in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "DECORAG_LLM_MODEL"):
+        monkeypatch.delenv(key, raising=False)
+
+    findings = [
+        AuditFinding(
+            finding_id=f"AUD-{i:03d}",
+            finding_type="ACTIVE_CONFLICT",
+            severity="HIGH",
+            doc_a_id=f"page_a_{i}",
+            doc_a_title=f"Policy A {i} (https://shop.example/a-{i})",
+            doc_b_id=f"page_b_{i}",
+            doc_b_title=f"Policy B {i} (https://shop.example/b-{i})",
+            confidence=1.0,
+            reason=f"Original reason number {i}.",
+            excerpt_a=f"Quote A unique statement number {i}.",
+            excerpt_b=f"Quote B unique statement number {i}.",
+            recommendation=f"Original reason number {i}.",
+        )
+        for i in range(1, 11)
+    ]
+    report = CorpusAuditReport(
+        corpus_name="Rebuild Shop",
+        total_docs=10,
+        total_chunks=10,
+        candidate_pairs_checked=10,
+        audit_time_ms=500.0,
+        summary_counts={"ACTIVE_CONFLICT": 10, "STALE_SUPERSEDED": 0, "SCOPE_SPLIT": 0},
+        model_name="claude-sonnet-4-6",
+        report_date="December 27, 2026",
+        findings=findings,
+    )
+    in_dir = tmp_path / "run1"
+    in_dir.mkdir()
+    json_path = in_dir / "audit_report.json"
+    json_path.write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+
+    out_dir = tmp_path / "rebuilt"
+    runner = CliRunner()
+    res = runner.invoke(
+        app,
+        [
+            "report",
+            str(json_path),
+            "--remove",
+            "3,10",
+            "--set-reason",
+            "2=Updated custom reason for finding two.",
+            "--out-dir",
+            str(out_dir),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+
+    rebuilt_json = json.loads((out_dir / "audit_report.json").read_text(encoding="utf-8"))
+    assert len(rebuilt_json["findings"]) == 8
+    assert rebuilt_json["summary_counts"]["ACTIVE_CONFLICT"] == 8
+    kept_quotes = [f["excerpt_a"] for f in rebuilt_json["findings"]]
+    assert "Quote A unique statement number 3." not in kept_quotes
+    assert "Quote A unique statement number 10." not in kept_quotes
+    assert rebuilt_json["findings"][1]["reason"] == "Updated custom reason for finding two."
+
+    summary_md = (out_dir / "audit_summary.md").read_text(encoding="utf-8")
+    client_html = (out_dir / "audit_client.html").read_text(encoding="utf-8")
+    assert "Updated custom reason for finding two." in summary_md
+    assert "Updated custom reason for finding two." in client_html
+    assert "Quote A unique statement number 3." not in summary_md
+    assert "Quote A unique statement number 10." not in client_html
+
+    # Invalid index fails clearly
+    res_bad = runner.invoke(app, ["report", str(json_path), "--remove", "99"])
+    assert res_bad.exit_code != 0
+
+
+def test_llm_timeout_raised_to_ten_minutes(monkeypatch) -> None:
+    # Fix 8: Default LLM timeout is 600s (10 minutes), passed to httpx.Client
+    assert DEFAULT_LLM_TIMEOUT_SECONDS == 600.0
+
+    captured_timeouts: list[object] = []
+
+    class FakeClient:
+        def __init__(self, *, timeout: object = None) -> None:
+            captured_timeouts.append(timeout)
+
+        def post(self, *_args, **_kwargs) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={"stop_reason": "end_turn", "content": [{"type": "text", "text": '{"candidates": []}'}]},
+            )
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(httpx, "Client", FakeClient)
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    doc = [SourceDocument(doc_id="p1", title="P1", content="Returns accepted within 30 days.")]
+    rep = audit_corpus_llm(doc, config=cfg)
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 0
+    assert captured_timeouts == [600.0]
