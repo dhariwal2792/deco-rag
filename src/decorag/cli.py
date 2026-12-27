@@ -542,6 +542,21 @@ def extract_metadata_cmd(
         )
 
 
+_BENCHMARK_SOURCE_MARKERS = (
+    "scope_conflict",
+    "enterprise_docs",
+    "audit_shop_40",
+    "audit_whole_shops_5",
+    "real_world_peps",
+    "realconflict",
+)
+
+
+def _is_benchmark_source(source: str) -> bool:
+    low = source.lower()
+    return any(marker in low for marker in _BENCHMARK_SOURCE_MARKERS)
+
+
 def _has_local_ml() -> bool:
     import importlib.util
 
@@ -596,7 +611,17 @@ def audit_cmd(
         float | None,
         typer.Option(help="Minimum cosine similarity for candidate pairs (default: 0.74 neural, 0.25 lightweight)."),
     ] = None,
-    rebuttal_threshold: Annotated[float, typer.Option(help="Minimum rebuttal confidence for findings.")] = 0.55,
+    rebuttal_threshold: Annotated[
+        float | None,
+        typer.Option(help="Minimum rebuttal confidence for findings (default: 0.55)."),
+    ] = None,
+    keep_faq_qa: Annotated[
+        bool | None,
+        typer.Option(
+            "--keep-faq-qa/--no-keep-faq-qa",
+            help="Keep each FAQ question in the same chunk as its answer (default: on for website pages, off otherwise).",
+        ),
+    ] = None,
 ) -> None:
     """Run offline DECO-RAG conflict, stale-policy, and scope-split audit on a folder, JSON file, or website URL."""
     ml_installed = _has_local_ml()
@@ -622,6 +647,17 @@ def audit_cmd(
             )
 
     effective_min_cosine = min_cosine if min_cosine is not None else (0.74 if use_neural else 0.25)
+    effective_rebuttal_threshold = rebuttal_threshold if rebuttal_threshold is not None else 0.55
+    is_web = is_website_url(source)
+    effective_keep_faq_qa = keep_faq_qa if keep_faq_qa is not None else is_web
+
+    limit_warning: str | None = None
+    if (min_cosine is None or rebuttal_threshold is None) and not _is_benchmark_source(source):
+        limit_warning = (
+            "These limits were tuned on our test data, not on your documents. "
+            "Results may be less accurate."
+        )
+        console.print(f"[yellow]Warning: {limit_warning}[/yellow]")
 
     _, embedder, llm, _, nli = _create_shared_backbone(neural=use_neural)
     if use_neural and embed_model:
@@ -634,9 +670,18 @@ def audit_cmd(
         nli = NeuralNLIRebuttalDetector(nli_model, aggregation=nli_aggregation)
 
     meta_warnings: list[dict[str, object]] = []
+    if limit_warning is not None:
+        meta_warnings.append(
+            {
+                "scope": "limits",
+                "warning": limit_warning,
+                "min_cosine": effective_min_cosine,
+                "rebuttal_threshold": effective_rebuttal_threshold,
+            }
+        )
     explicit_date_doc_ids: set[str] | None = None
     report_name = name
-    if is_website_url(source):
+    if is_web:
         console.print(f"[cyan]Reading website pages from {source} (up to {max_pages} pages)...[/cyan]")
         try:
             docs, log = load_website_url(
@@ -648,11 +693,11 @@ def audit_cmd(
         except Exception as exc:
             console.print(f"[bold red]Failed to read website {source}:[/bold red] {exc}")
             raise typer.Exit(code=1) from exc
-        meta_warnings = [
+        meta_warnings.extend(
             {"doc_id": x["doc_id"], "warnings": x["warnings"]}
             for x in log
             if x["warnings"]
-        ]
+        )
         explicit_date_doc_ids = {str(x["doc_id"]) for x in log if x.get("has_real_date")}
         if report_name is None:
             report_name = source
@@ -665,11 +710,11 @@ def audit_cmd(
             docs, log, explicit_date_doc_ids = load_audit_directory(
                 source_path, mode=extract_mode, llm=llm if extract_mode == "llm" else None
             )
-            meta_warnings = [
+            meta_warnings.extend(
                 {"doc_id": x["doc_id"], "warnings": x["warnings"]}
                 for x in log
                 if x["warnings"]
-            ]
+            )
         else:
             raw = json.loads(source_path.read_text(encoding="utf-8"))
             docs = [SourceDocument.model_validate(item) for item in raw]
@@ -687,12 +732,13 @@ def audit_cmd(
         llm_verifier=llm if llm_verify else None,
         top_k_neighbors=top_k_neighbors,
         min_cosine=effective_min_cosine,
-        rebuttal_threshold=rebuttal_threshold,
+        rebuttal_threshold=effective_rebuttal_threshold,
         nli_aggregation=nli_aggregation,
         verify_all_flagged_with_llm=verify_all_llm,
         metadata_warnings=meta_warnings,
         shop_rules=True,
         explicit_date_doc_ids=explicit_date_doc_ids,
+        keep_faq_qa_together=effective_keep_faq_qa,
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)
