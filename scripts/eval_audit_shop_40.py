@@ -69,6 +69,7 @@ def _eval_mode(
             neural_nli=neural_nli,
             min_cosine=min_cosine,
             rebuttal_threshold=0.55,
+            shop_rules=True,
             explicit_date_doc_ids=real_date_ids,
         )
         n_active = report.summary_counts["ACTIVE_CONFLICT"]
@@ -201,6 +202,7 @@ def main() -> None:
         neural_nli=nli_neural,
         min_cosine=0.74,
         rebuttal_threshold=0.55,
+        shop_rules=True,
         explicit_date_doc_ids=sample_real_dates,
     )
     SAMPLE_SUMMARY_MD.write_text(render_audit_summary(sample_report), encoding="utf-8")

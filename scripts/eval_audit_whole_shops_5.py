@@ -69,6 +69,7 @@ def _eval_shops(
             neural_nli=neural_nli,
             min_cosine=min_cosine,
             rebuttal_threshold=0.55,
+            shop_rules=True,
             explicit_date_doc_ids=real_date_ids,
         )
 

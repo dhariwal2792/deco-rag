@@ -301,6 +301,7 @@ def test_audit_only_calls_page_older_with_both_real_dates_or_archived() -> None:
         docs_no_dates,
         embedder=LocalHashEmbedder(dim=384),
         min_cosine=0.15,
+        shop_rules=True,
         explicit_date_doc_ids=set(),
     )
     assert rep1.summary_counts["ACTIVE_CONFLICT"] == 1
@@ -326,6 +327,7 @@ def test_audit_only_calls_page_older_with_both_real_dates_or_archived() -> None:
         [doc_dated, docs_no_dates[1]],
         embedder=LocalHashEmbedder(dim=384),
         min_cosine=0.15,
+        shop_rules=True,
         explicit_date_doc_ids={"returns_2026"},
     )
     assert rep2.summary_counts["ACTIVE_CONFLICT"] == 1
@@ -351,6 +353,7 @@ def test_audit_only_calls_page_older_with_both_real_dates_or_archived() -> None:
         [doc_dated, doc_old],
         embedder=LocalHashEmbedder(dim=384),
         min_cosine=0.15,
+        shop_rules=True,
         explicit_date_doc_ids={"returns_2026", "returns_2024"},
     )
     assert rep3.summary_counts["STALE_SUPERSEDED"] == 1
@@ -376,6 +379,7 @@ def test_audit_only_calls_page_older_with_both_real_dates_or_archived() -> None:
         [docs_no_dates[0], doc_arch],
         embedder=LocalHashEmbedder(dim=384),
         min_cosine=0.15,
+        shop_rules=True,
         explicit_date_doc_ids=set(),
     )
     assert rep4.summary_counts["STALE_SUPERSEDED"] == 1
@@ -422,6 +426,7 @@ def test_audit_contextual_numbers_compare_by_attribute() -> None:
         [d1, d2],
         embedder=LocalHashEmbedder(dim=384),
         min_cosine=0.15,
+        shop_rules=True,
         explicit_date_doc_ids=set(),
     )
     assert rep_clash.summary_counts["ACTIVE_CONFLICT"] == 1
@@ -448,6 +453,7 @@ def test_audit_contextual_numbers_compare_by_attribute() -> None:
         embedder=LocalHashEmbedder(dim=384),
         neural_nli=_AggressiveDummyNLI(),
         min_cosine=0.10,
+        shop_rules=True,
         explicit_date_doc_ids=set(),
     )
     assert rep_diff.summary_counts["ACTIVE_CONFLICT"] == 0
@@ -523,3 +529,105 @@ def test_whole_shops_5_benchmark_structure_and_smoke() -> None:
     contact_page = next(p for p in clean_shop["pages"] if p["doc_id"] == "contact_us")
     meta, _ = extract_audit_metadata(contact_page["title"], contact_page["content"], doc_id=contact_page["doc_id"])
     assert meta.scope.region is None
+
+
+def test_audit_corpus_default_preserves_pre_pr_spodeg_findings() -> None:
+    """Default `audit_corpus(..., shop_rules=False)` must match pre-PR SPODEG findings for paper scripts."""
+    docs = [
+        # 1. Authority supersession on default date (OFFICIAL_POLICY > INTERNAL_WIKI -> STALE_SUPERSEDED pre-PR)
+        SourceDocument(
+            doc_id="official_returns",
+            title="Official Returns Policy",
+            content="Customers may return unused items within 30 days of delivery.",
+            authority=AuthorityTier.OFFICIAL_POLICY,
+            status=DocumentStatus.ACTIVE,
+            effective_date=date(2025, 1, 1),
+            scope=EvidenceScope(),
+        ),
+        SourceDocument(
+            doc_id="wiki_returns",
+            title="Internal Wiki Returns",
+            content="Customers may return unused items within 60 days of delivery.",
+            authority=AuthorityTier.INTERNAL_WIKI,
+            status=DocumentStatus.ACTIVE,
+            effective_date=date(2025, 1, 1),
+            scope=EvidenceScope(),
+        ),
+        # 2. Equal-authority conflict with different flat durations -> ACTIVE_CONFLICT with pre-PR reason format
+        SourceDocument(
+            doc_id="policy_a",
+            title="API Rate Policy A",
+            content="Clients are limited to 100 requests per minute on standard endpoints.",
+            authority=AuthorityTier.OFFICIAL_POLICY,
+            status=DocumentStatus.ACTIVE,
+            effective_date=date(2026, 1, 1),
+            scope=EvidenceScope(),
+        ),
+        SourceDocument(
+            doc_id="policy_b",
+            title="API Rate Policy B",
+            content="Clients are limited to 500 requests per minute on standard endpoints.",
+            authority=AuthorityTier.OFFICIAL_POLICY,
+            status=DocumentStatus.ACTIVE,
+            effective_date=date(2026, 1, 1),
+            scope=EvidenceScope(),
+        ),
+        # 3. Scope-disjoint split
+        SourceDocument(
+            doc_id="eu_fee",
+            title="EU Restocking Policy",
+            content="Opened EU hardware orders carry a 0% restocking fee.",
+            authority=AuthorityTier.OFFICIAL_POLICY,
+            status=DocumentStatus.ACTIVE,
+            effective_date=date(2026, 1, 1),
+            scope=EvidenceScope(region="EU"),
+        ),
+        SourceDocument(
+            doc_id="us_fee",
+            title="US Restocking Policy",
+            content="Opened US hardware orders carry a 15% restocking fee.",
+            authority=AuthorityTier.OFFICIAL_POLICY,
+            status=DocumentStatus.ACTIVE,
+            effective_date=date(2026, 1, 1),
+            scope=EvidenceScope(region="US"),
+        ),
+    ]
+
+    rep_default = audit_corpus(
+        documents=docs,
+        embedder=LocalHashEmbedder(dim=384),
+        corpus_name="Paper Parity Corpus",
+        min_cosine=0.15,
+        rebuttal_threshold=0.55,
+    )
+    assert rep_default.summary_counts == {
+        "ACTIVE_CONFLICT": 1,
+        "STALE_SUPERSEDED": 1,
+        "SCOPE_SPLIT": 1,
+    }
+    by_type = {f.finding_type: f for f in rep_default.findings}
+    stale = by_type["STALE_SUPERSEDED"]
+    assert (stale.doc_a_id, stale.doc_b_id) == ("official_returns", "wiki_returns")
+    assert "duration_days:[30.0]vs[60.0]" in stale.reason
+    assert "INTERNAL_WIKI" in stale.recommendation
+
+    conflict = by_type["ACTIVE_CONFLICT"]
+    assert {conflict.doc_a_id, conflict.doc_b_id} == {"policy_a", "policy_b"}
+    assert "rate_rpm:[100.0]vs[500.0]" in conflict.reason
+    assert "equal-authority" in conflict.recommendation
+
+    scope_split = by_type["SCOPE_SPLIT"]
+    assert {scope_split.doc_a_id, scope_split.doc_b_id} == {"eu_fee", "us_fee"}
+    assert "percent:[0.0]vs[15.0]" in scope_split.reason
+
+    # Confirm shop_rules=True changes authority-only supersession on default dates to ACTIVE_CONFLICT
+    rep_shop = audit_corpus(
+        documents=docs,
+        embedder=LocalHashEmbedder(dim=384),
+        corpus_name="Shop Rules Corpus",
+        min_cosine=0.15,
+        rebuttal_threshold=0.55,
+        shop_rules=True,
+    )
+    assert rep_shop.summary_counts["STALE_SUPERSEDED"] == 0
+    assert rep_shop.summary_counts["ACTIVE_CONFLICT"] == 2

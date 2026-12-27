@@ -691,6 +691,7 @@ def audit_cmd(
         nli_aggregation=nli_aggregation,
         verify_all_flagged_with_llm=verify_all_llm,
         metadata_warnings=meta_warnings,
+        shop_rules=True,
         explicit_date_doc_ids=explicit_date_doc_ids,
     )
 
