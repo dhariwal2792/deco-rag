@@ -107,7 +107,7 @@ flowchart LR
 
 ## Offline Corpus Conflict Audit & Auto-Metadata Extraction
 
-Beyond live QA, DECO-RAG runs **offline** over any raw folder of Markdown/text documents to detect contradictions, stale superseded pages, and regional/version scope splits without needing pre-labeled metadata:
+Beyond live QA, DECO-RAG runs **offline** over any raw folder of Markdown/text documents to detect contradictions, stale superseded pages, and regional/version scope splits without needing pre-labeled metadata. It can miss contradictions, especially ones written in everyday wording.
 
 ```bash
 # 1. Auto-extract (status, authority, effective_date, scope) from raw Markdown/text folders
