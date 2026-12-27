@@ -10,6 +10,7 @@ Unifies all 4 novel algorithmic pillars with single-flag ablation toggles:
 from __future__ import annotations
 
 import time
+import warnings
 
 from decorag.ingestion.parser import ChecksumSyncTracker, parse_document_structured
 from decorag.pipelines.base import BaseRAGPipeline
@@ -77,6 +78,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         use_firewall: bool = True,
         verify_metadata_consistency: bool = False,
         use_rank_fusion_rerank: bool = False,
+        keep_faq_qa_together: bool = False,
         heuristic_cov_threshold: float = 0.42,
         heuristic_conf_threshold: float = 0.72,
         neural_reranker: object | None = None,
@@ -93,6 +95,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         self._use_firewall = use_firewall
         self._verify_metadata_consistency = verify_metadata_consistency
         self._use_rank_fusion_rerank = use_rank_fusion_rerank
+        self._keep_faq_qa_together = keep_faq_qa_together
         self._neural_reranker = neural_reranker
         self._neural_nli = neural_nli
 
@@ -103,6 +106,9 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
 
         self._sync = ChecksumSyncTracker()
         self._scope_vocab: dict[str, set[str]] = {}
+        self._indexed_doc_ids: frozenset[str] = frozenset()
+        self._calibrated_doc_ids: frozenset[str] | None = None
+        self._warned_limit_state: tuple[frozenset[str], frozenset[str] | None] | None = None
 
     def index_documents(self, documents: list[SourceDocument]) -> int:
         to_reindex, stale_ids = self._sync.diff(documents)
@@ -111,10 +117,14 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         if to_reindex:
             new_chunks: list[EvidenceChunk] = []
             for doc in to_reindex:
-                new_chunks.extend(parse_document_structured(doc))
+                new_chunks.extend(
+                    parse_document_structured(doc, keep_faq_qa_together=self._keep_faq_qa_together)
+                )
             embeddings = self._embedder.embed_texts([c.text for c in new_chunks])
             self._store.add_chunks(new_chunks, embeddings)
-        self._scope_vocab = collect_corpus_scope_vocab(self._store.all_chunks())
+        all_chunks = self._store.all_chunks()
+        self._scope_vocab = collect_corpus_scope_vocab(all_chunks)
+        self._indexed_doc_ids = frozenset(c.doc_id for c in all_chunks)
         return self._store.count()
 
     def _run_retrieval_and_spodeg(
@@ -215,6 +225,7 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
             )
         params = calibrate_4state_crc(cal_points, alpha=self._alpha)
         self.crc_params = params
+        self._calibrated_doc_ids = self._indexed_doc_ids
         if self._use_crc:
             self._lambda_cov = params.lambda_cov
             self._lambda_conf = params.lambda_conf
@@ -255,9 +266,25 @@ class V2DecoRAGPipeline(BaseRAGPipeline):
         ]
         return focused[:2] if focused else [sp.frontier[0].chunk]
 
+    def _warn_if_benchmark_limits_on_other_docs(self) -> None:
+        state = (self._indexed_doc_ids, self._calibrated_doc_ids)
+        if not self._indexed_doc_ids or state == self._warned_limit_state:
+            return
+        if self.crc_params is None or (
+            self._calibrated_doc_ids is not None and self._calibrated_doc_ids != self._indexed_doc_ids
+        ):
+            self._warned_limit_state = state
+            warnings.warn(
+                "These limits were tuned on our test data, not on your documents. "
+                "Results may be less accurate.",
+                UserWarning,
+                stacklevel=3,
+            )
+
     def query(self, request: QueryRequest) -> PipelineResponse:
         total_start = time.perf_counter()
         timings: dict[str, float] = {}
+        self._warn_if_benchmark_limits_on_other_docs()
 
         reranked, sp, cov_score = self._run_retrieval_and_spodeg(request, timings)
 

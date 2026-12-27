@@ -180,12 +180,13 @@ def audit_corpus(
     metadata_warnings: list[dict[str, Any]] | None = None,
     shop_rules: bool = False,
     explicit_date_doc_ids: set[str] | None = None,
+    keep_faq_qa_together: bool = False,
 ) -> CorpusAuditReport:
     """Run offline conflict, supersession, and scope-split audit across an entire document corpus."""
     t0 = time.perf_counter()
     chunks: list[EvidenceChunk] = []
     for doc in documents:
-        chunks.extend(parse_document_structured(doc))
+        chunks.extend(parse_document_structured(doc, keep_faq_qa_together=keep_faq_qa_together))
 
     if len(chunks) < 2:
         return CorpusAuditReport(

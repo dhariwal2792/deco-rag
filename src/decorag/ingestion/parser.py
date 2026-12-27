@@ -10,6 +10,23 @@ from decorag.schemas import EvidenceChunk, SourceDocument
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 _TABLE_SEP_RE = re.compile(r"^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$")
+_FAQ_Q_PREFIX_RE = re.compile(r"^(?:q(?:uestion)?\s*[:.]\s*)", re.IGNORECASE)
+_LIST_PREFIX_RE = re.compile(r"^(?:[-*+]\s+|\d+[.)]\s+)")
+
+
+def _is_faq_question_line(line: str) -> bool:
+    """Return True if a single prose line looks like an FAQ question."""
+    s = line.strip()
+    if not s or len(s) > 220 or s.startswith("#") or "|" in s:
+        return False
+    s = _LIST_PREFIX_RE.sub("", s).strip()
+    # Strip symmetric Markdown bold/italic wrappers around the line
+    for wrap in ("**", "__", "*"):
+        if s.startswith(wrap) and s.endswith(wrap) and len(s) > 2 * len(wrap):
+            s = s[len(wrap) : -len(wrap)].strip()
+    if _FAQ_Q_PREFIX_RE.match(s):
+        return True
+    return s.endswith("?") and len(s.split()) >= 2
 
 
 def compute_source_checksum(text: str) -> str:
@@ -41,11 +58,17 @@ def _split_table_row(line: str) -> list[str]:
     return [cell.strip() for cell in stripped.split("|")]
 
 
-def parse_document_structured(doc: SourceDocument, max_prose_chars: int = 600) -> list[EvidenceChunk]:
+def parse_document_structured(
+    doc: SourceDocument,
+    max_prose_chars: int = 600,
+    *,
+    keep_faq_qa_together: bool = False,
+) -> list[EvidenceChunk]:
     """Parse Markdown into header-bound atomic table rows and section-aware prose chunks.
 
     Guarantees that table rows are never sliced mid-row and always retain their column headers
-    plus section heading context.
+    plus section heading context. When `keep_faq_qa_together=True` (off by default), each FAQ
+    question line is kept in the same chunk as its immediately following answer paragraph.
     """
     checksum = doc.source_checksum or compute_document_checksum(doc)
     lines = doc.content.strip().splitlines()
@@ -147,9 +170,28 @@ def parse_document_structured(doc: SourceDocument, max_prose_chars: int = 600) -
             continue
 
         if not line.strip():
+            if (
+                keep_faq_qa_together
+                and len(prose_buf) == 1
+                and _is_faq_question_line(prose_buf[0])
+            ):
+                nxt = i + 1
+                while nxt < n and not lines[nxt].strip():
+                    nxt += 1
+                if (
+                    nxt < n
+                    and not _HEADING_RE.match(lines[nxt].strip())
+                    and not ("|" in lines[nxt] and nxt + 1 < n and _TABLE_SEP_RE.match(lines[nxt + 1]))
+                    and not _is_faq_question_line(lines[nxt])
+                ):
+                    i += 1
+                    continue
             _flush_prose()
             i += 1
             continue
+
+        if keep_faq_qa_together and prose_buf and _is_faq_question_line(line):
+            _flush_prose()
 
         prose_buf.append(line)
         i += 1
