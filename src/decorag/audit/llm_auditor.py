@@ -36,7 +36,7 @@ from dotenv import dotenv_values
 from decorag.audit.auditor import AuditFinding, CorpusAuditReport
 from decorag.schemas import SourceDocument
 
-DEFAULT_MAX_INPUT_CHARS = 120_000
+DEFAULT_MAX_INPUT_CHARS = 400_000
 MAX_OUTPUT_TOKENS = 16_000
 
 _VALID_PASS2_LABELS = frozenset({"real_contradiction", "outdated_page", "valid_exception", "drop"})
@@ -180,34 +180,18 @@ def _normalize_char(ch: str) -> str:
 
 
 def _normalize_with_map(text: str) -> tuple[str, list[int], list[int]]:
-    """Normalize whitespace, case, quotes, and dashes while mapping each output char to original indices."""
+    """Normalize text by ignoring whitespace and case, and equating quotes/dashes, with index map."""
     norm_chars: list[str] = []
     orig_starts: list[int] = []
     orig_ends: list[int] = []
 
-    i = 0
-    n = len(text)
-    while i < n and text[i].isspace():
-        i += 1
-    end_trim = n
-    while end_trim > i and text[end_trim - 1].isspace():
-        end_trim -= 1
-
-    while i < end_trim:
-        ch = text[i]
+    for i, ch in enumerate(text):
         if ch.isspace():
-            start_ws = i
-            while i < end_trim and text[i].isspace():
-                i += 1
-            norm_chars.append(" ")
-            orig_starts.append(start_ws)
-            orig_ends.append(i)
-        else:
-            for mapped_ch in _normalize_char(ch):
-                norm_chars.append(mapped_ch)
-                orig_starts.append(i)
-                orig_ends.append(i + 1)
-            i += 1
+            continue
+        for mapped_ch in _normalize_char(ch):
+            norm_chars.append(mapped_ch)
+            orig_starts.append(i)
+            orig_ends.append(i + 1)
 
     return "".join(norm_chars), orig_starts, orig_ends
 

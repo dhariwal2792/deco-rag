@@ -7,11 +7,12 @@ website root with a real HTML parser (handling void tags and unclosed tags clean
 from __future__ import annotations
 
 import re
+import warnings
 from typing import Any
 from urllib.parse import urldefrag, urljoin, urlparse
 
 import httpx
-from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
 from decorag.audit.audit_rules import extract_audit_metadata
 from decorag.providers.llm import BaseLLM
@@ -140,46 +141,83 @@ def _should_drop_element(tag: Tag, *, inside_main: bool, root_tag: Tag) -> bool:
 
 
 def _render_soup_text(root: Tag, *, drop_cart_and_loading: bool = True) -> str:
-    """Walk a BeautifulSoup subtree into clean text with Markdown headings and spaced table cells."""
-    chunks: list[str] = []
+    """Iteratively walk a BeautifulSoup subtree (no recursion) into clean text.
 
-    def _walk(node: Tag | NavigableString) -> None:
+    Inserts a space when one element comes directly after another element with no text
+    between them (fixing glued words like `<strong>SHIPPING COST</strong><span>From £4.99</span>`
+    while keeping `<b>R</b>eturns` as `"Returns"`).
+    """
+    chunks: list[str] = []
+    stack: list[tuple[str, Any]] = [("node", root)]
+
+    while stack:
+        kind, item = stack.pop()
+        if kind == "text":
+            chunks.append(str(item))
+            continue
+
+        node = item
+        if isinstance(node, Comment):
+            continue
         if isinstance(node, NavigableString):
             chunks.append(str(node))
-            return
+            continue
         if not isinstance(node, Tag):
-            return
+            continue
+
         name = (node.name or "").lower()
         if name in _NON_TEXT_TAGS:
-            return
+            continue
         if name in _HEADING_TAGS:
-            heading_txt = " ".join(node.get_text(" ", strip=True).split()).strip()
+            heading_parts: list[str] = []
+            h_stack: list[tuple[str, Any]] = [("node", node)]
+            while h_stack:
+                h_kind, h_cur = h_stack.pop()
+                if h_kind == "text":
+                    heading_parts.append(str(h_cur))
+                    continue
+                if isinstance(h_cur, Comment):
+                    continue
+                if isinstance(h_cur, NavigableString):
+                    heading_parts.append(str(h_cur))
+                    continue
+                if isinstance(h_cur, Tag):
+                    if (h_cur.name or "").lower() in _NON_TEXT_TAGS:
+                        continue
+                    h_children = [c for c in h_cur.children if not isinstance(c, Comment)]
+                    for idx in range(len(h_children) - 1, -1, -1):
+                        h_stack.append(("node", h_children[idx]))
+                        if idx > 0 and isinstance(h_children[idx], Tag) and isinstance(h_children[idx - 1], Tag):
+                            h_stack.append(("text", " "))
+            heading_txt = " ".join("".join(heading_parts).split()).strip()
             if heading_txt and (
                 not drop_cart_and_loading
                 or (not _CART_COUNT_LINE_RE.match(heading_txt) and not _LOADING_LINE_RE.match(heading_txt))
             ):
                 prefix = "#" * int(name[1])
                 chunks.append(f"\n\n{prefix} {heading_txt}\n")
-            return
+            continue
         if name == "br":
             chunks.append("\n")
-            return
-        if name in _CELL_TAGS:
-            chunks.append(" ")
-            for child in node.children:
-                _walk(child)
-            chunks.append(" ")
-            return
-        if name in _BLOCK_TAGS:
-            chunks.append("\n")
-            for child in node.children:
-                _walk(child)
-            chunks.append("\n")
-            return
-        for child in node.children:
-            _walk(child)
+            continue
 
-    _walk(root)
+        # LIFO stack: push closing separator, children in reverse order, then opening separator
+        if name in _CELL_TAGS:
+            stack.append(("text", " "))
+        elif name in _BLOCK_TAGS:
+            stack.append(("text", "\n"))
+
+        children = [c for c in node.children if not isinstance(c, Comment)]
+        for idx in range(len(children) - 1, -1, -1):
+            stack.append(("node", children[idx]))
+            if idx > 0 and isinstance(children[idx], Tag) and isinstance(children[idx - 1], Tag):
+                stack.append(("text", " "))
+
+        if name in _CELL_TAGS:
+            stack.append(("text", " "))
+        elif name in _BLOCK_TAGS:
+            stack.append(("text", "\n"))
+
     raw = "".join(chunks)
     lines = [" ".join(ln.split()) for ln in raw.splitlines()]
     out: list[str] = []
@@ -393,7 +431,17 @@ def load_website_url(
                 title = urlparse(final_url).path.strip("/") or root_host
                 links: list[str] = []
             else:
-                parsed_title, text, links = _parse_html_page(resp.text)
+                try:
+                    parsed_title, text, links = _parse_html_page(resp.text)
+                except Exception as exc:  # noqa: BLE001
+                    warnings.warn(
+                        f"Skipping page {final_url}: failed to parse HTML ({exc})",
+                        UserWarning,
+                        stacklevel=2,
+                    )
+                    if current == start_url:
+                        first_error = f"failed to parse {final_url}: {exc}"
+                    continue
                 title = parsed_title or urlparse(final_url).path.strip("/") or root_host
 
             if text.strip():

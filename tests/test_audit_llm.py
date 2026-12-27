@@ -10,6 +10,7 @@ import pytest
 from typer.testing import CliRunner
 
 from decorag.audit import (
+    DEFAULT_MAX_INPUT_CHARS,
     MAX_OUTPUT_TOKENS,
     AuditFinding,
     LLMAuditConfig,
@@ -599,3 +600,134 @@ def test_llm_auditor_zero_contradictions_env_and_no_fresh_examples(tmp_path: Pat
     long_doc = SourceDocument(doc_id="big", title="Big", content="word " * 500)
     with pytest.raises(LLMAuditError, match="too long"):
         audit_corpus_llm([long_doc], config=cfg, max_input_chars=200, llm_caller=lambda _s, _u: "{}")
+
+
+def test_default_max_input_chars_raised_to_400k() -> None:
+    # Fix 1: DEFAULT_MAX_INPUT_CHARS raised from 120,000 to 400,000
+    assert DEFAULT_MAX_INPUT_CHARS == 400_000
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    medium_doc = SourceDocument(doc_id="shop", title="Shop", content="a" * 200_000)
+    rep = audit_corpus_llm([medium_doc], config=cfg, llm_caller=lambda _s, _u: '{"candidates": []}')
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 0
+
+    huge_doc = SourceDocument(doc_id="huge", title="Huge", content="a" * 405_000)
+    with pytest.raises(LLMAuditError, match="too long"):
+        audit_corpus_llm([huge_doc], config=cfg, llm_caller=lambda _s, _u: '{"candidates": []}')
+
+
+def test_web_loader_deeply_nested_tags_no_recursion_and_skips_broken_page_with_warning(
+    monkeypatch,
+) -> None:
+    # Fix 2a: 1,500+ unclosed tags must NOT raise RecursionError
+    deep_html = "<main>" + ("<div>" * 1500) + "<p>Deeply nested 30-day return policy.</p></main>"
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, text=deep_html)
+        )
+    ) as client:
+        docs, _ = load_website_url("https://shop.example/", max_pages=1, client=client, extract_metadata=False)
+    assert len(docs) == 1
+    assert "Deeply nested 30-day return policy." in docs[0].content
+
+    # Fix 2b: If one page fails to parse, skip it, emit warning with its URL, and keep crawling
+    import decorag.audit.web_loader as wl
+
+    orig_parse = wl._parse_html_page
+
+    def flaky_parse(html_text: str) -> tuple[str, str, list[str]]:
+        if "BROKEN_PAGE_TRIGGER" in html_text:
+            raise ValueError("malformed markup boom")
+        return orig_parse(html_text)
+
+    monkeypatch.setattr(wl, "_parse_html_page", flaky_parse)
+    pages = {
+        "https://shop.example/": (
+            "<html><body><nav><a href='/broken'>Broken</a><a href='/returns'>Returns</a></nav>"
+            "<main><h1>Home</h1><p>Welcome to our store homepage.</p></main></body></html>"
+        ),
+        "https://shop.example/broken": "<html><body>BROKEN_PAGE_TRIGGER</body></html>",
+        "https://shop.example/returns": (
+            "<html><body><main><h1>Returns</h1><p>Return unused items within 30 days.</p></main></body></html>"
+        ),
+    }
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = pages.get(str(req.url))
+        if body is None:
+            return httpx.Response(404, text="Not found")
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=body)
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(handler)) as client,
+        pytest.warns(UserWarning, match=r"https://shop\.example/broken"),
+    ):
+        docs_ok, _ = load_website_url("https://shop.example/", max_pages=10, client=client, extract_metadata=False)
+
+    assert len(docs_ok) == 2
+    assert any("Return unused items within 30 days." in d.content for d in docs_ok)
+
+
+def test_web_loader_inline_element_spacing_and_spaceless_quote_check() -> None:
+    # Fix 3a: Space between adjacent elements with no text between them; keep <b>R</b>eturns intact
+    html = (
+        "<html><body><main>"
+        "<p><strong>SHIPPING COST</strong><span>From £4.99</span></p>"
+        "<p><b>R</b>eturns are accepted within 30 days.</p>"
+        "</main></body></html>"
+    )
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, text=html)
+        )
+    ) as client:
+        docs, _ = load_website_url("https://shop.example/", max_pages=1, client=client, extract_metadata=False)
+
+    txt = docs[0].content
+    assert "SHIPPING COST From £4.99" in txt
+    assert "SHIPPING COSTFrom" not in txt
+    assert "Returns are accepted within 30 days." in txt
+    assert "R eturns" not in txt
+
+    # Fix 3b: Quote check ignores spaces, but shows the page's original text in the report
+    page_a = "SHIPPING COSTFrom £4.99 on standard parcels."
+    page_b = "Standard parcels ship free on all orders."
+    assert find_verbatim_quote("SHIPPING COST From £4.99 on standard parcels.", page_a) == page_a
+
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    responses = [
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "id": "C1",
+                        "page_a": "a",
+                        "quote_a": "SHIPPING COST From £4.99 on standard parcels.",
+                        "page_b": "b",
+                        "quote_b": "Standard parcels ship free on all orders.",
+                        "summary": "Paid vs free shipping.",
+                    }
+                ]
+            }
+        ),
+        json.dumps({"verified": [{"id": "C1", "label": "real_contradiction", "reason": "Paid vs free."}]}),
+    ]
+    idx = 0
+
+    def fake_llm(_s: str, _u: str) -> str:
+        nonlocal idx
+        out = responses[idx]
+        idx += 1
+        return out
+
+    rep = audit_corpus_llm(
+        [
+            SourceDocument(doc_id="a", title="Shipping", content=page_a),
+            SourceDocument(doc_id="b", title="FAQ", content=page_b),
+        ],
+        config=cfg,
+        llm_caller=fake_llm,
+    )
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep.dropped_wrong_quotes == 0
+    assert rep.findings[0].excerpt_a == page_a
+    assert rep.findings[0].excerpt_b == page_b
