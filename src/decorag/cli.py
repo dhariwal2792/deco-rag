@@ -15,11 +15,14 @@ from decorag.audit import (
     LLMAuditError,
     audit_corpus,
     audit_corpus_llm,
+    edit_audit_report,
     is_website_url,
     load_audit_directory,
+    load_audit_report,
     load_llm_audit_config,
     load_raw_pages_for_llm,
     load_website_url,
+    render_audit_client_html,
     render_audit_html,
     render_audit_markdown,
     render_audit_summary,
@@ -685,6 +688,7 @@ def audit_cmd(
         out_dir.mkdir(parents=True, exist_ok=True)
         summary_md = render_audit_summary(report)
         (out_dir / "audit_summary.md").write_text(summary_md, encoding="utf-8")
+        (out_dir / "audit_client.html").write_text(render_audit_client_html(report), encoding="utf-8")
         (out_dir / "audit_report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
         (out_dir / "audit_report.md").write_text(render_audit_markdown(report), encoding="utf-8")
         (out_dir / "audit_report.html").write_text(render_audit_html(report), encoding="utf-8")
@@ -692,7 +696,8 @@ def audit_cmd(
         console.print()
         console.print(summary_md, markup=False)
         console.print(
-            f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], audit_report.html, .md, .json"
+            f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], "
+            f"[cyan]{out_dir / 'audit_client.html'}[/cyan], audit_report.html, .md, .json"
         )
         return
 
@@ -819,6 +824,7 @@ def audit_cmd(
     out_dir.mkdir(parents=True, exist_ok=True)
     summary_md = render_audit_summary(report)
     (out_dir / "audit_summary.md").write_text(summary_md, encoding="utf-8")
+    (out_dir / "audit_client.html").write_text(render_audit_client_html(report), encoding="utf-8")
     (out_dir / "audit_report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
     (out_dir / "audit_report.md").write_text(render_audit_markdown(report), encoding="utf-8")
     (out_dir / "audit_report.html").write_text(render_audit_html(report), encoding="utf-8")
@@ -826,7 +832,100 @@ def audit_cmd(
     console.print()
     console.print(summary_md, markup=False)
     console.print(
-        f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], audit_report.html, .md, .json"
+        f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], "
+        f"[cyan]{out_dir / 'audit_client.html'}[/cyan], audit_report.html, .md, .json"
+    )
+
+
+def _parse_remove_indices(raw: str | None) -> list[int]:
+    if not raw or not raw.strip():
+        return []
+    out: list[int] = []
+    for part in raw.split(","):
+        tok = part.strip()
+        if not tok:
+            continue
+        try:
+            num = int(tok)
+        except ValueError as exc:
+            raise typer.BadParameter(f"Invalid finding number '{tok}' in --remove (expected integers like 3,10).") from exc
+        out.append(num)
+    return out
+
+
+def _parse_reason_overrides(raw_items: list[str] | None) -> dict[int, str]:
+    out: dict[int, str] = {}
+    for item in raw_items or []:
+        sep = "=" if "=" in item else (":" if ":" in item else "")
+        if not sep:
+            raise typer.BadParameter(
+                f"Invalid --set-reason value '{item}'. Use the form 'N=New reason text' (e.g. '2=Returns are 30 days, not 60')."
+            )
+        num_str, text = item.split(sep, 1)
+        try:
+            num = int(num_str.strip())
+        except ValueError as exc:
+            raise typer.BadParameter(
+                f"Invalid finding number '{num_str.strip()}' in --set-reason (expected 'N=New reason text')."
+            ) from exc
+        if not text.strip():
+            raise typer.BadParameter(f"Replacement reason for finding {num} cannot be empty.")
+        out[num] = text.strip()
+    return out
+
+
+@app.command("report")
+def report_cmd(
+    report_json: Annotated[Path, typer.Argument(help="Path to an existing audit_report.json file.")],
+    remove: Annotated[
+        str | None,
+        typer.Option("--remove", help="Comma-separated 1-based finding numbers to remove (e.g. 3,10)."),
+    ] = None,
+    set_reason: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--set-reason",
+            help="Replace a finding's reason as 'N=New reason text' (repeatable, e.g. --set-reason '2=Customer pays return postage').",
+        ),
+    ] = None,
+    out_dir: Annotated[
+        Path | None,
+        typer.Option("--out-dir", help="Output directory for rebuilt reports (defaults to report_json's folder)."),
+    ] = None,
+) -> None:
+    """Rebuild audit reports from an existing audit_report.json without calling any LLM."""
+    if not report_json.exists():
+        console.print(f"[bold red]Report JSON not found:[/bold red] {report_json}")
+        raise typer.Exit(code=1)
+
+    remove_nums = _parse_remove_indices(remove)
+    reason_overrides = _parse_reason_overrides(set_reason)
+
+    try:
+        loaded = load_audit_report(report_json)
+        updated = edit_audit_report(
+            loaded,
+            remove_numbers=remove_nums,
+            replace_reasons=reason_overrides,
+        )
+    except (ValueError, json.JSONDecodeError) as exc:
+        console.print(f"[bold red]Could not rebuild report:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+
+    target_dir = out_dir or report_json.parent
+    target_dir.mkdir(parents=True, exist_ok=True)
+    summary_md = render_audit_summary(updated)
+    (target_dir / "audit_report.json").write_text(json.dumps(updated.to_dict(), indent=2), encoding="utf-8")
+    (target_dir / "audit_summary.md").write_text(summary_md, encoding="utf-8")
+    (target_dir / "audit_client.html").write_text(render_audit_client_html(updated), encoding="utf-8")
+    (target_dir / "audit_report.md").write_text(render_audit_markdown(updated), encoding="utf-8")
+    (target_dir / "audit_report.html").write_text(render_audit_html(updated), encoding="utf-8")
+
+    console.print()
+    console.print(summary_md, markup=False)
+    console.print(
+        f"Rebuilt reports -> [cyan]{target_dir / 'audit_summary.md'}[/cyan], "
+        f"[cyan]{target_dir / 'audit_client.html'}[/cyan], audit_report.html, .md, .json"
     )
 
 

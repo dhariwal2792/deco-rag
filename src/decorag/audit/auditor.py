@@ -8,10 +8,14 @@ standalone executive HTML audit reports.
 
 from __future__ import annotations
 
+import difflib
 import html
+import json
 import re
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -64,6 +68,7 @@ class CorpusAuditReport:
     metadata_warnings: list[dict[str, Any]] = field(default_factory=list)
     model_name: str | None = None
     dropped_wrong_quotes: int = 0
+    report_date: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -80,7 +85,48 @@ class CorpusAuditReport:
             out["model_name"] = self.model_name
         if self.dropped_wrong_quotes:
             out["dropped_wrong_quotes"] = self.dropped_wrong_quotes
+        if self.report_date is not None:
+            out["report_date"] = self.report_date
         return out
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CorpusAuditReport:
+        raw_findings = data.get("findings") or []
+        findings: list[AuditFinding] = []
+        for item in raw_findings:
+            if not isinstance(item, dict):
+                continue
+            findings.append(
+                AuditFinding(
+                    finding_id=str(item.get("finding_id") or ""),
+                    finding_type=str(item.get("finding_type") or "ACTIVE_CONFLICT"),
+                    severity=str(item.get("severity") or "HIGH"),
+                    doc_a_id=str(item.get("doc_a_id") or ""),
+                    doc_a_title=str(item.get("doc_a_title") or ""),
+                    doc_b_id=str(item.get("doc_b_id") or ""),
+                    doc_b_title=str(item.get("doc_b_title") or ""),
+                    confidence=float(item.get("confidence", 1.0)),
+                    reason=str(item.get("reason") or ""),
+                    excerpt_a=str(item.get("excerpt_a") or ""),
+                    excerpt_b=str(item.get("excerpt_b") or ""),
+                    scope_a=dict(item.get("scope_a") or {}),
+                    scope_b=dict(item.get("scope_b") or {}),
+                    recommendation=str(item.get("recommendation") or ""),
+                )
+            )
+        return cls(
+            corpus_name=str(data.get("corpus_name") or "Shop Audit"),
+            total_docs=int(data.get("total_docs", 0)),
+            total_chunks=int(data.get("total_chunks", 0)),
+            candidate_pairs_checked=int(data.get("candidate_pairs_checked", 0)),
+            audit_time_ms=float(data.get("audit_time_ms", 0.0)),
+            summary_counts=dict(data.get("summary_counts") or {}),
+            findings=findings,
+            metadata_warnings=list(data.get("metadata_warnings") or []),
+            model_name=data.get("model_name"),
+            dropped_wrong_quotes=int(data.get("dropped_wrong_quotes", 0)),
+            report_date=data.get("report_date"),
+        )
 
 
 def _scope_dict(ch: EvidenceChunk) -> dict[str, Any]:
@@ -406,14 +452,178 @@ def audit_corpus(
     )
 
 
-def _short_quote(text: str, limit: int = 160) -> str:
+_MAX_REPORT_QUOTE_CHARS = 400
+_TITLE_URL_RE = re.compile(r"^(.*?)\s*\((https?://[^)\s]+)\)\s*$")
+_WORD_SPAN_RE = re.compile(r"[A-Za-z0-9£$€%]+")
+_DISAGREE_SIGNAL_RE = re.compile(
+    r"(?:\d+|£|\$|€|%|\b(?:not|no|never|cannot|can't|free|fee|paid|only|except|unless|lifetime|unopened|opened|non-?refundable)\b)",
+    re.IGNORECASE,
+)
+_STOPWORDS_BRIEF = frozenset(
+    {
+        "the", "and", "for", "that", "with", "this", "from", "your", "you", "our", "are", "was",
+        "were", "have", "has", "had", "will", "would", "can", "may", "all", "any", "but", "not",
+        "into", "over", "upon", "more", "than", "when", "where", "which", "who", "what", "how",
+        "its", "their", "them", "they", "these", "those", "also", "just", "very", "such", "each",
+    }
+)
+_FINDING_TYPE_ORDER = {
+    "ACTIVE_CONFLICT": 0,
+    "STALE_SUPERSEDED": 1,
+    "SCOPE_SPLIT": 2,
+    "NOT_SORTED": 3,
+}
+
+
+def _clean_quote_text(text: str) -> str:
     clean = " ".join(text.split()).strip()
     if clean.startswith("[") and "] " in clean[:120]:
         clean = clean.split("] ", 1)[1].strip()
+    return clean
+
+
+def _quote_group_key(text: str) -> str:
+    """Normalize a quote for grouping by ignoring case and all whitespace."""
+    return "".join(ch.lower() for ch in _clean_quote_text(text) if not ch.isspace())
+
+
+def _is_internal_engine_reason(reason: str) -> bool:
+    r = reason.strip()
+    if not r:
+        return True
+    low = r.lower()
+    return (
+        low.startswith("spodeg")
+        or "nli_contra=" in low
+        or "rebuttal=" in low
+        or "strictly dominates" in low
+    )
+
+
+def _plain_reason(finding: AuditFinding) -> str:
+    """Return a shop-owner-safe reason string (omitting internal SPODEG/NLI telemetry)."""
+    if finding.reason and not _is_internal_engine_reason(finding.reason):
+        return finding.reason.strip()
+    return ""
+
+
+def _split_title_and_url(raw_title: str) -> tuple[str, str | None]:
+    """Extract clean page title and optional HTTP(S) URL from titles like 'Returns (https://...)'."""
+    t = raw_title.strip()
+    m = _TITLE_URL_RE.match(t)
+    if m:
+        clean = m.group(1).strip()
+        url = m.group(2).strip()
+        return (clean or url), url
+    if t.startswith(("http://", "https://")):
+        return t, t
+    return t, None
+
+
+def _clip_window_word_boundaries(text: str, start: int, end: int, limit: int) -> str:
+    """Clip `text` to at most `limit` characters centered around `[start, end]`, breaking on words."""
+    n = len(text)
+    if n <= limit:
+        return text
+
+    anchor_mid = (start + end) // 2
+    # Reserve room for leading/trailing ellipsis if clipped
+    inner_limit = max(20, limit - 6)
+    win_start = max(0, anchor_mid - inner_limit // 2)
+    win_end = min(n, win_start + inner_limit)
+    if win_end - win_start < inner_limit:
+        win_start = max(0, win_end - inner_limit)
+
+    # Ensure the anchor start is inside the window when possible
+    if start < win_start:
+        win_start = max(0, start - 20)
+        win_end = min(n, win_start + inner_limit)
+    elif end > win_end and (end - start) <= inner_limit:
+        win_end = min(n, end + 20)
+        win_start = max(0, win_end - inner_limit)
+
+    # Snap to word boundaries without dropping the anchor
+    if win_start > 0:
+        sp = text.find(" ", win_start)
+        if sp != -1 and sp < start and (win_end - (sp + 1)) >= 40:
+            win_start = sp + 1
+    if win_end < n:
+        sp = text.rfind(" ", win_start, win_end)
+        if sp != -1 and sp >= end and (sp - win_start) >= 40:
+            win_end = sp
+
+    prefix = "..." if win_start > 0 else ""
+    suffix = "..." if win_end < n else ""
+    snippet = text[win_start:win_end].strip()
+    out = f"{prefix}{snippet}{suffix}"
+    if len(out) > limit:
+        max_body = max(10, limit - len(prefix) - len(suffix))
+        body = snippet[:max_body].rsplit(" ", 1)[0].strip() or snippet[:max_body].strip()
+        out = f"{prefix}{body}{suffix}"
+    return out
+
+
+def format_quote_for_report(quote: str, other_quote: str = "", *, limit: int = _MAX_REPORT_QUOTE_CHARS) -> str:
+    """Show `quote` in full up to `limit` chars (400); if longer, keep the part that disagrees."""
+    clean = _clean_quote_text(quote)
     if len(clean) <= limit:
         return clean
-    cut = clean[:limit].rsplit(" ", 1)[0]
-    return f"{cut}..."
+
+    other = _clean_quote_text(other_quote)
+    if not other:
+        return _clip_window_word_boundaries(clean, 0, min(len(clean), limit), limit)
+
+    # 1. If the two quotes share substantial wording, center on the disagreeing diff hunk
+    toks_a = [(m.start(), m.end(), m.group(0).lower()) for m in _WORD_SPAN_RE.finditer(clean)]
+    toks_b = [m.group(0).lower() for m in _WORD_SPAN_RE.finditer(other)]
+    words_a = [t[2] for t in toks_a]
+    if words_a and toks_b:
+        sm = difflib.SequenceMatcher(None, words_a, toks_b, autojunk=False)
+        if sm.ratio() >= 0.35:
+            best_hunk: tuple[int, int, int, int] | None = None
+            for tag, i1, i2, _j1, _j2 in sm.get_opcodes():
+                if tag in ("replace", "delete") and i2 > i1:
+                    h_start = toks_a[i1][0]
+                    h_end = toks_a[i2 - 1][1]
+                    h_text = clean[h_start:h_end]
+                    sig_hits = len(_DISAGREE_SIGNAL_RE.findall(h_text))
+                    score = (sig_hits, i2 - i1)
+                    if best_hunk is None or score > (best_hunk[0], best_hunk[1]):
+                        best_hunk = (score[0], score[1], h_start, h_end)
+            if best_hunk is not None:
+                return _clip_window_word_boundaries(clean, best_hunk[2], best_hunk[3], limit)
+
+    # 2. Otherwise locate the sentence in `clean` that shares topic words with `other` and disagrees
+    other_words = {w for w in toks_b if len(w) >= 3 and w not in _STOPWORDS_BRIEF}
+    other_sigs = {m.group(0).lower() for m in _DISAGREE_SIGNAL_RE.finditer(other)}
+
+    sent_spans: list[tuple[int, int, str]] = []
+    pos = 0
+    for m in re.finditer(r"(?<=[.!?])\s+", clean):
+        sent_spans.append((pos, m.start(), clean[pos : m.start()]))
+        pos = m.end()
+    sent_spans.append((pos, len(clean), clean[pos:]))
+
+    best_sent: tuple[tuple[int, int, int, int], int, int] | None = None
+    for s0, s1, stxt in sent_spans:
+        if not stxt.strip():
+            continue
+        sw = {w.lower() for w in _WORD_SPAN_RE.findall(stxt) if len(w) >= 3 and w.lower() not in _STOPWORDS_BRIEF}
+        shared = len(sw & other_words)
+        diff_w = len(sw - other_words)
+        s_sigs = {m.group(0).lower() for m in _DISAGREE_SIGNAL_RE.finditer(stxt)}
+        diff_sigs = len(s_sigs - other_sigs)
+        key = (1 if shared > 0 else 0, diff_sigs, shared, diff_w)
+        if best_sent is None or key > best_sent[0]:
+            best_sent = (key, s0, s1)
+
+    if best_sent is not None:
+        return _clip_window_word_boundaries(clean, best_sent[1], best_sent[2], limit)
+    return _clip_window_word_boundaries(clean, 0, min(len(clean), limit), limit)
+
+
+def _short_quote(text: str, limit: int = _MAX_REPORT_QUOTE_CHARS, other_text: str = "") -> str:
+    return format_quote_for_report(text, other_text, limit=limit)
 
 
 def _format_scope_label(scope: dict[str, Any]) -> str:
@@ -421,12 +631,182 @@ def _format_scope_label(scope: dict[str, Any]) -> str:
     return ", ".join(parts) if parts else "all customers"
 
 
+def _ordered_indexed_findings(report: CorpusAuditReport) -> list[tuple[int, AuditFinding]]:
+    """Return 1-based `(finding_number, AuditFinding)` pairs preserving exact JSON finding indices."""
+    return [(idx, f) for idx, f in enumerate(report.findings, start=1)]
+
+
+def group_findings_by_shared_quote(
+    indexed_findings: list[tuple[int, AuditFinding]],
+) -> list[list[tuple[int, AuditFinding]]]:
+    """Group findings that share a quote (ignoring case and whitespace) via connected components.
+
+    Preserves first-appearance order while leaving the underlying JSON findings list unchanged.
+    """
+    m = len(indexed_findings)
+    if m <= 1:
+        return [[item] for item in indexed_findings]
+
+    parent = list(range(m))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(a: int, b: int) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            if ra < rb:
+                parent[rb] = ra
+            else:
+                parent[ra] = rb
+
+    quote_owner: dict[str, int] = {}
+    for idx, (_num, finding) in enumerate(indexed_findings):
+        for q in (finding.excerpt_a, finding.excerpt_b):
+            key = _quote_group_key(q)
+            if not key:
+                continue
+            prev = quote_owner.get(key)
+            if prev is None:
+                quote_owner[key] = idx
+            else:
+                _union(prev, idx)
+
+    buckets: dict[int, list[tuple[int, AuditFinding]]] = {}
+    order: list[int] = []
+    for idx, item in enumerate(indexed_findings):
+        root = _find(idx)
+        if root not in buckets:
+            buckets[root] = []
+            order.append(root)
+        buckets[root].append(item)
+    return [buckets[r] for r in order]
+
+
+def _collect_group_entries(
+    group: list[tuple[int, AuditFinding]],
+) -> tuple[list[tuple[str, str | None, str, str]], list[str]]:
+    """Collect unique `(page_title, page_url, quote, peer_quote)` items and distinct plain reasons for a group."""
+    entries: list[tuple[str, str | None, str, str]] = []
+    seen_entries: set[tuple[str, str]] = set()
+    reasons: list[str] = []
+    seen_reasons: set[str] = set()
+
+    for _num, f in group:
+        title_a, url_a = _split_title_and_url(f.doc_a_title)
+        title_b, url_b = _split_title_and_url(f.doc_b_title)
+        for title, url, doc_id, quote, peer in (
+            (title_a, url_a, f.doc_a_id, f.excerpt_a, f.excerpt_b),
+            (title_b, url_b, f.doc_b_id, f.excerpt_b, f.excerpt_a),
+        ):
+            ekey = (doc_id.lower() or title.lower(), _quote_group_key(quote))
+            if ekey not in seen_entries:
+                seen_entries.add(ekey)
+                entries.append((title, url, quote, peer))
+        r = _plain_reason(f)
+        if r and r.lower() not in seen_reasons:
+            seen_reasons.add(r.lower())
+            reasons.append(r)
+
+    return entries, reasons
+
+
+def _group_number_label(group: list[tuple[int, AuditFinding]]) -> str:
+    nums = [str(num) for num, _ in group]
+    if len(nums) == 1:
+        return nums[0]
+    return ", ".join(nums)
+
+
+def load_audit_report(path: Path | str) -> CorpusAuditReport:
+    """Load an existing `audit_report.json` file into a `CorpusAuditReport`."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return CorpusAuditReport.from_dict(data)
+
+
+def edit_audit_report(
+    report: CorpusAuditReport,
+    *,
+    remove_numbers: list[int] | None = None,
+    replace_reasons: dict[int, str] | None = None,
+) -> CorpusAuditReport:
+    """Rebuild a `CorpusAuditReport` with selected 1-based findings removed and/or reasons replaced.
+
+    Both `remove_numbers` and `replace_reasons` use the original 1-based finding indices
+    (`1..len(report.findings)`) so combined edits never shift each other's targets.
+    """
+    total = len(report.findings)
+    to_remove: set[int] = set()
+    for n in remove_numbers or []:
+        if n < 1 or n > total:
+            raise ValueError(f"Finding number {n} is out of range (report has {total} finding(s)).")
+        to_remove.add(n)
+
+    replacements: dict[int, str] = {}
+    for n, new_reason in (replace_reasons or {}).items():
+        if n < 1 or n > total:
+            raise ValueError(f"Finding number {n} is out of range (report has {total} finding(s)).")
+        replacements[n] = new_reason.strip()
+
+    kept: list[AuditFinding] = []
+    for idx, f in enumerate(report.findings, start=1):
+        if idx in to_remove:
+            continue
+        updated_reason = replacements.get(idx, f.reason)
+        updated_rec = replacements.get(idx, f.recommendation)
+        kept.append(
+            AuditFinding(
+                finding_id=f"AUD-{len(kept) + 1:03d}",
+                finding_type=f.finding_type,
+                severity=f.severity,
+                doc_a_id=f.doc_a_id,
+                doc_a_title=f.doc_a_title,
+                doc_b_id=f.doc_b_id,
+                doc_b_title=f.doc_b_title,
+                confidence=f.confidence,
+                reason=updated_reason,
+                excerpt_a=f.excerpt_a,
+                excerpt_b=f.excerpt_b,
+                scope_a=dict(f.scope_a),
+                scope_b=dict(f.scope_b),
+                recommendation=updated_rec,
+            )
+        )
+
+    counts: dict[str, int] = {
+        "ACTIVE_CONFLICT": sum(1 for f in kept if f.finding_type == "ACTIVE_CONFLICT"),
+        "STALE_SUPERSEDED": sum(1 for f in kept if f.finding_type == "STALE_SUPERSEDED"),
+        "SCOPE_SPLIT": sum(1 for f in kept if f.finding_type == "SCOPE_SPLIT"),
+    }
+    n_not_sorted = sum(1 for f in kept if f.finding_type == "NOT_SORTED")
+    if n_not_sorted:
+        counts["NOT_SORTED"] = n_not_sorted
+
+    return CorpusAuditReport(
+        corpus_name=report.corpus_name,
+        total_docs=report.total_docs,
+        total_chunks=report.total_chunks,
+        candidate_pairs_checked=report.candidate_pairs_checked,
+        audit_time_ms=report.audit_time_ms,
+        summary_counts=counts,
+        findings=kept,
+        metadata_warnings=list(report.metadata_warnings),
+        model_name=report.model_name,
+        dropped_wrong_quotes=report.dropped_wrong_quotes,
+        report_date=report.report_date,
+    )
+
+
 def render_audit_summary(report: CorpusAuditReport) -> str:
     """Render a short, plain-English audit summary written for a shop or site owner."""
-    conflicts = [f for f in report.findings if f.finding_type == "ACTIVE_CONFLICT"]
-    outdated = [f for f in report.findings if f.finding_type == "STALE_SUPERSEDED"]
-    regional = [f for f in report.findings if f.finding_type == "SCOPE_SPLIT"]
-    not_sorted = [f for f in report.findings if f.finding_type == "NOT_SORTED"]
+    indexed = _ordered_indexed_findings(report)
+    conflicts = [(n, f) for n, f in indexed if f.finding_type == "ACTIVE_CONFLICT"]
+    outdated = [(n, f) for n, f in indexed if f.finding_type == "STALE_SUPERSEDED"]
+    regional = [(n, f) for n, f in indexed if f.finding_type == "SCOPE_SPLIT"]
+    not_sorted = [(n, f) for n, f in indexed if f.finding_type == "NOT_SORTED"]
 
     lines = [
         f"# Policy Check Summary: {report.corpus_name}",
@@ -451,24 +831,58 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
 
     if conflicts:
         lines.extend(["## Fix These First (Pages That Disagree)", ""])
-        for idx, f in enumerate(conflicts, start=1):
-            if f.doc_a_id == f.doc_b_id:
-                lines.extend(
-                    [
-                        f"{idx}. **{f.doc_a_title}** (contradiction on the same page)",
-                        f"   - Quote 1: \"{_short_quote(f.excerpt_a)}\"",
-                        f"   - Quote 2: \"{_short_quote(f.excerpt_b)}\"",
-                        "   - **What to do:** Pick the rule you want customers to follow and update this page so it does not contradict itself.",
-                        "",
-                    ]
-                )
+        for group in group_findings_by_shared_quote(conflicts):
+            if len(group) == 1:
+                num, f = group[0]
+                qa = format_quote_for_report(f.excerpt_a, f.excerpt_b)
+                qb = format_quote_for_report(f.excerpt_b, f.excerpt_a)
+                reason = _plain_reason(f)
+                if f.doc_a_id == f.doc_b_id:
+                    lines.extend(
+                        [
+                            f"{num}. **{f.doc_a_title}** (contradiction on the same page)",
+                            f'   - Quote 1: "{qa}"',
+                            f'   - Quote 2: "{qb}"',
+                        ]
+                    )
+                    if reason:
+                        lines.append(f"   - **Reason:** {reason}")
+                    lines.extend(
+                        [
+                            "   - **What to do:** Pick the rule you want customers to follow and update this page so it does not contradict itself.",
+                            "",
+                        ]
+                    )
+                else:
+                    lines.extend(
+                        [
+                            f"{num}. **{f.doc_a_title}** vs. **{f.doc_b_title}**",
+                            f'   - Page 1 says: "{qa}"',
+                            f'   - Page 2 says: "{qb}"',
+                        ]
+                    )
+                    if reason:
+                        lines.append(f"   - **Reason:** {reason}")
+                    lines.extend(
+                        [
+                            "   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.",
+                            "",
+                        ]
+                    )
             else:
+                entries, reasons = _collect_group_entries(group)
+                first_num = group[0][0]
+                nums_label = _group_number_label(group)
+                page_titles = ", ".join(dict.fromkeys(f"**{t}**" for t, _, _, _ in entries))
+                lines.append(f"{first_num}. {page_titles} (grouped findings #{nums_label})")
+                for title, _url, quote, peer in entries:
+                    lines.append(f'   - **{title}** says: "{format_quote_for_report(quote, peer)}"')
+                if reasons:
+                    for r in reasons:
+                        lines.append(f"   - **Reason:** {r}")
                 lines.extend(
                     [
-                        f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}**",
-                        f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
-                        f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
-                        "   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.",
+                        "   - **What to do:** Pick one rule you want customers to follow and update the other pages so they all match.",
                         "",
                     ]
                 )
@@ -477,40 +891,289 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
 
     if outdated:
         lines.extend(["## Outdated Pages to Archive or Update", ""])
-        for idx, f in enumerate(outdated, start=1):
-            lines.append(
-                f"{idx}. **{f.doc_b_title}** looks older than **{f.doc_a_title}** — remove or update the older page so shoppers don't see old terms."
-            )
-        lines.append("")
+        for group in group_findings_by_shared_quote(outdated):
+            if len(group) == 1:
+                num, f = group[0]
+                qa = format_quote_for_report(f.excerpt_a, f.excerpt_b)
+                qb = format_quote_for_report(f.excerpt_b, f.excerpt_a)
+                reason = _plain_reason(f)
+                lines.append(
+                    f"{num}. **{f.doc_b_title}** looks older than **{f.doc_a_title}** — remove or update the older page so shoppers don't see old terms."
+                )
+                if qa:
+                    lines.append(f'   - Newer page says: "{qa}"')
+                if qb:
+                    lines.append(f'   - Older page says: "{qb}"')
+                if reason:
+                    lines.append(f"   - **Reason:** {reason}")
+                lines.append("")
+            else:
+                entries, reasons = _collect_group_entries(group)
+                first_num = group[0][0]
+                nums_label = _group_number_label(group)
+                page_titles = ", ".join(dict.fromkeys(f"**{t}**" for t, _, _, _ in entries))
+                lines.append(f"{first_num}. {page_titles} (grouped outdated findings #{nums_label})")
+                for title, _url, quote, peer in entries:
+                    lines.append(f'   - **{title}** says: "{format_quote_for_report(quote, peer)}"')
+                for r in reasons:
+                    lines.append(f"   - **Reason:** {r}")
+                lines.append("")
 
     if regional:
         lines.extend(["## Different Rules That Look OK (Region or Plan Specific)", ""])
-        for idx, f in enumerate(regional, start=1):
-            has_scope_tags = any(k != "scope" and v for k, v in f.scope_a.items()) or any(
-                k != "scope" and v for k, v in f.scope_b.items()
-            )
-            if has_scope_tags:
-                lines.append(
-                    f"{idx}. **{f.doc_a_title}** ({_format_scope_label(f.scope_a)}) vs. **{f.doc_b_title}** ({_format_scope_label(f.scope_b)}) — different rules for different regions/plans; just check that both are clearly labeled."
+        for group in group_findings_by_shared_quote(regional):
+            if len(group) == 1:
+                num, f = group[0]
+                has_scope_tags = any(k != "scope" and v for k, v in f.scope_a.items()) or any(
+                    k != "scope" and v for k, v in f.scope_b.items()
                 )
+                reason = _plain_reason(f)
+                if has_scope_tags:
+                    lines.append(
+                        f"{num}. **{f.doc_a_title}** ({_format_scope_label(f.scope_a)}) vs. **{f.doc_b_title}** ({_format_scope_label(f.scope_b)}) — different rules for different regions/plans; just check that both are clearly labeled."
+                    )
+                else:
+                    note = reason or f.recommendation or "different rules for different regions, plans, or products; just check that both are clearly labeled."
+                    lines.append(f"{num}. **{f.doc_a_title}** vs. **{f.doc_b_title}** — {note}")
+                if reason and has_scope_tags:
+                    lines.append(f"   - **Reason:** {reason}")
             else:
-                note = f.recommendation or "different rules for different regions, plans, or products; just check that both are clearly labeled."
-                lines.append(f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}** — {note}")
+                entries, reasons = _collect_group_entries(group)
+                first_num = group[0][0]
+                nums_label = _group_number_label(group)
+                page_titles = ", ".join(dict.fromkeys(f"**{t}**" for t, _, _, _ in entries))
+                lines.append(f"{first_num}. {page_titles} (grouped findings #{nums_label})")
+                for title, _url, quote, peer in entries:
+                    lines.append(f'   - **{title}** says: "{format_quote_for_report(quote, peer)}"')
+                for r in reasons:
+                    lines.append(f"   - **Reason:** {r}")
         lines.append("")
 
     if not_sorted:
         lines.extend(["## Not Sorted (Needs Manual Review)", ""])
-        for idx, f in enumerate(not_sorted, start=1):
-            lines.extend(
-                [
-                    f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}** (not sorted)",
-                    f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
-                    f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
-                    "",
-                ]
-            )
+        for group in group_findings_by_shared_quote(not_sorted):
+            if len(group) == 1:
+                num, f = group[0]
+                qa = format_quote_for_report(f.excerpt_a, f.excerpt_b)
+                qb = format_quote_for_report(f.excerpt_b, f.excerpt_a)
+                reason = _plain_reason(f)
+                lines.extend(
+                    [
+                        f"{num}. **{f.doc_a_title}** vs. **{f.doc_b_title}** (not sorted)",
+                        f'   - Page 1 says: "{qa}"',
+                        f'   - Page 2 says: "{qb}"',
+                    ]
+                )
+                if reason:
+                    lines.append(f"   - **Reason:** {reason}")
+                lines.append("")
+            else:
+                entries, reasons = _collect_group_entries(group)
+                first_num = group[0][0]
+                nums_label = _group_number_label(group)
+                page_titles = ", ".join(dict.fromkeys(f"**{t}**" for t, _, _, _ in entries))
+                lines.append(f"{first_num}. {page_titles} (not sorted, grouped findings #{nums_label})")
+                for title, _url, quote, peer in entries:
+                    lines.append(f'   - **{title}** says: "{format_quote_for_report(quote, peer)}"')
+                for r in reasons:
+                    lines.append(f"   - **Reason:** {r}")
+                lines.append("")
 
     return "\n".join(lines).strip() + "\n"
+
+
+def render_audit_client_html(
+    report: CorpusAuditReport,
+    *,
+    report_date: str | None = None,
+) -> str:
+    """Render a plain-English, client-ready HTML report for shop owners.
+
+    Includes shop name, date, pages checked, numbered findings (grouped when sharing a quote)
+    with quotes up to 400 chars (keeping the disagreeing part if longer), clickable page links,
+    what to fix, and a clear notice that the check can miss some contradictions.
+    Excludes scores, run time, raw `{}` dicts, and internal page/finding IDs.
+    """
+    display_date = report_date or report.report_date or date.today().strftime("%B %d, %Y")
+    indexed = _ordered_indexed_findings(report)
+    conflicts = [(n, f) for n, f in indexed if f.finding_type == "ACTIVE_CONFLICT"]
+    outdated = [(n, f) for n, f in indexed if f.finding_type == "STALE_SUPERSEDED"]
+    regional = [(n, f) for n, f in indexed if f.finding_type == "SCOPE_SPLIT"]
+    not_sorted = [(n, f) for n, f in indexed if f.finding_type == "NOT_SORTED"]
+
+    def _page_link_html(title: str, url: str | None) -> str:
+        safe_title = html.escape(title)
+        if url:
+            safe_url = html.escape(url, quote=True)
+            return f'<a href="{safe_url}" target="_blank" rel="noopener noreferrer">{safe_title}</a>'
+        return f"<strong>{safe_title}</strong>"
+
+    def _render_section(
+        heading: str,
+        subtitle: str,
+        items: list[tuple[int, AuditFinding]],
+        default_action: str,
+    ) -> str:
+        if not items:
+            return ""
+        cards: list[str] = []
+        for group in group_findings_by_shared_quote(items):
+            entries, reasons = _collect_group_entries(group)
+            num_badge = _group_number_label(group)
+            unique_pages: list[str] = []
+            seen_pages: set[tuple[str, str | None]] = set()
+            for title, url, _q, _p in entries:
+                pk = (title.lower(), url)
+                if pk not in seen_pages:
+                    seen_pages.add(pk)
+                    unique_pages.append(_page_link_html(title, url))
+
+            if len(group) == 1 and group[0][1].doc_a_id == group[0][1].doc_b_id:
+                page_header = f"{unique_pages[0]} <span class=\"same-page\">(two places on the same page)</span>"
+            elif len(unique_pages) == 2:
+                page_header = f"{unique_pages[0]} and {unique_pages[1]}"
+            else:
+                page_header = ", ".join(unique_pages)
+
+            quote_blocks: list[str] = []
+            for title, url, quote, peer in entries:
+                shown_quote = format_quote_for_report(quote, peer, limit=_MAX_REPORT_QUOTE_CHARS)
+                quote_blocks.append(
+                    "<div class=\"quote-item\">"
+                    f"<div class=\"quote-page\">{_page_link_html(title, url)}</div>"
+                    f"<blockquote>&ldquo;{html.escape(shown_quote)}&rdquo;</blockquote>"
+                    "</div>"
+                )
+
+            if reasons:
+                reasons_html = "".join(f"<li>{html.escape(r)}</li>" for r in reasons)
+                fix_html = (
+                    f"<ul class=\"reason-list\">{reasons_html}</ul>"
+                    f"<p class=\"fix-guide\">{html.escape(default_action)}</p>"
+                )
+            else:
+                fix_html = f"<p class=\"fix-guide\">{html.escape(default_action)}</p>"
+
+            cards.append(
+                "<article class=\"card\">"
+                "<div class=\"card-head\">"
+                f"<span class=\"num\">#{html.escape(num_badge)}</span>"
+                f"<div class=\"pages\">{page_header}</div>"
+                "</div>"
+                f"<div class=\"quotes\">{''.join(quote_blocks)}</div>"
+                f"<div class=\"fix-box\"><div class=\"fix-label\">What to fix</div>{fix_html}</div>"
+                "</article>"
+            )
+
+        return (
+            "<section class=\"section\">"
+            f"<h2>{html.escape(heading)}</h2>"
+            f"<p class=\"section-sub\">{html.escape(subtitle)}</p>"
+            f"{''.join(cards)}"
+            "</section>"
+        )
+
+    sections_html = "".join(
+        [
+            _render_section(
+                "Pages That Disagree",
+                "These pages tell customers different things about the same rule. Update them so every page matches.",
+                conflicts,
+                "Pick the rule you want customers to follow and update the other page so both say the same thing.",
+            ),
+            _render_section(
+                "Outdated Pages",
+                "One page appears older or archived compared to another page.",
+                outdated,
+                "Update or remove the older page so customers do not see old terms.",
+            ),
+            _render_section(
+                "Different Rules That May Be Intentional",
+                "These differences look specific to a region, plan, or product type.",
+                regional,
+                "Make sure both pages clearly state who or which products each rule applies to.",
+            ),
+            _render_section(
+                "Needs a Quick Manual Check",
+                "We flagged these statements for review but could not sort them automatically.",
+                not_sorted,
+                "Check both pages to confirm whether the rules should match or stay separate.",
+            ),
+        ]
+    )
+
+    if not sections_html:
+        body_main = (
+            "<div class=\"empty-state\">"
+            "<p><strong>This check found no contradictions. It can miss some.</strong></p>"
+            "<p>Review key return, shipping, and warranty pages periodically as your policies change.</p>"
+            "</div>"
+        )
+    else:
+        body_main = sections_html
+
+    total_issues = len(conflicts) + len(outdated) + len(regional) + len(not_sorted)
+    summary_parts = [f"{report.total_docs} pages checked"]
+    if len(conflicts):
+        summary_parts.append(f"{len(conflicts)} disagreement(s) to fix")
+    if len(outdated):
+        summary_parts.append(f"{len(outdated)} outdated page(s)")
+    if len(regional):
+        summary_parts.append(f"{len(regional)} intentional exception(s)")
+    if len(not_sorted):
+        summary_parts.append(f"{len(not_sorted)} item(s) to review")
+    if total_issues == 0:
+        summary_parts.append("0 contradictions found")
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Policy Check Report — {html.escape(report.corpus_name)}</title>
+<style>
+  body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #fafaf9; color: #1c1917; margin: 0; padding: 32px 20px; line-height: 1.55; }}
+  .wrap {{ max-width: 860px; margin: 0 auto; }}
+  header.hero {{ background: #ffffff; border: 1px solid #e7e5e4; border-radius: 14px; padding: 24px 28px; margin-bottom: 24px; }}
+  header.hero h1 {{ margin: 0 0 8px 0; font-size: 26px; font-weight: 700; color: #0c0a09; }}
+  .meta-row {{ color: #57534e; font-size: 14px; display: flex; flex-wrap: wrap; gap: 10px 20px; }}
+  .notice {{ margin-top: 14px; padding: 10px 14px; background: #fefce8; border: 1px solid #fde047; border-radius: 8px; font-size: 13px; color: #713f12; }}
+  .section {{ margin-bottom: 28px; }}
+  .section h2 {{ margin: 0 0 4px 0; font-size: 20px; color: #0c0a09; }}
+  .section-sub {{ margin: 0 0 14px 0; font-size: 14px; color: #57534e; }}
+  .card {{ background: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 20px; margin-bottom: 16px; }}
+  .card-head {{ display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }}
+  .num {{ display: inline-block; background: #1c1917; color: #ffffff; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }}
+  .pages {{ font-size: 16px; font-weight: 600; color: #1c1917; }}
+  .pages a, .quote-page a {{ color: #0f766e; text-decoration: underline; text-underline-offset: 2px; }}
+  .same-page {{ font-weight: 400; font-size: 14px; color: #57534e; }}
+  .quotes {{ display: grid; gap: 10px; margin-bottom: 14px; }}
+  .quote-item {{ background: #f5f5f4; border-left: 3px solid #a8a29e; border-radius: 6px; padding: 10px 14px; }}
+  .quote-page {{ font-size: 13px; font-weight: 600; color: #44403c; margin-bottom: 4px; }}
+  blockquote {{ margin: 0; font-size: 14px; color: #1c1917; }}
+  .fix-box {{ background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 8px; padding: 12px 14px; }}
+  .fix-label {{ font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #115e59; margin-bottom: 6px; }}
+  .reason-list {{ margin: 0 0 8px 0; padding-left: 18px; font-size: 14px; color: #134e4a; }}
+  .fix-guide {{ margin: 0; font-size: 14px; color: #134e4a; }}
+  .empty-state {{ background: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 24px; text-align: center; color: #44403c; }}
+  footer {{ margin-top: 28px; font-size: 13px; color: #78716c; text-align: center; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>{html.escape(report.corpus_name)} — Policy Check</h1>
+    <div class="meta-row">
+      <span><strong>Date:</strong> {html.escape(display_date)}</span>
+      <span><strong>Scope:</strong> {html.escape(" · ".join(summary_parts))}</span>
+    </div>
+    <div class="notice">Note: This check can miss some contradictions. Please review critical policy pages directly as well.</div>
+  </header>
+  {body_main}
+  <footer>This check can miss some contradictions.</footer>
+</div>
+</body>
+</html>"""
 
 
 def render_audit_markdown(report: CorpusAuditReport) -> str:

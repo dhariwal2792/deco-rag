@@ -27,6 +27,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,7 @@ from decorag.schemas import SourceDocument
 
 DEFAULT_MAX_INPUT_CHARS = 400_000
 MAX_OUTPUT_TOKENS = 16_000
+DEFAULT_LLM_TIMEOUT_SECONDS = 600.0
 
 _VALID_PASS2_LABELS = frozenset({"real_contradiction", "outdated_page", "valid_exception", "drop"})
 
@@ -393,7 +395,7 @@ def _call_llm_http(
     system_prompt: str,
     user_prompt: str,
     *,
-    timeout: float = 120.0,
+    timeout: float = DEFAULT_LLM_TIMEOUT_SECONDS,
     client: httpx.Client | None = None,
 ) -> str:
     own_client = client is None
@@ -543,7 +545,7 @@ def audit_corpus_llm(
     config: LLMAuditConfig | None = None,
     env_path: Path | str = ".env",
     max_input_chars: int = DEFAULT_MAX_INPUT_CHARS,
-    timeout: float = 120.0,
+    timeout: float = DEFAULT_LLM_TIMEOUT_SECONDS,
     llm_caller: Callable[[str, str], str] | None = None,
     http_client: httpx.Client | None = None,
     wrong_quotes_out: list[dict[str, Any]] | None = None,
@@ -596,10 +598,11 @@ def audit_corpus_llm(
     raw_candidates = p1_data["candidates"]
 
     candidates: list[dict[str, str]] = []
-    for idx, item in enumerate(raw_candidates, start=1):
+    for item in raw_candidates:
         if not isinstance(item, dict):
             continue
-        cid = str(item.get("id") or f"C{idx}").strip()
+        # Always ignore candidate IDs returned by the model and assign unique C1, C2, ... before Pass 2
+        cid = f"C{len(candidates) + 1}"
         candidates.append(
             {
                 "id": cid,
@@ -623,6 +626,7 @@ def audit_corpus_llm(
             metadata_warnings=[],
             model_name=active_config.model,
             dropped_wrong_quotes=0,
+            report_date=date.today().strftime("%B %d, %Y"),
         )
 
     # Pass 2: Second single request to check each candidate and classify it
@@ -713,6 +717,10 @@ def audit_corpus_llm(
 
         assert doc_a is not None and doc_b is not None
 
+        # Drop any finding where both quotes are the same text
+        if _normalize_for_match(orig_a) == _normalize_for_match(orig_b):
+            continue
+
         if raw_label not in label_map:
             ftype, sev = "NOT_SORTED", "MEDIUM"
             reason = (
@@ -775,8 +783,8 @@ def audit_corpus_llm(
             )
         )
 
-    sev_rank = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
-    findings.sort(key=lambda f: (sev_rank[f.severity], f.doc_a_id, f.doc_b_id))
+    type_rank = {"ACTIVE_CONFLICT": 0, "STALE_SUPERSEDED": 1, "SCOPE_SPLIT": 2, "NOT_SORTED": 3}
+    findings.sort(key=lambda f: (type_rank.get(f.finding_type, 9), f.doc_a_id, f.doc_b_id))
     for idx, f in enumerate(findings, start=1):
         f.finding_id = f"AUD-{idx:03d}"
 
@@ -800,4 +808,5 @@ def audit_corpus_llm(
         metadata_warnings=[],
         model_name=active_config.model,
         dropped_wrong_quotes=dropped_wrong_quotes,
+        report_date=date.today().strftime("%B %d, %Y"),
     )
