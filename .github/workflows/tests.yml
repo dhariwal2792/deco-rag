@@ -24,4 +24,4 @@ jobs:
         run: pytest -v
 
       - name: Run ruff on audit & CLI
-        run: ruff check src/decorag/audit/ src/decorag/cli.py tests/test_audit_and_extractor.py scripts/eval_audit_shop_40.py scripts/eval_audit_whole_shops_5.py
+        run: ruff check src/decorag/audit/ src/decorag/cli.py tests/test_audit_and_extractor.py tests/test_audit_llm.py scripts/eval_audit_shop_40.py scripts/eval_audit_whole_shops_5.py scripts/eval_audit_llm_3x.py

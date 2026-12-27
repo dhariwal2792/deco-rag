@@ -87,6 +87,46 @@ class OpenAILLM(BaseLLM):
         )
 
 
+class AnthropicLLM(BaseLLM):
+    """Anthropic Messages API provider using core `httpx` (no extra SDK required)."""
+
+    def __init__(self, api_key: str, model: str = "claude-sonnet-4-6") -> None:
+        self.name = f"anthropic:{model}"
+        self._api_key = api_key
+        self._model = model
+
+    def generate(self, system_prompt: str, user_prompt: str, temperature: float = 0.0) -> LLMResult:
+        del temperature  # Newer Claude models reject explicit temperature
+        resp = httpx.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": self._api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": self._model,
+                "max_tokens": 16000,
+                "system": system_prompt,
+                "messages": [{"role": "user", "content": user_prompt}],
+            },
+            timeout=120.0,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        blocks = data.get("content") or []
+        text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
+        usage = data.get("usage") or {}
+        p_tok = int(usage.get("input_tokens", 0) or 0)
+        c_tok = int(usage.get("output_tokens", 0) or 0)
+        return LLMResult(
+            text=text,
+            prompt_tokens=p_tok,
+            completion_tokens=c_tok,
+            estimated_cost_usd=0.0,
+        )
+
+
 class GeminiLLM(BaseLLM):
     """Google Gemini generation provider."""
 
@@ -166,6 +206,10 @@ def create_llm(settings: Settings) -> BaseLLM:
         if not settings.openai_api_key:
             raise ValueError("OPENAI_API_KEY is required for openai LLM provider.")
         return OpenAILLM(api_key=settings.openai_api_key, model=settings.decorag_llm_model)
+    if provider == "anthropic":
+        if not settings.anthropic_api_key:
+            raise ValueError("ANTHROPIC_API_KEY is required for anthropic LLM provider.")
+        return AnthropicLLM(api_key=settings.anthropic_api_key, model=settings.decorag_llm_model)
     if provider == "gemini":
         if not settings.gemini_api_key:
             raise ValueError("GEMINI_API_KEY is required for gemini LLM provider.")

@@ -1,0 +1,89 @@
+{
+  "benchmark": "fresh_shops",
+  "version": "1.1",
+  "description": "3-shop practice set (pets, furniture, skincare) copied from ~/Downloads/fresh-shops with 8 ground-truth contradictions and quote-matching expectations.",
+  "shops": [
+    {
+      "shop_id": "pets",
+      "dir": "data/benchmarks/fresh_shops/pets",
+      "expected_contradictions": [
+        {
+          "id": "pets_return_window",
+          "page_a": "returns",
+          "page_b": "faq",
+          "quote_any_a": ["28 days"],
+          "quote_any_b": ["14 days"],
+          "description": "28-day vs 14-day return window"
+        },
+        {
+          "id": "pets_return_postage",
+          "page_a": "returns",
+          "page_b": "faq",
+          "quote_any_a": ["return postage is on us", "postage is on us"],
+          "quote_any_b": ["you do", "tracked service", "who pays for the return postage"],
+          "description": "Who pays return postage (on us vs customer pays)"
+        },
+        {
+          "id": "pets_subscribe_cancel",
+          "page_a": "subscribe",
+          "page_b": "terms",
+          "quote_any_a": ["day before", "skip, pause or stop"],
+          "quote_any_b": ["10 days"],
+          "description": "Cancel repeat order day before shipping vs 10 days' notice"
+        }
+      ]
+    },
+    {
+      "shop_id": "furniture",
+      "dir": "data/benchmarks/fresh_shops/furniture",
+      "expected_contradictions": [
+        {
+          "id": "furniture_trial",
+          "page_a": "returns-main",
+          "page_b": "mattress",
+          "quote_any_a": ["100 nights"],
+          "quote_any_b": ["30-night", "30 night"],
+          "description": "100-night vs 30-night home trial"
+        },
+        {
+          "id": "furniture_guarantee",
+          "page_a": "guarantee",
+          "page_b": "sofa-care",
+          "quote_any_a": ["15 years"],
+          "quote_any_b": ["5 years"],
+          "description": "15-year sofa guarantee vs 5-year frame guarantee"
+        },
+        {
+          "id": "furniture_assembly",
+          "page_a": "delivery",
+          "page_b": "help",
+          "quote_any_a": ["no extra cost", "assembly is included"],
+          "quote_any_b": ["$75"],
+          "description": "Assembly included at no extra cost vs $75 fee"
+        }
+      ]
+    },
+    {
+      "shop_id": "skincare",
+      "dir": "data/benchmarks/fresh_shops/skincare",
+      "expected_contradictions": [
+        {
+          "id": "skincare_opened_returns",
+          "page_a": "returns",
+          "page_b": "promise",
+          "quote_any_a": ["opened products can't be returned", "can't be returned", "hygiene"],
+          "quote_any_b": ["half empty", "even if it's half empty"],
+          "description": "Opened products cannot be returned vs returnable even half empty"
+        },
+        {
+          "id": "skincare_rewards_expiry",
+          "page_a": "rewards",
+          "page_b": "rewards-faq",
+          "quote_any_a": ["12 months"],
+          "quote_any_b": ["yours for good", "points are yours"],
+          "description": "Points expire after 12 months vs never expire"
+        }
+      ]
+    }
+  ]
+}

@@ -11,9 +11,14 @@ from rich.console import Console
 from rich.table import Table
 
 from decorag.audit import (
+    DEFAULT_MAX_INPUT_CHARS,
+    LLMAuditError,
     audit_corpus,
+    audit_corpus_llm,
     is_website_url,
     load_audit_directory,
+    load_llm_audit_config,
+    load_raw_pages_for_llm,
     load_website_url,
     render_audit_html,
     render_audit_markdown,
@@ -579,6 +584,14 @@ def audit_cmd(
         "results/audit_report"
     ),
     name: Annotated[str | None, typer.Option(help="Report title / shop or corpus name.")] = None,
+    llm_mode: Annotated[
+        bool,
+        typer.Option("--llm", help="Use two-pass LLM contradiction mode (reads model & API key from .env; no SPODEG/shop_rules)."),
+    ] = False,
+    max_input_chars: Annotated[
+        int,
+        typer.Option(help="Maximum total characters sent to the LLM in --llm mode before stopping with an error."),
+    ] = DEFAULT_MAX_INPUT_CHARS,
     neural: Annotated[
         bool | None,
         typer.Option("--neural/--no-neural", help="Use neural BGE + NLI models (auto-detected if omitted)."),
@@ -624,6 +637,65 @@ def audit_cmd(
     ] = None,
 ) -> None:
     """Run offline DECO-RAG conflict, stale-policy, and scope-split audit on a folder, JSON file, or website URL."""
+    if llm_mode:
+        try:
+            llm_cfg = load_llm_audit_config()
+        except LLMAuditError as exc:
+            console.print(f"[bold red]LLM audit configuration error:[/bold red] {exc}")
+            raise typer.Exit(code=1) from exc
+
+        report_name = name
+        if is_website_url(source):
+            console.print(f"[cyan]Reading website pages from {source} (up to {max_pages} pages)...[/cyan]")
+            try:
+                docs, _ = load_website_url(source, max_pages=max_pages, extract_metadata=False)
+            except Exception as exc:
+                console.print(f"[bold red]Failed to read website {source}:[/bold red] {exc}")
+                raise typer.Exit(code=1) from exc
+            if report_name is None:
+                report_name = source
+        else:
+            source_path = Path(source)
+            if not source_path.exists():
+                console.print(f"[bold red]Source not found:[/bold red] {source}")
+                raise typer.Exit(code=1)
+            if source_path.is_dir():
+                docs = load_raw_pages_for_llm(source_path)
+            else:
+                raw = json.loads(source_path.read_text(encoding="utf-8"))
+                docs = [SourceDocument.model_validate(item) for item in raw]
+            if report_name is None:
+                report_name = source_path.name or "Knowledge Base"
+
+        if max_chars is not None and max_chars > 0:
+            docs = [d.model_copy(update={"content": d.content[:max_chars]}) for d in docs]
+
+        console.print(f"[cyan]Running two-pass LLM audit with model `{llm_cfg.model}` ({len(docs)} pages)...[/cyan]")
+        try:
+            report = audit_corpus_llm(
+                documents=docs,
+                corpus_name=report_name,
+                config=llm_cfg,
+                max_input_chars=max_input_chars,
+            )
+        except LLMAuditError as exc:
+            console.print(f"[bold red]LLM audit failed:[/bold red] {exc}")
+            raise typer.Exit(code=1) from exc
+
+        out_dir.mkdir(parents=True, exist_ok=True)
+        summary_md = render_audit_summary(report)
+        (out_dir / "audit_summary.md").write_text(summary_md, encoding="utf-8")
+        (out_dir / "audit_report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
+        (out_dir / "audit_report.md").write_text(render_audit_markdown(report), encoding="utf-8")
+        (out_dir / "audit_report.html").write_text(render_audit_html(report), encoding="utf-8")
+
+        console.print()
+        console.print(summary_md, markup=False)
+        console.print(
+            f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], audit_report.html, .md, .json"
+        )
+        return
+
     ml_installed = _has_local_ml()
     if neural is True or embed_model or nli_model:
         if not ml_installed:
@@ -659,15 +731,18 @@ def audit_cmd(
         )
         console.print(f"[yellow]Warning: {limit_warning}[/yellow]")
 
-    _, embedder, llm, _, nli = _create_shared_backbone(neural=use_neural)
-    if use_neural and embed_model:
-        from decorag.providers.embeddings import SentenceTransformersEmbedder
-
-        embedder = SentenceTransformersEmbedder(embed_model)
-    if use_neural and nli_model:
-        from decorag.providers.neural import NeuralNLIRebuttalDetector
-
-        nli = NeuralNLIRebuttalDetector(nli_model, aggregation=nli_aggregation)
+    settings = get_settings()
+    init_telemetry(settings)
+    llm: BaseLLM | None = create_llm(settings) if (llm_verify or extract_mode == "llm") else None
+    if use_neural:
+        emb_name = embed_model or "BAAI/bge-small-en-v1.5"
+        nli_name = nli_model or "cross-encoder/nli-distilroberta-base"
+        console.print(f"[cyan]Loading real neural backbone: embed={emb_name}, nli={nli_name}[/cyan]")
+        embedder: BaseEmbedder = SentenceTransformersEmbedder(model_name=emb_name)
+        nli: object | None = NeuralNLIRebuttalDetector(model_name=nli_name, aggregation=nli_aggregation)
+    else:
+        embedder = create_embedder(settings)
+        nli = None
 
     meta_warnings: list[dict[str, object]] = []
     if limit_warning is not None:

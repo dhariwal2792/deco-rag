@@ -62,9 +62,11 @@ class CorpusAuditReport:
     summary_counts: dict[str, int]
     findings: list[AuditFinding] = field(default_factory=list)
     metadata_warnings: list[dict[str, Any]] = field(default_factory=list)
+    model_name: str | None = None
+    dropped_wrong_quotes: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "corpus_name": self.corpus_name,
             "total_docs": self.total_docs,
             "total_chunks": self.total_chunks,
@@ -74,6 +76,11 @@ class CorpusAuditReport:
             "findings": [asdict(f) for f in self.findings],
             "metadata_warnings": self.metadata_warnings,
         }
+        if self.model_name is not None:
+            out["model_name"] = self.model_name
+        if self.dropped_wrong_quotes:
+            out["dropped_wrong_quotes"] = self.dropped_wrong_quotes
+        return out
 
 
 def _scope_dict(ch: EvidenceChunk) -> dict[str, Any]:
@@ -419,37 +426,54 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
     conflicts = [f for f in report.findings if f.finding_type == "ACTIVE_CONFLICT"]
     outdated = [f for f in report.findings if f.finding_type == "STALE_SUPERSEDED"]
     regional = [f for f in report.findings if f.finding_type == "SCOPE_SPLIT"]
+    not_sorted = [f for f in report.findings if f.finding_type == "NOT_SORTED"]
 
     lines = [
         f"# Policy Check Summary: {report.corpus_name}",
         "",
-        (
-            f"Checked **{report.total_docs} pages**. "
-            f"Found **{len(conflicts)} contradiction(s) to fix**, "
-            f"**{len(outdated)} outdated page(s) to update**, and "
-            f"**{len(regional)} region/plan difference(s) that look intentional**."
-        ),
-        "",
     ]
+    if report.model_name:
+        lines.extend([f"**Model:** `{report.model_name}`", ""])
+    summary_line = (
+        f"Checked **{report.total_docs} pages**. "
+        f"Found **{len(conflicts)} contradiction(s) to fix**, "
+        f"**{len(outdated)} outdated page(s) to update**, and "
+        f"**{len(regional)} region/plan difference(s) that look intentional**"
+    )
+    if not_sorted:
+        summary_line += f", plus **{len(not_sorted)} not sorted item(s) to review**"
+    summary_line += "."
+    lines.extend([summary_line, ""])
 
-    if not conflicts and not outdated and not regional:
-        lines.append("Everything looks consistent — no conflicting rules were found.")
+    if not conflicts and not outdated and not regional and not not_sorted:
+        lines.append("This check found no contradictions. It can miss some.")
         return "\n".join(lines)
 
     if conflicts:
         lines.extend(["## Fix These First (Pages That Disagree)", ""])
         for idx, f in enumerate(conflicts, start=1):
-            lines.extend(
-                [
-                    f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}**",
-                    f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
-                    f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
-                    "   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.",
-                    "",
-                ]
-            )
+            if f.doc_a_id == f.doc_b_id:
+                lines.extend(
+                    [
+                        f"{idx}. **{f.doc_a_title}** (contradiction on the same page)",
+                        f"   - Quote 1: \"{_short_quote(f.excerpt_a)}\"",
+                        f"   - Quote 2: \"{_short_quote(f.excerpt_b)}\"",
+                        "   - **What to do:** Pick the rule you want customers to follow and update this page so it does not contradict itself.",
+                        "",
+                    ]
+                )
+            else:
+                lines.extend(
+                    [
+                        f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}**",
+                        f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
+                        f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
+                        "   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.",
+                        "",
+                    ]
+                )
     else:
-        lines.extend(["## Contradictions to Fix", "", "None found.", ""])
+        lines.extend(["## Contradictions to Fix", "", "This check found no contradictions. It can miss some.", ""])
 
     if outdated:
         lines.extend(["## Outdated Pages to Archive or Update", ""])
@@ -462,10 +486,29 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
     if regional:
         lines.extend(["## Different Rules That Look OK (Region or Plan Specific)", ""])
         for idx, f in enumerate(regional, start=1):
-            lines.append(
-                f"{idx}. **{f.doc_a_title}** ({_format_scope_label(f.scope_a)}) vs. **{f.doc_b_title}** ({_format_scope_label(f.scope_b)}) — different rules for different regions/plans; just check that both are clearly labeled."
+            has_scope_tags = any(k != "scope" and v for k, v in f.scope_a.items()) or any(
+                k != "scope" and v for k, v in f.scope_b.items()
             )
+            if has_scope_tags:
+                lines.append(
+                    f"{idx}. **{f.doc_a_title}** ({_format_scope_label(f.scope_a)}) vs. **{f.doc_b_title}** ({_format_scope_label(f.scope_b)}) — different rules for different regions/plans; just check that both are clearly labeled."
+                )
+            else:
+                note = f.recommendation or "different rules for different regions, plans, or products; just check that both are clearly labeled."
+                lines.append(f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}** — {note}")
         lines.append("")
+
+    if not_sorted:
+        lines.extend(["## Not Sorted (Needs Manual Review)", ""])
+        for idx, f in enumerate(not_sorted, start=1):
+            lines.extend(
+                [
+                    f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}** (not sorted)",
+                    f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
+                    f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
+                    "",
+                ]
+            )
 
     return "\n".join(lines).strip() + "\n"
 
@@ -475,14 +518,20 @@ def render_audit_markdown(report: CorpusAuditReport) -> str:
     lines = [
         f"# DECO-RAG Corpus Conflict Audit: {report.corpus_name}",
         "",
-        f"- **Documents Scanned:** {report.total_docs} ({report.total_chunks} chunks)",
-        f"- **Semantic Candidate Pairs Evaluated:** {report.candidate_pairs_checked}",
-        f"- **Audit Runtime:** {report.audit_time_ms:.1f} ms",
-        f"- **Active Equal-Authority Conflicts (HIGH):** {report.summary_counts.get('ACTIVE_CONFLICT', 0)}",
-        f"- **Stale / Superseded Contradictions (MEDIUM):** {report.summary_counts.get('STALE_SUPERSEDED', 0)}",
-        f"- **Scope-Disjoint Policy Splits (LOW / Info):** {report.summary_counts.get('SCOPE_SPLIT', 0)}",
-        "",
     ]
+    if report.model_name:
+        lines.append(f"- **Model:** `{report.model_name}`")
+    lines.extend(
+        [
+            f"- **Documents Scanned:** {report.total_docs} ({report.total_chunks} chunks)",
+            f"- **Semantic Candidate Pairs Evaluated:** {report.candidate_pairs_checked}",
+            f"- **Audit Runtime:** {report.audit_time_ms:.1f} ms",
+            f"- **Active Equal-Authority Conflicts (HIGH):** {report.summary_counts.get('ACTIVE_CONFLICT', 0)}",
+            f"- **Stale / Superseded Contradictions (MEDIUM):** {report.summary_counts.get('STALE_SUPERSEDED', 0)}",
+            f"- **Scope-Disjoint Policy Splits (LOW / Info):** {report.summary_counts.get('SCOPE_SPLIT', 0)}",
+            "",
+        ]
+    )
     if not report.findings:
         lines.append("No contradictions or superseded policy clashes detected above threshold.")
         return "\n".join(lines)
@@ -540,6 +589,7 @@ def render_audit_html(report: CorpusAuditReport) -> str:
         )
 
     findings_html = "\n".join(cards) if cards else "<p>No conflicts detected above threshold.</p>"
+    model_sub = f" &bull; Model: {html.escape(report.model_name)}" if report.model_name else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -569,7 +619,7 @@ def render_audit_html(report: CorpusAuditReport) -> str:
 <body>
 <div class="wrap">
   <h1>DECO-RAG Corpus Conflict Audit</h1>
-  <div class="sub">{html.escape(report.corpus_name)} &bull; {report.total_docs} documents ({report.total_chunks} chunks) &bull; {report.candidate_pairs_checked} candidate pairs checked in {report.audit_time_ms:.1f} ms</div>
+  <div class="sub">{html.escape(report.corpus_name)}{model_sub} &bull; {report.total_docs} documents ({report.total_chunks} chunks) &bull; {report.candidate_pairs_checked} candidate pairs checked in {report.audit_time_ms:.1f} ms</div>
   <div class="kpis">
     <div class="kpi"><div class="num" style="color:#dc2626">{report.summary_counts.get('ACTIVE_CONFLICT', 0)}</div><div class="cap">Active Conflicts (HIGH)</div></div>
     <div class="kpi"><div class="num" style="color:#d97706">{report.summary_counts.get('STALE_SUPERSEDED', 0)}</div><div class="cap">Stale / Superseded (MEDIUM)</div></div>
