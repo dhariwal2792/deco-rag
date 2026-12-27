@@ -5,6 +5,7 @@ description = "DECO-RAG: Defeasible Partial-Order Conformal Risk-Controlled Retr
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "beautifulsoup4>=4.12.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.3.0",
     "numpy>=1.26.0",

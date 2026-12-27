@@ -695,15 +695,18 @@ def audit_cmd(
 
     effective_min_cosine = min_cosine if min_cosine is not None else (0.74 if use_neural else 0.25)
 
-    _, embedder, llm, _, nli = _create_shared_backbone(neural=use_neural)
-    if use_neural and embed_model:
-        from decorag.providers.embeddings import SentenceTransformersEmbedder
-
-        embedder = SentenceTransformersEmbedder(embed_model)
-    if use_neural and nli_model:
-        from decorag.providers.neural import NeuralNLIRebuttalDetector
-
-        nli = NeuralNLIRebuttalDetector(nli_model, aggregation=nli_aggregation)
+    settings = get_settings()
+    init_telemetry(settings)
+    llm: BaseLLM | None = create_llm(settings) if (llm_verify or extract_mode == "llm") else None
+    if use_neural:
+        emb_name = embed_model or "BAAI/bge-small-en-v1.5"
+        nli_name = nli_model or "cross-encoder/nli-distilroberta-base"
+        console.print(f"[cyan]Loading real neural backbone: embed={emb_name}, nli={nli_name}[/cyan]")
+        embedder: BaseEmbedder = SentenceTransformersEmbedder(model_name=emb_name)
+        nli: object | None = NeuralNLIRebuttalDetector(model_name=nli_name, aggregation=nli_aggregation)
+    else:
+        embedder = create_embedder(settings)
+        nli = None
 
     meta_warnings: list[dict[str, object]] = []
     explicit_date_doc_ids: set[str] | None = None

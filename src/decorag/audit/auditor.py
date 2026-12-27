@@ -425,6 +425,7 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
     conflicts = [f for f in report.findings if f.finding_type == "ACTIVE_CONFLICT"]
     outdated = [f for f in report.findings if f.finding_type == "STALE_SUPERSEDED"]
     regional = [f for f in report.findings if f.finding_type == "SCOPE_SPLIT"]
+    not_sorted = [f for f in report.findings if f.finding_type == "NOT_SORTED"]
 
     lines = [
         f"# Policy Check Summary: {report.corpus_name}",
@@ -432,19 +433,18 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
     ]
     if report.model_name:
         lines.extend([f"**Model:** `{report.model_name}`", ""])
-    lines.extend(
-        [
-            (
-                f"Checked **{report.total_docs} pages**. "
-                f"Found **{len(conflicts)} contradiction(s) to fix**, "
-                f"**{len(outdated)} outdated page(s) to update**, and "
-                f"**{len(regional)} region/plan difference(s) that look intentional**."
-            ),
-            "",
-        ]
+    summary_line = (
+        f"Checked **{report.total_docs} pages**. "
+        f"Found **{len(conflicts)} contradiction(s) to fix**, "
+        f"**{len(outdated)} outdated page(s) to update**, and "
+        f"**{len(regional)} region/plan difference(s) that look intentional**"
     )
+    if not_sorted:
+        summary_line += f", plus **{len(not_sorted)} not sorted item(s) to review**"
+    summary_line += "."
+    lines.extend([summary_line, ""])
 
-    if not conflicts and not outdated and not regional:
+    if not conflicts and not outdated and not regional and not not_sorted:
         lines.append("This check found no contradictions. It can miss some.")
         return "\n".join(lines)
 
@@ -496,6 +496,18 @@ def render_audit_summary(report: CorpusAuditReport) -> str:
                 note = f.recommendation or "different rules for different regions, plans, or products; just check that both are clearly labeled."
                 lines.append(f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}** — {note}")
         lines.append("")
+
+    if not_sorted:
+        lines.extend(["## Not Sorted (Needs Manual Review)", ""])
+        for idx, f in enumerate(not_sorted, start=1):
+            lines.extend(
+                [
+                    f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}** (not sorted)",
+                    f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
+                    f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
+                    "",
+                ]
+            )
 
     return "\n".join(lines).strip() + "\n"
 

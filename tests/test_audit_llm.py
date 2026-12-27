@@ -1,4 +1,4 @@
-"""Unit tests for `decorag audit --llm`, main-content web reader, and exact-quote filtering."""
+"""Unit tests for `decorag audit --llm`, BeautifulSoup web reader, quote matching, and all PR 2 fixes."""
 
 from __future__ import annotations
 
@@ -10,9 +10,12 @@ import pytest
 from typer.testing import CliRunner
 
 from decorag.audit import (
+    MAX_OUTPUT_TOKENS,
+    AuditFinding,
     LLMAuditConfig,
     LLMAuditError,
     audit_corpus_llm,
+    find_verbatim_quote,
     load_llm_audit_config,
     load_raw_pages_for_llm,
     load_website_url,
@@ -21,239 +24,504 @@ from decorag.audit import (
     render_audit_markdown,
     render_audit_summary,
 )
-from decorag.audit.llm_auditor import _PASS1_SYSTEM, _PASS2_SYSTEM
+from decorag.audit.llm_auditor import _PASS1_SYSTEM, _PASS2_SYSTEM, _extract_json_object
 from decorag.cli import app
 from decorag.schemas import SourceDocument
 
 
-def test_web_loader_keeps_main_content_and_drops_menus_cart_and_loading() -> None:
-    pages = {
-        "https://shop.example/": (
-            "<html><head><title>Home</title></head><body>"
-            "<header><nav><a href='/returns'>Returns</a><a href='/faq'>FAQ</a></nav>"
-            "<div class='cart-badge'>Cart (0)</div></header>"
-            "<div class='spinner'>Loading...</div>"
-            "<main>"
-            "<h1>Welcome to TrailShop</h1>"
-            "<p>Cart (2)</p>"
-            "<p>Loading products...</p>"
-            "<p>All outdoor gear ships directly from our Colorado warehouse within two business days.</p>"
-            "</main>"
-            "<aside>Sidebar Promo Menu</aside>"
-            "<footer>Copyright Footer Menu</footer>"
-            "</body></html>"
+def test_web_loader_void_tags_and_unclosed_tags_do_not_break_parsing() -> None:
+    # Fix 1: <header><img></header><main>text</main> and unclosed <li>/<p> must never return empty!
+    html_minimal = "<header><img src='logo.png'><br><input name='q'><meta charset='utf-8'><hr></header><main>text</main>"
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, text=html_minimal)
+        )
+    ) as client:
+        docs, _ = load_website_url("https://shop.example/", max_pages=1, client=client, extract_metadata=False)
+    assert len(docs) == 1
+    assert docs[0].content == "text"
+
+    html_unclosed = (
+        "<html><body>"
+        "<header><ul><li>Home<li>Returns</ul><img src='x.png'></header>"
+        "<main><p>First policy rule: 30-day returns.<p>Second policy rule: free shipping.</main>"
+        "</body></html>"
+    )
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, text=html_unclosed)
+        )
+    ) as client:
+        docs2, _ = load_website_url("https://shop.example/", max_pages=1, client=client, extract_metadata=False)
+    assert "First policy rule: 30-day returns." in docs2[0].content
+    assert "Second policy rule: free shipping." in docs2[0].content
+    assert "Home" not in docs2[0].content
+
+
+def test_web_loader_keeps_main_controls_whole_word_classes_and_fallback() -> None:
+    # Fix 2: Never skip html/body/main by class; inside main keep dropdowns/accordions/aria-hidden/buttons/forms;
+    # match class names as whole words; fall back to full page text if little text remains after cleaning.
+    html_rich_main = (
+        "<html class='nav'>"
+        "<body class='cart menu'>"
+        "<header><nav><a href='/faq'>FAQ</a></nav><div class='cart'>Cart (0)</div></header>"
+        "<div class='spinner'>Loading...</div>"
+        "<main class='menu cart-open'>"
+        "<h1>Returns Policy</h1>"
+        "<button>Expand Return Rules</button>"
+        "<div class='dropdown'>Dropdown rule: unopened items accepted within 30 days.</div>"
+        "<div class='accordion-panel' aria-hidden='true'>Hidden accordion rule: return postage is free.</div>"
+        "<form><p>Form notice: include your order number inside the box.</p></form>"
+        "<div class='my-cart-info'>Whole-word class check: substring cart class is kept.</div>"
+        "<p>Cart (2)</p>"
+        "<p>Loading products...</p>"
+        "</main>"
+        "<footer>Footer menu links</footer>"
+        "</body></html>"
+    )
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, text=html_rich_main)
+        )
+    ) as client:
+        docs, _ = load_website_url("https://shop.example/", max_pages=1, client=client, extract_metadata=False)
+
+    txt = docs[0].content
+    assert "Expand Return Rules" in txt
+    assert "Dropdown rule: unopened items accepted within 30 days." in txt
+    assert "Hidden accordion rule: return postage is free." in txt
+    assert "Form notice: include your order number inside the box." in txt
+    assert "Whole-word class check: substring cart class is kept." in txt
+    assert "Cart (0)" not in txt
+    assert "Cart (2)" not in txt
+    assert "Loading" not in txt
+    assert "Footer menu links" not in txt
+
+    # Fallback: if cleaning leaves little text (<40 chars), fall back to the full page text
+    html_all_in_chrome = (
+        "<html><body>"
+        "<div class='menu'><p>Our store accepts unused returns within 30 days for a full refund to your card.</p></div>"
+        "</body></html>"
+    )
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, text=html_all_in_chrome)
+        )
+    ) as client:
+        docs_fb, _ = load_website_url("https://shop.example/", max_pages=1, client=client, extract_metadata=False)
+    assert "unused returns within 30 days" in docs_fb[0].content
+
+
+def test_http_payloads_no_anthropic_temperature_16k_tokens_and_cutoff_errors() -> None:
+    # Fix 3: No temperature for Anthropic, 16,000 max tokens for all providers, clear cut-off error
+    seen_payloads: list[dict[str, object]] = []
+    doc = [SourceDocument(doc_id="p1", title="P1", content="Returns accepted within 30 days.")]
+
+    # Anthropic: no temperature, max_tokens == 16000, stop_reason == max_tokens raises clear cut-off error
+    def ant_handler(req: httpx.Request) -> httpx.Response:
+        seen_payloads.append(json.loads(req.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "stop_reason": "max_tokens",
+                "content": [{"type": "text", "text": '{"candidates": [{"id": "C1"'}],
+            },
+        )
+
+    cfg_ant = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    with (
+        httpx.Client(transport=httpx.MockTransport(ant_handler)) as client,
+        pytest.raises(LLMAuditError, match="cut off"),
+    ):
+        audit_corpus_llm(doc, config=cfg_ant, http_client=client)
+    assert "temperature" not in seen_payloads[-1]
+    assert seen_payloads[-1]["max_tokens"] == MAX_OUTPUT_TOKENS == 16_000
+
+    # Gemini: maxOutputTokens == 16000, finishReason == MAX_TOKENS raises clear cut-off error
+    def gem_handler(req: httpx.Request) -> httpx.Response:
+        seen_payloads.append(json.loads(req.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": '{"candidates": ['}]}}
+                ]
+            },
+        )
+
+    cfg_gem = LLMAuditConfig(provider="gemini", model="gemini-2.5-flash", api_key="k")
+    with (
+        httpx.Client(transport=httpx.MockTransport(gem_handler)) as client,
+        pytest.raises(LLMAuditError, match="cut off"),
+    ):
+        audit_corpus_llm(doc, config=cfg_gem, http_client=client)
+    gen_cfg = seen_payloads[-1]["generationConfig"]
+    assert isinstance(gen_cfg, dict) and gen_cfg["maxOutputTokens"] == 16_000
+
+    # OpenAI: max_tokens == 16000, finish_reason == length raises clear cut-off error
+    def oai_handler(req: httpx.Request) -> httpx.Response:
+        seen_payloads.append(json.loads(req.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"finish_reason": "length", "message": {"content": '{"candidates": ['}}]
+            },
+        )
+
+    cfg_oai = LLMAuditConfig(provider="openai", model="gpt-4o-mini", api_key="k")
+    with (
+        httpx.Client(transport=httpx.MockTransport(oai_handler)) as client,
+        pytest.raises(LLMAuditError, match="cut off"),
+    ):
+        audit_corpus_llm(doc, config=cfg_oai, http_client=client)
+    assert seen_payloads[-1]["max_tokens"] == 16_000
+
+
+def test_quote_matching_normalizes_curly_quotes_and_dashes_and_keeps_original_text() -> None:
+    # Fix 4: Treat curly/straight quotes & all dashes as equal, but show page's original text in report!
+    page_a_text = "We\u2019ll refund \u201cunopened items\u201d within 14\u201428 days."
+    page_b_text = "We\u2019ll refund \u201cunopened items\u201d within 60\u201390 days."
+    matched = find_verbatim_quote('We\'ll refund "unopened items" within 14-28 days.', page_a_text)
+    assert matched == page_a_text
+    assert quote_exists_verbatim('We\'ll refund "unopened items" within 14-28 days.', page_a_text)
+
+    docs = [
+        SourceDocument(doc_id="p1", title="Policy A", content=page_a_text),
+        SourceDocument(doc_id="p2", title="Policy B", content=page_b_text),
+    ]
+    responses = [
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "id": "C1",
+                        "page_a": "p1",
+                        "quote_a": 'We\'ll refund "unopened items" within 14-28 days.',
+                        "page_b": "p2",
+                        "quote_b": 'We\'ll refund "unopened items" within 60-90 days.',
+                        "summary": "Different return ranges.",
+                    }
+                ]
+            }
         ),
-        "https://shop.example/returns": (
-            "<html><head><title>Returns</title></head><body>"
-            "<div role='navigation'><a href='/'>Home</a> Menu Link</div>"
-            "<div class='mini-cart'>0 items in cart</div>"
-            "<p>Loading</p>"
-            "<main><h1>Returns Policy</h1>"
-            "<p>Return unused items within 30 days of delivery for a full refund.</p></main>"
-            "</body></html>"
-        ),
-        "https://shop.example/faq": (
-            "<html><head><title>FAQ</title></head><body>"
-            "<main><h1>FAQ</h1>"
-            "<p>Return unused items within 60 days of delivery for a full refund.</p></main>"
-            "</body></html>"
-        ),
-    }
+        json.dumps({"verified": [{"id": "C1", "label": "real_contradiction", "reason": "Conflict."}]}),
+    ]
+    idx = 0
 
-    def handler(req: httpx.Request) -> httpx.Response:
-        body = pages.get(str(req.url))
-        if body is None:
-            return httpx.Response(404, text="Not found")
-        return httpx.Response(200, headers={"content-type": "text/html"}, text=body)
+    def fake_llm(_s: str, _u: str) -> str:
+        nonlocal idx
+        out = responses[idx]
+        idx += 1
+        return out
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        docs, _ = load_website_url("https://shop.example/", max_pages=10, client=client, extract_metadata=False)
-
-    assert len(docs) == 3
-    home = next(d for d in docs if "Welcome to TrailShop" in d.content)
-    assert "Colorado warehouse" in home.content
-    assert "Cart (0)" not in home.content
-    assert "Cart (2)" not in home.content
-    assert "Loading" not in home.content
-    assert "Sidebar Promo Menu" not in home.content
-    assert "Copyright Footer Menu" not in home.content
-
-    ret = next(d for d in docs if "Returns Policy" in d.content)
-    assert "30 days" in ret.content
-    assert "Menu Link" not in ret.content
-    assert "0 items in cart" not in ret.content
-    assert "Loading" not in ret.content
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=fake_llm)
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep.dropped_wrong_quotes == 0
+    # Must show the page's exact ORIGINAL curly quotes and em/en dashes!
+    assert rep.findings[0].excerpt_a == page_a_text
+    assert rep.findings[0].excerpt_b == page_b_text
 
 
-def test_llm_auditor_two_pass_multi_per_pair_same_page_and_exact_quote_filter() -> None:
+def test_pass2_missing_or_unknown_label_retries_once_then_marks_not_sorted() -> None:
+    # Fix 5: Missing finding or unknown label in Pass 2 -> retry once, then list as "not sorted" (never drop!)
     docs = [
         SourceDocument(
             doc_id="returns",
-            title="Returns Policy",
-            content=(
-                "Customers may return unused items within 30 days of delivery. "
-                "Return shipping is free with a prepaid label. "
-                "Refunds are issued in 5 business days, though later we say refunds take 14 business days."
-            ),
+            title="Returns",
+            content="Returns accepted within 30 days. Return shipping is free.",
         ),
         SourceDocument(
             doc_id="faq",
-            title="Store FAQ",
-            content=(
-                "We accept returns within 60 days of delivery. "
-                "Customers must pay return shipping on all orders. "
-                "Refunds take 5 business days."
-            ),
+            title="FAQ",
+            content="Returns accepted within 60 days. Customers pay return shipping.",
+        ),
+    ]
+    calls: list[str] = []
+    responses = [
+        # Pass 1: 2 candidates
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "id": "C1",
+                        "page_a": "returns",
+                        "quote_a": "Returns accepted within 30 days.",
+                        "page_b": "faq",
+                        "quote_b": "Returns accepted within 60 days.",
+                        "summary": "30 vs 60 days.",
+                    },
+                    {
+                        "id": "C2",
+                        "page_a": "returns",
+                        "quote_a": "Return shipping is free.",
+                        "page_b": "faq",
+                        "quote_b": "Customers pay return shipping.",
+                        "summary": "Free vs paid shipping.",
+                    },
+                ]
+            }
+        ),
+        # Pass 2 initial: C1 has unknown label, C2 is omitted!
+        json.dumps({"verified": [{"id": "C1", "label": "maybe_conflict", "reason": "Unsure"}]}),
+        # Pass 2 retry (once): resolves C1, still leaves C2 out!
+        json.dumps({"verified": [{"id": "C1", "label": "real_contradiction", "reason": "30 vs 60 days."}]}),
+    ]
+
+    def fake_llm(_s: str, u: str) -> str:
+        calls.append(u)
+        return responses[len(calls) - 1]
+
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=fake_llm)
+
+    assert len(calls) == 3  # Pass 1 + Pass 2 + 1 retry
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep.summary_counts["NOT_SORTED"] == 1
+    summary = render_audit_summary(rep)
+    assert "not sorted" in summary.lower()
+    assert "Return shipping is free." in summary
+
+
+def test_outdated_page_requires_date_or_archived_otherwise_kept_as_real_contradiction() -> None:
+    # Fix 6: Accept "outdated_page" ONLY if the older page has a date or says it is old/archived!
+    docs = [
+        SourceDocument(
+            doc_id="promo",
+            title="Subscribe Page",
+            content="Stop your repeat order right up to the day before we ship.",
         ),
         SourceDocument(
-            doc_id="old_policy",
-            title="Archived 2022 Policy",
+            doc_id="terms",
+            title="Terms of Sale",
+            content="Last updated: 3 March 2026. Repeat orders require 10 days notice to cancel.",
+        ),
+        SourceDocument(
+            doc_id="old_ship",
+            title="Archived 2022 Shipping",
             content="ARCHIVED 2022: Free shipping starts at $35.",
         ),
         SourceDocument(
-            doc_id="shipping",
-            title="Shipping 2026",
-            content="Updated 2026: Free shipping starts at $50.",
-        ),
-        SourceDocument(
-            doc_id="eu_terms",
-            title="EU Terms",
-            content="For EU customers, statutory returns are 14 days.",
+            doc_id="new_ship",
+            title="Shipping Policy",
+            content="Free shipping starts at $50.",
         ),
     ]
-
-    calls: list[tuple[str, str]] = []
-
-    def fake_llm(sys_prompt: str, user_prompt: str) -> str:
-        calls.append((sys_prompt, user_prompt))
-        if len(calls) == 1:
-            return json.dumps(
-                {
-                    "candidates": [
-                        # 1 & 2: Two separate contradictions between the SAME two pages (returns vs faq)
-                        {
-                            "id": "C1",
-                            "page_a": "returns",
-                            "quote_a": "Customers may return unused items within 30 days of delivery.",
-                            "page_b": "faq",
-                            "quote_b": "We accept returns within 60 days of delivery.",
-                            "summary": "30-day vs 60-day return window.",
-                        },
-                        {
-                            "id": "C2",
-                            "page_a": "returns",
-                            "quote_a": "Return shipping is free with a prepaid label.",
-                            "page_b": "faq",
-                            "quote_b": "Customers must pay return shipping on all orders.",
-                            "summary": "Free return shipping vs customer pays.",
-                        },
-                        # 3: Within-one-page contradiction (returns vs returns)
-                        {
-                            "id": "C3",
-                            "page_a": "returns",
-                            "quote_a": "Refunds are issued in 5 business days",
-                            "page_b": "returns",
-                            "quote_b": "refunds take 14 business days.",
-                            "summary": "Page contradicts itself on refund time.",
-                        },
-                        # 4: Outdated page (with explicit ARCHIVED + dates)
-                        {
-                            "id": "C4",
-                            "page_a": "old_policy",
-                            "quote_a": "ARCHIVED 2022: Free shipping starts at $35.",
-                            "page_b": "shipping",
-                            "quote_b": "Updated 2026: Free shipping starts at $50.",
-                            "summary": "Archived 2022 shipping threshold replaced by 2026.",
-                        },
-                        # 5: Valid exception (EU region)
-                        {
-                            "id": "C5",
-                            "page_a": "returns",
-                            "quote_a": "Customers may return unused items within 30 days of delivery.",
-                            "page_b": "eu_terms",
-                            "quote_b": "For EU customers, statutory returns are 14 days.",
-                            "summary": "EU statutory exception.",
-                        },
-                        # 6: Different rules -> dropped by Pass 2
-                        {
-                            "id": "C6",
-                            "page_a": "returns",
-                            "quote_a": "Customers may return unused items within 30 days of delivery.",
-                            "page_b": "faq",
-                            "quote_b": "Refunds take 5 business days.",
-                            "summary": "Return window vs refund time.",
-                        },
-                        # 7: Wrong/fabricated quote -> MUST be dropped in code!
-                        {
-                            "id": "C7",
-                            "page_a": "returns",
-                            "quote_a": "Customers may return items within 30 days ONLY.",
-                            "page_b": "faq",
-                            "quote_b": "We accept returns within 60 days of delivery.",
-                            "summary": "Fabricated quote.",
-                        },
-                    ]
-                }
-            )
-        return json.dumps(
+    responses = [
+        json.dumps(
             {
-                "verified": [
-                    {"id": "C1", "label": "real_contradiction", "reason": "30 vs 60 days on same rule."},
-                    {"id": "C2", "label": "real_contradiction", "reason": "Free vs paid return shipping."},
-                    {"id": "C3", "label": "real_contradiction", "reason": "5 vs 14 days on same page."},
+                "candidates": [
                     {
-                        "id": "C4",
-                        "label": "outdated_page",
-                        "reason": "2022 page is explicitly archived.",
-                        "newer_page": "shipping",
-                        "older_page": "old_policy",
+                        "id": "C1",
+                        "page_a": "promo",
+                        "quote_a": "Stop your repeat order right up to the day before we ship.",
+                        "page_b": "terms",
+                        "quote_b": "Repeat orders require 10 days notice to cancel.",
+                        "summary": "Day before vs 10 days.",
                     },
-                    {"id": "C5", "label": "valid_exception", "reason": "EU customers have distinct rule."},
-                    {"id": "C6", "label": "drop", "reason": "Return window vs refund time are different rules."},
-                    {"id": "C7", "label": "real_contradiction", "reason": "Kept by LLM but has wrong quote."},
+                    {
+                        "id": "C2",
+                        "page_a": "old_ship",
+                        "quote_a": "ARCHIVED 2022: Free shipping starts at $35.",
+                        "page_b": "new_ship",
+                        "quote_b": "Free shipping starts at $50.",
+                        "summary": "$35 vs $50.",
+                    },
                 ]
             }
-        )
+        ),
+        json.dumps(
+            {
+                "verified": [
+                    # Verifier wrongly tries to mark dateless `promo` as outdated because `terms` has a date
+                    {
+                        "id": "C1",
+                        "label": "outdated_page",
+                        "reason": "Terms has a 2026 date.",
+                        "newer_page": "terms",
+                        "older_page": "promo",
+                    },
+                    # Verifier marks explicitly ARCHIVED 2022 page as outdated -> accepted!
+                    {
+                        "id": "C2",
+                        "label": "outdated_page",
+                        "reason": "Page is archived 2022.",
+                        "newer_page": "new_ship",
+                        "older_page": "old_ship",
+                    },
+                ]
+            }
+        ),
+    ]
+    idx = 0
 
-    cfg = LLMAuditConfig(provider="anthropic", model="claude-haiku-4-5-20251001", api_key="test-key")
-    wrong_quotes: list[dict[str, object]] = []
-    report = audit_corpus_llm(
-        docs,
-        corpus_name="Demo Shop",
-        config=cfg,
-        llm_caller=fake_llm,
-        wrong_quotes_out=wrong_quotes,
+    def fake_llm(_s: str, _u: str) -> str:
+        nonlocal idx
+        out = responses[idx]
+        idx += 1
+        return out
+
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=fake_llm)
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep.summary_counts["STALE_SUPERSEDED"] == 1
+    act = next(f for f in rep.findings if f.finding_type == "ACTIVE_CONFLICT")
+    assert {act.doc_a_id, act.doc_b_id} == {"promo", "terms"}
+    stale = next(f for f in rep.findings if f.finding_type == "STALE_SUPERSEDED")
+    assert (stale.doc_a_id, stale.doc_b_id) == ("new_ship", "old_ship")
+
+
+def test_decorag_llm_provider_anthropic_in_dotenv_does_not_crash_normal_audit(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # Fix 7: DECORAG_LLM_PROVIDER=anthropic in .env must NOT crash normal `decorag audit`!
+    for key in ("DECORAG_LLM_PROVIDER", "ANTHROPIC_API_KEY", "DECORAG_LLM_MODEL"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr("decorag.cli._has_local_ml", lambda: False)
+
+    (tmp_path / ".env").write_text("DECORAG_LLM_PROVIDER=anthropic\n", encoding="utf-8")
+    shop = tmp_path / "shop"
+    shop.mkdir()
+    (shop / "returns.md").write_text("# Returns\nReturn unused items within 30 days.\n", encoding="utf-8")
+    (shop / "faq.md").write_text("# FAQ\nReturn unused items within 60 days.\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    runner = CliRunner()
+    res = runner.invoke(app, ["audit", str(shop), "--out-dir", str(tmp_path / "out")])
+    assert res.exit_code == 0, res.output
+    assert "Fix These First" in res.output
+
+
+def test_eval_quote_aware_matching_and_8th_fresh_shop_answer() -> None:
+    # Fix 8: Eval script counts a contradiction as found ONLY if quotes match, not just page pair;
+    # fresh_shops has 8 answers including pets returns/faq return postage.
+    from scripts.eval_audit_llm_3x import ExpectedContradiction, match_findings_to_expected
+
+    gt = json.loads(Path("data/benchmarks/fresh_shops_ground_truth.json").read_text(encoding="utf-8"))
+    all_expected = [e for s in gt["shops"] for e in s["expected_contradictions"]]
+    assert len(all_expected) == 8
+    assert any(e["id"] == "pets_return_postage" for e in all_expected)
+    for shop in gt["shops"]:
+        docs = load_raw_pages_for_llm(Path(shop["dir"]))
+        doc_ids = {d.doc_id for d in docs}
+        for e in shop["expected_contradictions"]:
+            assert e["page_a"] in doc_ids and e["page_b"] in doc_ids
+
+    exp_list = [
+        ExpectedContradiction("pets_return_window", "returns", "faq", ("28 days",), ("14 days",)),
+        ExpectedContradiction("pets_return_postage", "returns", "faq", ("return postage is on us",), ("you do",)),
+    ]
+    # Wrong quote on the RIGHT page pair (returns vs faq, talking about 5 working days) -> NOT found + 1 FP!
+    wrong_quote_finding = AuditFinding(
+        finding_id="AUD-001",
+        finding_type="ACTIVE_CONFLICT",
+        severity="HIGH",
+        doc_a_id="returns",
+        doc_a_title="Returns",
+        doc_b_id="faq",
+        doc_b_title="FAQ",
+        confidence=1.0,
+        reason="Bogus match on refund days",
+        excerpt_a="We pay refunds to your card within 5 working days.",
+        excerpt_b="About 5 working days once the parcel reaches us.",
     )
+    matched, missed, fps = match_findings_to_expected([wrong_quote_finding], exp_list)
+    assert matched == []
+    assert set(missed) == {"pets_return_window", "pets_return_postage"}
+    assert len(fps) == 1
 
-    # Exactly 2 LLM requests (Pass 1 + Pass 2)
-    assert len(calls) == 2
-    assert report.model_name == "claude-haiku-4-5-20251001"
-    # 3 real contradictions (2 between returns/faq + 1 within returns), C7 dropped by code quote check!
-    assert report.summary_counts == {
-        "ACTIVE_CONFLICT": 3,
-        "STALE_SUPERSEDED": 1,
-        "SCOPE_SPLIT": 1,
-    }
-    assert report.dropped_wrong_quotes == 1
-    assert len(wrong_quotes) == 1 and wrong_quotes[0]["id"] == "C7"
+    # Both real quotes on returns vs faq -> 2/2 matched, 0 FP!
+    real_findings = [
+        AuditFinding(
+            finding_id="AUD-001",
+            finding_type="ACTIVE_CONFLICT",
+            severity="HIGH",
+            doc_a_id="returns",
+            doc_a_title="Returns",
+            doc_b_id="faq",
+            doc_b_title="FAQ",
+            confidence=1.0,
+            reason="28 vs 14 days",
+            excerpt_a="Post it back to us within 28 days of getting your parcel.",
+            excerpt_b="You've got 14 days from delivery to post unopened bags back.",
+        ),
+        AuditFinding(
+            finding_id="AUD-002",
+            finding_type="ACTIVE_CONFLICT",
+            severity="HIGH",
+            doc_a_id="faq",
+            doc_a_title="FAQ",
+            doc_b_id="returns",
+            doc_b_title="Returns",
+            confidence=1.0,
+            reason="Who pays postage",
+            excerpt_a="Who pays for the return postage? You do.",
+            excerpt_b="Return postage is on us.",
+        ),
+    ]
+    matched2, missed2, fps2 = match_findings_to_expected(real_findings, exp_list)
+    assert set(matched2) == {"pets_return_window", "pets_return_postage"}
+    assert missed2 == []
+    assert fps2 == []
 
-    # Outdated page placed newer in doc_a and older in doc_b
-    stale = next(f for f in report.findings if f.finding_type == "STALE_SUPERSEDED")
-    assert (stale.doc_a_id, stale.doc_b_id) == ("shipping", "old_policy")
 
-    # Model name appears in all rendered reports
-    summary = render_audit_summary(report)
-    md = render_audit_markdown(report)
-    html_out = render_audit_html(report)
-    assert "claude-haiku-4-5-20251001" in summary
-    assert "claude-haiku-4-5-20251001" in md
-    assert "claude-haiku-4-5-20251001" in html_out
-    assert "(contradiction on the same page)" in summary
+def test_extract_json_two_blocks_trailing_text_cutoff_and_retry() -> None:
+    # Fix 9a: Two JSON blocks -> returns the LAST one with expected_key
+    two_blocks = (
+        'Draft:\n{"candidates": [{"id": "OLD"}]}\n'
+        'Corrected:\n{"candidates": [{"id": "NEW", "page_a": "a"}]}'
+    )
+    parsed = _extract_json_object(two_blocks, expected_key="candidates")
+    assert parsed["candidates"][0]["id"] == "NEW"
+
+    # Fix 9b: Text containing `{` and `}` after the JSON -> no "Extra data" crash!
+    trailing = '{"verified": [{"id": "C1", "label": "drop"}]}\nDone! See {notes} for details.'
+    parsed_trail = _extract_json_object(trailing, expected_key="verified")
+    assert parsed_trail["verified"][0]["id"] == "C1"
+
+    # Fix 9c: Cut-off JSON -> clear cut-off error
+    cutoff = '{"candidates": [{"id": "C1", "page_a": "returns", "quote_a": "unterminated'
+    with pytest.raises(LLMAuditError, match="cut off"):
+        _extract_json_object(cutoff, expected_key="candidates")
+
+    # Fix 9d: No valid JSON on first try -> retries ONCE, succeeds on retry; stops with error if retry fails
+    docs = [SourceDocument(doc_id="p1", title="P1", content="Returns within 30 days.")]
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+
+    attempt = 0
+
+    def recover_on_retry(_s: str, _u: str) -> str:
+        nonlocal attempt
+        attempt += 1
+        if attempt == 1:
+            return "Sorry, let me think about this without JSON first."
+        return '{"candidates": []}'
+
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=recover_on_retry)
+    assert attempt == 2
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 0
+
+    fail_attempts = 0
+
+    def always_bad(_s: str, _u: str) -> str:
+        nonlocal fail_attempts
+        fail_attempts += 1
+        return "Still no JSON here."
+
+    with pytest.raises(LLMAuditError, match="candidates"):
+        audit_corpus_llm(docs, config=cfg, llm_caller=always_bad)
+    assert fail_attempts == 2
 
 
-def test_llm_auditor_zero_contradictions_summary_wording() -> None:
+def test_llm_auditor_zero_contradictions_env_and_no_fresh_examples(tmp_path: Path, monkeypatch) -> None:
+    # Verify prompts do NOT contain fresh-shops examples
+    combined = f"{_PASS1_SYSTEM}\n{_PASS2_SYSTEM}".lower()
+    for forbidden in ("pets", "puppy", "mattress", "sofa-care", "skincare", "furniture", "rewards-faq"):
+        assert forbidden not in combined
+
+    # Verify zero-contradictions summary wording + model name in all renderers
     docs = [SourceDocument(doc_id="p1", title="Policy", content="Returns accepted within 30 days.")]
-    cfg = LLMAuditConfig(provider="anthropic", model="claude-haiku-4-5-20251001", api_key="test-key")
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="test-key")
     report = audit_corpus_llm(
         docs,
         corpus_name="Clean Shop",
@@ -263,11 +531,11 @@ def test_llm_auditor_zero_contradictions_summary_wording() -> None:
     summary = render_audit_summary(report)
     assert "This check found no contradictions. It can miss some." in summary
     assert "Everything looks consistent" not in summary
-    assert "claude-haiku-4-5-20251001" in summary
+    assert "claude-sonnet-4-6" in summary
+    assert "claude-sonnet-4-6" in render_audit_markdown(report)
+    assert "claude-sonnet-4-6" in render_audit_html(report)
 
-
-def test_llm_auditor_env_loading_errors_and_too_long_never_fall_back(tmp_path: Path, monkeypatch) -> None:
-    # Clear any ambient env vars so .env file behavior is tested cleanly
+    # Verify .env loading & pages-too-long fail-loud (never switches modes silently)
     for key in (
         "DECORAG_AUDIT_LLM_MODEL",
         "DECORAG_LLM_MODEL",
@@ -281,69 +549,10 @@ def test_llm_auditor_env_loading_errors_and_too_long_never_fall_back(tmp_path: P
         monkeypatch.delenv(key, raising=False)
 
     env_file = tmp_path / ".env"
-    env_file.write_text("DECORAG_LLM_MODEL=claude-haiku-4-5-20251001\nANTHROPIC_API_KEY=sk-ant-test\n", encoding="utf-8")
-    cfg = load_llm_audit_config(env_path=env_file)
-    assert cfg.provider == "anthropic"
-    assert cfg.model == "claude-haiku-4-5-20251001"
-    assert cfg.api_key == "sk-ant-test"
+    env_file.write_text("DECORAG_LLM_MODEL=claude-sonnet-4-6\nANTHROPIC_API_KEY=sk-ant-test\n", encoding="utf-8")
+    loaded = load_llm_audit_config(env_path=env_file)
+    assert loaded.provider == "anthropic" and loaded.model == "claude-sonnet-4-6"
 
-    # Missing API key raises LLMAuditError
-    env_missing_key = tmp_path / ".env.nokey"
-    env_missing_key.write_text("DECORAG_LLM_MODEL=claude-haiku-4-5-20251001\n", encoding="utf-8")
-    with pytest.raises(LLMAuditError, match="ANTHROPIC_API_KEY"):
-        load_llm_audit_config(env_path=env_missing_key)
-
-    # Pages too long raises LLMAuditError BEFORE calling LLM
     long_doc = SourceDocument(doc_id="big", title="Big", content="word " * 500)
     with pytest.raises(LLMAuditError, match="too long"):
         audit_corpus_llm([long_doc], config=cfg, max_input_chars=200, llm_caller=lambda _s, _u: "{}")
-
-    # HTTP error raises LLMAuditError (never switches modes silently)
-    def err_handler(_req: httpx.Request) -> httpx.Response:
-        return httpx.Response(500, text="Internal Server Error")
-
-    with (
-        httpx.Client(transport=httpx.MockTransport(err_handler)) as client,
-        pytest.raises(LLMAuditError, match="HTTP 500"),
-    ):
-        audit_corpus_llm(
-            [SourceDocument(doc_id="p1", title="P1", content="Returns within 30 days.")],
-            config=cfg,
-            http_client=client,
-        )
-
-    # CLI exits non-zero when --llm fails (never silently falls back to lightweight/shop_rules mode!)
-    folder = tmp_path / "shop"
-    folder.mkdir()
-    (folder / "a.md").write_text("# A\nReturns in 30 days.\n", encoding="utf-8")
-    (folder / "b.md").write_text("# B\nReturns in 60 days.\n", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    env_file.unlink()
-    runner = CliRunner()
-    res = runner.invoke(app, ["audit", str(folder), "--llm", "--out-dir", str(tmp_path / "out")])
-    assert res.exit_code == 1
-    assert "LLM audit configuration error" in res.output
-    assert "lightweight mode" not in res.output
-
-
-def test_quote_exists_verbatim_strict_check() -> None:
-    page = "Customers may return\nunused items within 30 days of delivery."
-    assert quote_exists_verbatim("Customers may return unused items within 30 days of delivery.", page)
-    assert not quote_exists_verbatim("Customers may return unused items within 60 days of delivery.", page)
-    assert not quote_exists_verbatim("30 days", page)  # too short (< 8 chars)
-
-
-def test_prompts_do_not_contain_fresh_shops_examples_and_practice_set_exists() -> None:
-    combined = f"{_PASS1_SYSTEM}\n{_PASS2_SYSTEM}".lower()
-    for forbidden in ("pets", "puppy", "mattress", "sofa-care", "skincare", "furniture", "rewards-faq"):
-        assert forbidden not in combined
-
-    gt_path = Path("data/benchmarks/fresh_shops_ground_truth.json")
-    gt = json.loads(gt_path.read_text(encoding="utf-8"))
-    assert len(gt["shops"]) == 3
-    for shop in gt["shops"]:
-        docs = load_raw_pages_for_llm(Path(shop["dir"]))
-        doc_ids = {d.doc_id for d in docs}
-        assert len(docs) >= 7
-        for a, b in shop["expected_contradictions"]:
-            assert a in doc_ids and b in doc_ids

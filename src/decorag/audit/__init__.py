@@ -18,9 +18,11 @@ from decorag.audit.auditor import (
 )
 from decorag.audit.llm_auditor import (
     DEFAULT_MAX_INPUT_CHARS,
+    MAX_OUTPUT_TOKENS,
     LLMAuditConfig,
     LLMAuditError,
     audit_corpus_llm,
+    find_verbatim_quote,
     load_llm_audit_config,
     load_raw_pages_for_llm,
     quote_exists_verbatim,
@@ -29,6 +31,7 @@ from decorag.audit.web_loader import is_website_url, load_website_url
 
 __all__ = [
     "DEFAULT_MAX_INPUT_CHARS",
+    "MAX_OUTPUT_TOKENS",
     "AuditFinding",
     "CorpusAuditReport",
     "LLMAuditConfig",
@@ -41,6 +44,7 @@ __all__ = [
     "extract_audit_metadata",
     "extract_audit_region",
     "extract_contextual_numbers",
+    "find_verbatim_quote",
     "has_real_date_in_text",
     "is_website_url",
     "load_audit_directory",

@@ -23,12 +23,13 @@ class Settings(BaseSettings):
 
     # LLM
     decorag_llm_provider: Literal[
-        "local_extractive", "openai", "gemini", "ollama"
+        "local_extractive", "openai", "anthropic", "gemini", "ollama"
     ] = "local_extractive"
     decorag_llm_model: str = "gpt-4o-mini"
 
     # API Keys / Endpoints
     openai_api_key: str | None = None
+    anthropic_api_key: str | None = None
     gemini_api_key: str | None = None
     ollama_base_url: str = "http://localhost:11434"
 

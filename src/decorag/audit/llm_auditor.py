@@ -6,13 +6,17 @@ Does NOT use `shop_rules` or `SPODEG`:
      with exact page names and word-for-word quotes.
   2. Pass 2: Sends all Pass 1 candidates + pages in a second single LLM request to
      verify and label each as `real_contradiction`, `outdated_page`, `valid_exception`,
-     or `drop` (different subjects / agreeing rules).
+     or `drop` (different subjects / agreeing rules). Missing or unknown labels are
+     retried once, then listed as `NOT_SORTED` ("not sorted") — never dropped silently.
+     `outdated_page` is accepted only if the older page shows a date or says it is old
+     or archived; otherwise it is kept as a real contradiction.
   3. Deterministic code check: Drops any finding whose quotes do not appear
-     word-for-word on their cited pages.
+     word-for-word on their cited pages (treating curly/straight quotes and all dashes
+     as equivalent while displaying the page's original text in the report).
 
 Reads model name and API key from `.env` / environment, prints the model name in the
-report, and fails loudly on missing config, oversized inputs, or API/parse errors
-(never switches modes silently).
+report, and fails loudly on missing config, oversized inputs, truncated responses, or
+API/parse errors (never switches modes silently).
 """
 
 from __future__ import annotations
@@ -33,10 +37,43 @@ from decorag.audit.auditor import AuditFinding, CorpusAuditReport
 from decorag.schemas import SourceDocument
 
 DEFAULT_MAX_INPUT_CHARS = 120_000
+MAX_OUTPUT_TOKENS = 16_000
+
+_VALID_PASS2_LABELS = frozenset({"real_contradiction", "outdated_page", "valid_exception", "drop"})
+
+# Character normalization table for quote verification: curly/straight quotes & all dashes equivalent
+_SINGLE_QUOTE_CHARS = frozenset("\u2018\u2019\u201a\u201b\u2032\u02bc")
+_DOUBLE_QUOTE_CHARS = frozenset("\u201c\u201d\u201e\u201f\u2033\u00ab\u00bb")
+_DASH_CHARS = frozenset("\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d")
+
+_ARCHIVED_OR_OLD_RE = re.compile(
+    r"\b(?:archived?|deprecated|superseded|obsolete|retired|legacy|outdated|"
+    r"old\s+(?:policy|version|terms|page|guide|rules?)|"
+    r"no\s+longer\s+(?:valid|active|in\s+effect|current)|replaced\s+by)\b",
+    re.IGNORECASE,
+)
+
+_PAGE_DATE_RE = re.compile(
+    r"\b(?:"
+    r"(?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])[-/](?:0?[1-9]|[12]\d|3[01])|"
+    r"(?:0?[1-9]|[12]\d|3[01])\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(?:19|20)\d{2}|"
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+"
+    r"(?:\d{1,2},?\s+)?(?:19|20)\d{2}|"
+    r"(?:effective|updated|revised|published|dated|last\s+updated|last\s+modified|as\s+of|archive(?:d)?|policy)"
+    r"[^.\n]{0,24}(?:19|20)\d{2}"
+    r")\b|\((?:19|20)\d{2}\)",
+    re.IGNORECASE,
+)
 
 
 class LLMAuditError(RuntimeError):
     """Raised when `decorag audit --llm` cannot complete (never falls back silently)."""
+
+
+class _LLMCutOffError(LLMAuditError):
+    """Raised specifically when an LLM response was truncated / cut off."""
 
 
 @dataclass(frozen=True)
@@ -92,7 +129,7 @@ def load_llm_audit_config(env_path: Path | str = ".env") -> LLMAuditConfig:
     if not model:
         raise LLMAuditError(
             "No LLM model configured for --llm mode. "
-            "Set DECORAG_LLM_MODEL (e.g. claude-haiku-4-5-20251001 or gpt-4o-mini) "
+            "Set DECORAG_LLM_MODEL (e.g. claude-sonnet-4-6 or gpt-4o-mini) "
             "and its API key in .env."
         )
 
@@ -132,23 +169,87 @@ def load_raw_pages_for_llm(input_dir: Path) -> list[SourceDocument]:
     return docs
 
 
-def _normalize_ws(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
+def _normalize_char(ch: str) -> str:
+    if ch in _SINGLE_QUOTE_CHARS:
+        return "'"
+    if ch in _DOUBLE_QUOTE_CHARS:
+        return '"'
+    if ch in _DASH_CHARS:
+        return "-"
+    return ch
+
+
+def _normalize_with_map(text: str) -> tuple[str, list[int], list[int]]:
+    """Normalize whitespace, quotes, and dashes while mapping each output char to original indices."""
+    norm_chars: list[str] = []
+    orig_starts: list[int] = []
+    orig_ends: list[int] = []
+
+    i = 0
+    n = len(text)
+    while i < n and text[i].isspace():
+        i += 1
+    end_trim = n
+    while end_trim > i and text[end_trim - 1].isspace():
+        end_trim -= 1
+
+    while i < end_trim:
+        ch = text[i]
+        if ch.isspace():
+            start_ws = i
+            while i < end_trim and text[i].isspace():
+                i += 1
+            norm_chars.append(" ")
+            orig_starts.append(start_ws)
+            orig_ends.append(i)
+        else:
+            norm_chars.append(_normalize_char(ch))
+            orig_starts.append(i)
+            orig_ends.append(i + 1)
+            i += 1
+
+    return "".join(norm_chars), orig_starts, orig_ends
+
+
+def _normalize_for_match(text: str) -> str:
+    norm, _, _ = _normalize_with_map(text)
+    return norm
+
+
+def find_verbatim_quote(quote: str, page_text: str) -> str | None:
+    """Locate `quote` word-for-word on `page_text` (curly/straight quotes & all dashes equal).
+
+    Returns the page's exact original substring when found, or None if not verbatim.
+    """
+    norm_q = _normalize_for_match(quote)
+    if len(norm_q) < 8:
+        return None
+    norm_page, starts, ends = _normalize_with_map(page_text)
+    pos = norm_page.find(norm_q)
+    if pos == -1:
+        return None
+    orig_start = starts[pos]
+    orig_end = ends[pos + len(norm_q) - 1]
+    return page_text[orig_start:orig_end]
 
 
 def quote_exists_verbatim(quote: str, page_text: str) -> bool:
-    """Return True iff `quote` appears word-for-word (whitespace-normalized) inside `page_text`."""
-    norm_q = _normalize_ws(quote)
-    if len(norm_q) < 8:
-        return False
-    norm_page = _normalize_ws(page_text)
-    return norm_q in norm_page
+    """Return True iff `quote` appears word-for-word on `page_text`."""
+    return find_verbatim_quote(quote, page_text) is not None
+
+
+def _page_shows_date_or_archived(doc: SourceDocument) -> bool:
+    """Return True only if the page itself shows a date or says it is old or archived."""
+    text = f"{doc.title}\n{doc.content}"
+    return bool(_ARCHIVED_OR_OLD_RE.search(text) or _PAGE_DATE_RE.search(text))
 
 
 def _format_pages_block(documents: list[SourceDocument]) -> str:
     parts: list[str] = []
     for doc in documents:
-        parts.append(f"=== PAGE: {doc.doc_id} | TITLE: {doc.title} ===\n{doc.content.strip()}\n=== END PAGE: {doc.doc_id} ===")
+        parts.append(
+            f"=== PAGE: {doc.doc_id} | TITLE: {doc.title} ===\n{doc.content.strip()}\n=== END PAGE: {doc.doc_id} ==="
+        )
     return "\n\n".join(parts)
 
 
@@ -186,11 +287,12 @@ You will receive the full text of all pages and a JSON list of candidate contrad
 Check EVERY candidate carefully against the full page text and assign ONE label:
 
 - "real_contradiction": The two quotes state genuinely incompatible rules for the SAME subject, customer group, channel, region, and product/service, and neither page is clearly marked outdated or archived. (This includes real contradictions within the same page.)
-- "outdated_page": One page contradicts an older version of the rule. Use "outdated_page" ONLY IF one of the pages explicitly shows a date (older vs. newer) OR explicitly says it is archived, deprecated, superseded, or an old policy. If neither page shows a date or says it is archived, NEVER use "outdated_page" — use "real_contradiction" instead. When using "outdated_page", set "newer_page" and "older_page" to their exact page IDs.
+- "outdated_page": One page contradicts an older version of the rule. Use "outdated_page" ONLY IF the older page explicitly shows a date OR explicitly says it is old, archived, deprecated, superseded, or legacy. If the page does not show a date or say it is old/archived, NEVER use "outdated_page" — use "real_contradiction" instead. When using "outdated_page", set "newer_page" and "older_page" to their exact page IDs.
 - "valid_exception": Both rules are intentionally valid at the same time because they explicitly apply to different scopes — for example, different regions/countries, different membership plans/tiers, or a clearly labeled exception for a specific product category or channel.
 - "drop": The two quotes cover DIFFERENT things (for example, return eligibility window vs. refund processing time, standard delivery vs. express delivery, or two separate policies that do not conflict), OR the two quotes actually agree (including equivalent numbers/units or paraphrases), OR one of the quotes does not support a conflict.
 
 Be disciplined:
+- Return an entry for EVERY candidate ID in the input list.
 - If two pages disagree on the SAME rule (even in everyday wording), keep it as "real_contradiction".
 - If two pages describe DIFFERENT rules (such as how long you have to return an item vs. how long a refund takes to arrive), label it "drop".
 - Never mark a page "outdated_page" just because one page sounds more formal or official than another.
@@ -209,27 +311,80 @@ Return ONLY valid JSON with this exact shape:
 }"""
 
 
-def _extract_json_object(raw_text: str) -> dict[str, Any]:
+def _looks_cut_off_json(raw_text: str) -> bool:
+    """Return True if raw_text appears to contain an incomplete / truncated JSON object."""
     txt = raw_text.strip()
-    if txt.startswith("```"):
-        txt = re.sub(r"^```(?:json)?\s*", "", txt)
-        txt = re.sub(r"\s*```$", "", txt).strip()
-    try:
-        parsed = json.loads(txt)
-        if isinstance(parsed, dict):
-            return parsed
-    except json.JSONDecodeError:
-        pass
     start = txt.find("{")
-    end = txt.rfind("}")
-    if start != -1 and end != -1 and end > start:
+    if start == -1:
+        return False
+    sub = txt[start:]
+    depth = 0
+    in_str = False
+    escaped = False
+    for ch in sub:
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+    return in_str or depth > 0
+
+
+def _extract_json_object(raw_text: str, *, expected_key: str | None = None) -> dict[str, Any]:
+    """Read complete JSON objects one at a time and return the last one with `expected_key` list.
+
+    Handles trailing commentary containing `}` and multiple JSON blocks (e.g. a corrected second
+    JSON block) without failing with 'Extra data'. Raises `_LLMCutOffError` when output looks
+    truncated/cut off.
+    """
+    decoder = json.JSONDecoder()
+    parsed_objects: list[dict[str, Any]] = []
+    pos = 0
+    n = len(raw_text)
+
+    while pos < n:
+        idx = raw_text.find("{", pos)
+        if idx == -1:
+            break
         try:
-            parsed = json.loads(txt[start : end + 1])
-            if isinstance(parsed, dict):
-                return parsed
-        except json.JSONDecodeError as exc:
-            raise LLMAuditError(f"LLM returned invalid JSON: {exc}") from exc
-    raise LLMAuditError(f"LLM did not return a JSON object. Raw response started with: {txt[:200]!r}")
+            obj, end_idx = decoder.raw_decode(raw_text, idx)
+        except json.JSONDecodeError:
+            pos = idx + 1
+            continue
+        if isinstance(obj, dict):
+            parsed_objects.append(obj)
+        pos = end_idx
+
+    if expected_key is not None:
+        matching = [o for o in parsed_objects if isinstance(o.get(expected_key), list)]
+        if matching:
+            return matching[-1]
+    elif parsed_objects:
+        return parsed_objects[-1]
+
+    if _looks_cut_off_json(raw_text):
+        raise _LLMCutOffError(
+            "LLM response was cut off before finishing its JSON output. "
+            "Reduce the number of pages or shorten the input and try again."
+        )
+
+    if expected_key is not None:
+        raise LLMAuditError(
+            f"LLM response did not contain a valid JSON object with a '{expected_key}' list. "
+            f"Raw response started with: {raw_text.strip()[:200]!r}"
+        )
+    raise LLMAuditError(
+        f"LLM did not return a valid JSON object. Raw response started with: {raw_text.strip()[:200]!r}"
+    )
 
 
 def _is_context_length_error(status_code: int, body: str) -> bool:
@@ -269,8 +424,7 @@ def _call_llm_http(
                 },
                 json={
                     "model": config.model,
-                    "max_tokens": 4096,
-                    "temperature": 0.0,
+                    "max_tokens": MAX_OUTPUT_TOKENS,
                     "system": system_prompt,
                     "messages": [{"role": "user", "content": user_prompt}],
                 },
@@ -285,6 +439,11 @@ def _call_llm_http(
                     f"Anthropic API request failed for model '{config.model}' (HTTP {resp.status_code}): {resp.text[:300]}"
                 )
             data = resp.json()
+            if data.get("stop_reason") == "max_tokens":
+                raise _LLMCutOffError(
+                    f"LLM response from '{config.model}' was cut off (hit the {MAX_OUTPUT_TOKENS:,}-token output limit). "
+                    "Reduce the number of pages and try again."
+                )
             blocks = data.get("content") or []
             return "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
 
@@ -301,7 +460,7 @@ def _call_llm_http(
                     "generationConfig": {
                         "temperature": 0.0,
                         "responseMimeType": "application/json",
-                        "maxOutputTokens": 8192,
+                        "maxOutputTokens": MAX_OUTPUT_TOKENS,
                     },
                 },
             )
@@ -318,6 +477,11 @@ def _call_llm_http(
             cands = data.get("candidates") or []
             if not cands:
                 raise LLMAuditError(f"Gemini API returned no candidates for model '{config.model}'.")
+            if str(cands[0].get("finishReason") or "").upper() in ("MAX_TOKENS", "LENGTH"):
+                raise _LLMCutOffError(
+                    f"LLM response from '{config.model}' was cut off (hit the {MAX_OUTPUT_TOKENS:,}-token output limit). "
+                    "Reduce the number of pages and try again."
+                )
             parts = (cands[0].get("content") or {}).get("parts") or []
             return "".join(p.get("text", "") for p in parts if isinstance(p, dict))
 
@@ -332,7 +496,7 @@ def _call_llm_http(
                     "model": config.model,
                     "temperature": 0.0,
                     "response_format": {"type": "json_object"},
-                    "max_tokens": 4096,
+                    "max_tokens": MAX_OUTPUT_TOKENS,
                     "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt},
@@ -352,6 +516,11 @@ def _call_llm_http(
             choices = data.get("choices") or []
             if not choices:
                 raise LLMAuditError(f"OpenAI API returned no choices for model '{config.model}'.")
+            if str(choices[0].get("finish_reason") or "").lower() == "length":
+                raise _LLMCutOffError(
+                    f"LLM response from '{config.model}' was cut off (hit the {MAX_OUTPUT_TOKENS:,}-token output limit). "
+                    "Reduce the number of pages and try again."
+                )
             return str((choices[0].get("message") or {}).get("content") or "")
 
         raise LLMAuditError(f"Unsupported provider: {config.provider}")
@@ -416,6 +585,21 @@ def audit_corpus_llm(
             return llm_caller(sys_p, usr_p)
         return _call_llm_http(active_config, sys_p, usr_p, timeout=timeout, client=http_client)
 
+    def _invoke_json(sys_p: str, usr_p: str, expected_key: str) -> dict[str, Any]:
+        raw = _invoke(sys_p, usr_p)
+        try:
+            return _extract_json_object(raw, expected_key=expected_key)
+        except _LLMCutOffError:
+            raise
+        except LLMAuditError:
+            retry_prompt = (
+                f"{usr_p}\n\n"
+                f"IMPORTANT: Your previous response did not contain a valid JSON object with a "
+                f"'{expected_key}' list. Return ONLY a single valid JSON object containing '{expected_key}'."
+            )
+            raw_retry = _invoke(sys_p, retry_prompt)
+            return _extract_json_object(raw_retry, expected_key=expected_key)
+
     # Pass 1: Send ALL pages in ONE request to find every contradiction (including multi-per-pair & same-page)
     pass1_user = (
         f"Here are all {len(documents)} pages from {corpus_name}.\n"
@@ -423,11 +607,8 @@ def audit_corpus_llm(
         "and any contradiction within a single page. Copy exact word-for-word quotes.\n\n"
         f"{pages_block}"
     )
-    raw_p1 = _invoke(_PASS1_SYSTEM, pass1_user)
-    p1_data = _extract_json_object(raw_p1)
-    raw_candidates = p1_data.get("candidates")
-    if not isinstance(raw_candidates, list):
-        raise LLMAuditError("LLM Pass 1 response JSON is missing a 'candidates' list.")
+    p1_data = _invoke_json(_PASS1_SYSTEM, pass1_user, expected_key="candidates")
+    raw_candidates = p1_data["candidates"]
 
     candidates: list[dict[str, str]] = []
     for idx, item in enumerate(raw_candidates, start=1):
@@ -464,20 +645,44 @@ def audit_corpus_llm(
         f"PAGES ({len(documents)} total):\n{pages_block}\n\n"
         "CANDIDATES FROM PASS 1:\n"
         f"{json.dumps({'candidates': candidates}, indent=2)}\n\n"
-        "Verify each candidate ID and return ONLY valid JSON."
+        "Verify every candidate ID and return ONLY valid JSON."
     )
-    raw_p2 = _invoke(_PASS2_SYSTEM, pass2_user)
-    p2_data = _extract_json_object(raw_p2)
-    raw_verified = p2_data.get("verified")
-    if not isinstance(raw_verified, list):
-        raise LLMAuditError("LLM Pass 2 response JSON is missing a 'verified' list.")
+    p2_data = _invoke_json(_PASS2_SYSTEM, pass2_user, expected_key="verified")
 
     verdicts_by_id: dict[str, dict[str, Any]] = {}
-    for item in raw_verified:
+    for item in p2_data["verified"]:
         if isinstance(item, dict) and item.get("id"):
             verdicts_by_id[str(item["id"]).strip()] = item
 
-    # Deterministic exact-quote check in code: drop any finding whose quotes aren't word-for-word on those pages
+    # If Pass 2 left out any candidate or returned an unknown label, retry ONCE for those candidates
+    unresolved = [
+        c
+        for c in candidates
+        if c["id"] not in verdicts_by_id
+        or str(verdicts_by_id[c["id"]].get("label") or "").strip().lower() not in _VALID_PASS2_LABELS
+    ]
+    if unresolved:
+        retry_user = (
+            f"PAGES ({len(documents)} total):\n{pages_block}\n\n"
+            "The following candidate IDs were missing or had an invalid label. "
+            "Classify EVERY ONE of them using ONLY one of: "
+            "real_contradiction, outdated_page, valid_exception, drop.\n"
+            f"{json.dumps({'candidates': unresolved}, indent=2)}\n\n"
+            "Return ONLY valid JSON."
+        )
+        p2_retry_data = _invoke_json(_PASS2_SYSTEM, retry_user, expected_key="verified")
+        for item in p2_retry_data["verified"]:
+            if isinstance(item, dict) and item.get("id"):
+                cid = str(item["id"]).strip()
+                lbl = str(item.get("label") or "").strip().lower()
+                if lbl in _VALID_PASS2_LABELS or cid not in verdicts_by_id:
+                    verdicts_by_id[cid] = item
+
+    # Deterministic exact-quote check in code:
+    # - Curly/straight quotes & all dashes normalized during matching
+    # - Original page text shown in report
+    # - Never silently drop missing/unknown Pass 2 verdicts (list as NOT_SORTED)
+    # - Accept outdated_page ONLY if the older page has a date or says it is old/archived
     by_id = {d.doc_id: d for d in documents}
     by_title = {d.title: d for d in documents}
 
@@ -493,10 +698,8 @@ def audit_corpus_llm(
 
     for cand in candidates:
         verdict = verdicts_by_id.get(cand["id"])
-        if verdict is None:
-            continue
-        label = str(verdict.get("label") or "").strip().lower()
-        if label == "drop" or label not in label_map:
+        raw_label = str(verdict.get("label") or "").strip().lower() if verdict is not None else ""
+        if raw_label == "drop":
             continue
 
         doc_a = _resolve_doc(cand["page_a"], by_id, by_title)
@@ -504,52 +707,65 @@ def audit_corpus_llm(
         quote_a = cand["quote_a"]
         quote_b = cand["quote_b"]
 
-        qa_ok = doc_a is not None and quote_exists_verbatim(quote_a, doc_a.content)
-        qb_ok = doc_b is not None and quote_exists_verbatim(quote_b, doc_b.content)
-        if not (qa_ok and qb_ok):
+        orig_a = find_verbatim_quote(quote_a, doc_a.content) if doc_a is not None else None
+        orig_b = find_verbatim_quote(quote_b, doc_b.content) if doc_b is not None else None
+        if orig_a is None or orig_b is None:
             dropped_wrong_quotes += 1
             if wrong_quotes_out is not None:
                 wrong_quotes_out.append(
                     {
                         "id": cand["id"],
-                        "label": label,
+                        "label": raw_label or "not_sorted",
                         "page_a": cand["page_a"],
                         "quote_a": quote_a,
-                        "quote_a_valid": qa_ok,
+                        "quote_a_valid": orig_a is not None,
                         "page_b": cand["page_b"],
                         "quote_b": quote_b,
-                        "quote_b_valid": qb_ok,
+                        "quote_b_valid": orig_b is not None,
                     }
                 )
             continue
 
         assert doc_a is not None and doc_b is not None
-        ftype, sev = label_map[label]
-        reason = str(verdict.get("reason") or cand["summary"] or label).strip()
 
-        # For outdated_page, place newer page in doc_a and older page in doc_b so reports show doc_b as outdated
-        winner, loser = doc_a, doc_b
-        exc_w, exc_l = quote_a, quote_b
-        if ftype == "STALE_SUPERSEDED":
-            newer_ref = str(verdict.get("newer_page") or "").strip()
-            older_ref = str(verdict.get("older_page") or "").strip()
-            newer_doc = _resolve_doc(newer_ref, by_id, by_title) if newer_ref else None
-            older_doc = _resolve_doc(older_ref, by_id, by_title) if older_ref else None
-            if (
-                newer_doc is not None
-                and older_doc is not None
-                and newer_doc.doc_id == doc_b.doc_id
-                and older_doc.doc_id == doc_a.doc_id
-            ):
-                winner, loser = doc_b, doc_a
-                exc_w, exc_l = quote_b, quote_a
+        if raw_label not in label_map:
+            ftype, sev = "NOT_SORTED", "MEDIUM"
+            reason = (
+                f"Not sorted (verifier returned '{raw_label or 'missing'}'). "
+                + (cand["summary"] or "Review both quotes manually.")
+            ).strip()
+            winner, loser = doc_a, doc_b
+            exc_w, exc_l = orig_a, orig_b
+        else:
+            ftype, sev = label_map[raw_label]
+            reason = str((verdict or {}).get("reason") or cand["summary"] or raw_label).strip()
+            winner, loser = doc_a, doc_b
+            exc_w, exc_l = orig_a, orig_b
+
+            if ftype == "STALE_SUPERSEDED":
+                newer_ref = str((verdict or {}).get("newer_page") or "").strip()
+                older_ref = str((verdict or {}).get("older_page") or "").strip()
+                newer_doc = _resolve_doc(newer_ref, by_id, by_title) if newer_ref else None
+                older_doc = _resolve_doc(older_ref, by_id, by_title) if older_ref else None
+                if (
+                    newer_doc is not None
+                    and older_doc is not None
+                    and newer_doc.doc_id == doc_b.doc_id
+                    and older_doc.doc_id == doc_a.doc_id
+                ):
+                    winner, loser = doc_b, doc_a
+                    exc_w, exc_l = orig_b, orig_a
+
+                # Only accept "outdated_page" if the older page itself has a date or says it is old/archived
+                if not _page_shows_date_or_archived(loser):
+                    ftype, sev = "ACTIVE_CONFLICT", "HIGH"
 
         dedup_key = (
             ftype,
             winner.doc_id,
-            _normalize_ws(exc_w),
+            _normalize_for_match(exc_w),
             loser.doc_id,
-            _normalize_ws(exc_l),
+            _normalize_for_match(exc_l),
         )
         if dedup_key in seen_exact:
             continue
@@ -579,11 +795,14 @@ def audit_corpus_llm(
     for idx, f in enumerate(findings, start=1):
         f.finding_id = f"AUD-{idx:03d}"
 
-    counts = {
+    counts: dict[str, int] = {
         "ACTIVE_CONFLICT": sum(1 for f in findings if f.finding_type == "ACTIVE_CONFLICT"),
         "STALE_SUPERSEDED": sum(1 for f in findings if f.finding_type == "STALE_SUPERSEDED"),
         "SCOPE_SPLIT": sum(1 for f in findings if f.finding_type == "SCOPE_SPLIT"),
     }
+    n_not_sorted = sum(1 for f in findings if f.finding_type == "NOT_SORTED")
+    if n_not_sorted:
+        counts["NOT_SORTED"] = n_not_sorted
 
     return CorpusAuditReport(
         corpus_name=corpus_name,

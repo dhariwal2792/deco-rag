@@ -1,17 +1,17 @@
-"""Lightweight website loader for `decorag audit` using core `httpx` + stdlib HTMLParser.
+"""Lightweight website loader for `decorag audit` using `httpx` + `BeautifulSoup`.
 
 Supports auditing a single webpage URL or crawling same-host policy/FAQ pages from a
-website root with zero extra dependencies beyond a plain install.
+website root with a real HTML parser (handling void tags and unclosed tags cleanly).
 """
 
 from __future__ import annotations
 
 import re
-from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urldefrag, urljoin, urlparse
 
 import httpx
+from bs4 import BeautifulSoup, NavigableString, Tag
 
 from decorag.audit.audit_rules import extract_audit_metadata
 from decorag.providers.llm import BaseLLM
@@ -43,17 +43,52 @@ _SKIP_EXTENSIONS = (
     ".css", ".js", ".pdf", ".zip", ".tar", ".gz", ".mp4", ".mp3", ".woff", ".woff2",
 )
 
+_NON_TEXT_TAGS = frozenset({"script", "style", "noscript", "svg", "template"})
+_CHROME_TAGS_OUTSIDE_MAIN = frozenset({"nav", "header", "footer", "aside", "menu", "dialog"})
+_CHROME_TAGS_INSIDE_MAIN = frozenset({"nav", "header", "footer", "aside", "menu"})
+_CHROME_ROLES_OUTSIDE_MAIN = frozenset(
+    {"navigation", "menu", "menubar", "banner", "contentinfo", "complementary", "dialog"}
+)
+_CHROME_ROLES_INSIDE_MAIN = frozenset({"navigation", "menu", "menubar", "banner", "contentinfo", "complementary"})
 
-_CHROME_ROLE_VALUES = frozenset(
-    {"navigation", "menu", "menubar", "banner", "contentinfo", "complementary", "dialog", "status", "alert"}
+# Whole-word class/id tokens representing page chrome (never matching dropdown/accordion/button/form)
+_CHROME_CLASS_TOKENS = frozenset(
+    {
+        "nav",
+        "navbar",
+        "navigation",
+        "menu",
+        "menubar",
+        "breadcrumb",
+        "breadcrumbs",
+        "megamenu",
+        "mobile-menu",
+        "site-header",
+        "site-footer",
+        "cart",
+        "minicart",
+        "mini-cart",
+        "cart-count",
+        "cart-badge",
+        "shopping-cart",
+        "bag-count",
+        "cookie",
+        "cookie-banner",
+        "consent",
+        "spinner",
+        "loader",
+        "loading",
+        "skeleton",
+        "announcement-bar",
+    }
 )
 
-_CHROME_ATTR_RE = re.compile(
-    r"(?:^|[\s_-])(?:nav|navbar|navigation|menu|menubar|dropdown|breadcrumb|megamenu|mobile-menu|"
-    r"site-header|site-footer|cart|minicart|mini-cart|cart-count|cart-badge|shopping-cart|bag-count|"
-    r"cookie|consent|spinner|loader|loading|skeleton|announcement-bar)(?:$|[\s_-])",
-    re.IGNORECASE,
+_PROTECTED_TAGS = frozenset({"html", "body", "main"})
+_BLOCK_TAGS = frozenset(
+    {"p", "div", "li", "tr", "br", "hr", "section", "article", "dt", "dd", "summary", "details", "blockquote"}
 )
+_CELL_TAGS = frozenset({"td", "th"})
+_HEADING_TAGS = frozenset({"h1", "h2", "h3"})
 
 _CART_COUNT_LINE_RE = re.compile(
     r"^(?:(?:my\s+|shopping\s+)?(?:cart|bag|basket)(?:\s*[:(\[]?\s*\d+\s*[)\]]?|\s+is\s+empty)?|"
@@ -68,147 +103,159 @@ _LOADING_LINE_RE = re.compile(
 )
 
 
-def _is_chrome_element(tag: str, attr_map: dict[str, str | None]) -> bool:
-    if tag in _CleanHTMLParser._SKIP_TAGS:
+def _has_chrome_class_or_id(tag: Tag) -> bool:
+    """Match class names and id as exact whole tokens (never substrings)."""
+    if tag.name in _PROTECTED_TAGS:
+        return False
+    classes = tag.get("class")
+    if isinstance(classes, str):
+        class_tokens = classes.split()
+    elif isinstance(classes, list):
+        class_tokens = [str(c).strip() for c in classes if str(c).strip()]
+    else:
+        class_tokens = []
+    for tok in class_tokens:
+        if tok.lower() in _CHROME_CLASS_TOKENS:
+            return True
+    tag_id = str(tag.get("id") or "").strip().lower()
+    return tag_id in _CHROME_CLASS_TOKENS
+
+
+def _should_drop_element(tag: Tag, *, inside_main: bool, root_tag: Tag) -> bool:
+    if tag is root_tag or tag.name in _PROTECTED_TAGS:
+        return False
+    if tag.name in _NON_TEXT_TAGS:
         return True
-    if (attr_map.get("aria-hidden") or "").strip().lower() == "true":
+    role = str(tag.get("role") or "").strip().lower()
+    if inside_main:
+        # Inside <main>, keep dropdowns, accordions, aria-hidden panels, buttons, and forms
+        if tag.name in _CHROME_TAGS_INSIDE_MAIN or role in _CHROME_ROLES_INSIDE_MAIN:
+            return True
+        return _has_chrome_class_or_id(tag)
+    if tag.name in _CHROME_TAGS_OUTSIDE_MAIN or role in _CHROME_ROLES_OUTSIDE_MAIN:
         return True
-    role = (attr_map.get("role") or "").strip().lower()
-    if role in _CHROME_ROLE_VALUES:
+    if str(tag.get("aria-hidden") or "").strip().lower() == "true":
         return True
-    id_cls = f"{attr_map.get('id') or ''} {attr_map.get('class') or ''}".strip()
-    return bool(id_cls and _CHROME_ATTR_RE.search(id_cls))
+    return _has_chrome_class_or_id(tag)
 
 
-class _CleanHTMLParser(HTMLParser):
-    """Extract page title, main readable content (dropping chrome/menus/cart/loading), and hyperlinks."""
+def _render_soup_text(root: Tag, *, drop_cart_and_loading: bool = True) -> str:
+    """Walk a BeautifulSoup subtree into clean text with Markdown headings and spaced table cells."""
+    chunks: list[str] = []
 
-    _SKIP_TAGS = frozenset(
-        {"script", "style", "noscript", "svg", "nav", "header", "footer", "aside", "form", "menu", "button", "dialog", "template"}
-    )
-    _BLOCK_TAGS = frozenset({"p", "div", "li", "tr", "br", "section", "article", "dt", "dd"})
-    _CELL_TAGS = frozenset({"td", "th"})
-    _HEADING_TAGS = frozenset({"h1", "h2", "h3"})
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self._skip_stack: list[bool] = []
-        self._main_stack: list[bool] = []
-        self._article_stack: list[bool] = []
-        self._in_title = False
-        self._heading_tag: str | None = None
-        self._heading_buf: list[str] = []
-        self.title_parts: list[str] = []
-        self.h1_parts: list[str] = []
-        self.chunks: list[str] = []
-        self.main_chunks: list[str] = []
-        self.article_chunks: list[str] = []
-        self.links: list[str] = []
-
-    @property
-    def _skipping(self) -> bool:
-        return any(self._skip_stack)
-
-    def _append_chunk(self, text: str) -> None:
-        self.chunks.append(text)
-        if any(self._main_stack):
-            self.main_chunks.append(text)
-        if any(self._article_stack):
-            self.article_chunks.append(text)
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        t = tag.lower()
-        attr_map = dict(attrs)
-        if t == "a":
-            href = (attr_map.get("href") or "").strip()
-            if href:
-                self.links.append(href)
-
-        is_skip = _is_chrome_element(t, attr_map)
-        self._skip_stack.append(is_skip)
-        role = (attr_map.get("role") or "").strip().lower()
-        self._main_stack.append(t == "main" or role == "main")
-        self._article_stack.append(t == "article")
-
-        if self._skipping:
+    def _walk(node: Tag | NavigableString) -> None:
+        if isinstance(node, NavigableString):
+            chunks.append(str(node))
             return
-        if t == "title":
-            self._in_title = True
-        elif t in self._HEADING_TAGS:
-            self._heading_tag = t
-            self._heading_buf = []
-        elif t in self._BLOCK_TAGS:
-            self._append_chunk("\n")
-        elif t in self._CELL_TAGS:
-            self._append_chunk(" ")
-
-    def handle_endtag(self, tag: str) -> None:
-        t = tag.lower()
-        was_skipping = self._skipping
-        if self._skip_stack:
-            self._skip_stack.pop()
-        if not was_skipping:
-            if t == "title":
-                self._in_title = False
-            elif t == self._heading_tag:
-                heading_txt = " ".join("".join(self._heading_buf).split()).strip()
-                if heading_txt and not _CART_COUNT_LINE_RE.match(heading_txt) and not _LOADING_LINE_RE.match(heading_txt):
-                    prefix = "#" * int(t[1])
-                    self._append_chunk(f"\n\n{prefix} {heading_txt}\n")
-                    if t == "h1" and not self.h1_parts:
-                        self.h1_parts.append(heading_txt)
-                self._heading_tag = None
-                self._heading_buf = []
-            elif t in self._BLOCK_TAGS:
-                self._append_chunk("\n")
-            elif t in self._CELL_TAGS:
-                self._append_chunk(" ")
-        if self._main_stack:
-            self._main_stack.pop()
-        if self._article_stack:
-            self._article_stack.pop()
-
-    def handle_data(self, data: str) -> None:
-        if self._skipping:
+        if not isinstance(node, Tag):
             return
-        if self._in_title:
-            self.title_parts.append(data)
-        elif self._heading_tag is not None:
-            self._heading_buf.append(data)
-        else:
-            self._append_chunk(data)
+        name = (node.name or "").lower()
+        if name in _NON_TEXT_TAGS:
+            return
+        if name in _HEADING_TAGS:
+            heading_txt = " ".join(node.get_text(" ", strip=True).split()).strip()
+            if heading_txt and (
+                not drop_cart_and_loading
+                or (not _CART_COUNT_LINE_RE.match(heading_txt) and not _LOADING_LINE_RE.match(heading_txt))
+            ):
+                prefix = "#" * int(name[1])
+                chunks.append(f"\n\n{prefix} {heading_txt}\n")
+            return
+        if name == "br":
+            chunks.append("\n")
+            return
+        if name in _CELL_TAGS:
+            chunks.append(" ")
+            for child in node.children:
+                _walk(child)
+            chunks.append(" ")
+            return
+        if name in _BLOCK_TAGS:
+            chunks.append("\n")
+            for child in node.children:
+                _walk(child)
+            chunks.append("\n")
+            return
+        for child in node.children:
+            _walk(child)
 
-    def extracted_title(self) -> str:
-        t = " ".join("".join(self.h1_parts or self.title_parts).split()).strip()
-        return t
-
-    @staticmethod
-    def _clean_lines(parts: list[str]) -> str:
-        raw = "".join(parts)
-        lines = [" ".join(ln.split()) for ln in raw.splitlines()]
-        out: list[str] = []
+    _walk(root)
+    raw = "".join(chunks)
+    lines = [" ".join(ln.split()) for ln in raw.splitlines()]
+    out: list[str] = []
+    prev_blank = False
+    for ln in lines:
+        if not ln:
+            if not prev_blank and out:
+                out.append("")
+            prev_blank = True
+            continue
+        if drop_cart_and_loading and (_CART_COUNT_LINE_RE.match(ln) or _LOADING_LINE_RE.match(ln)):
+            continue
+        out.append(ln)
         prev_blank = False
-        for ln in lines:
-            if not ln:
-                if not prev_blank and out:
-                    out.append("")
-                prev_blank = True
-                continue
-            if _CART_COUNT_LINE_RE.match(ln) or _LOADING_LINE_RE.match(ln):
-                continue
-            out.append(ln)
-            prev_blank = False
-        return "\n".join(out).strip()
+    return "\n".join(out).strip()
 
-    def extracted_text(self) -> str:
-        # Prefer explicit <main> / role="main" content, then <article>, then full body minus chrome
-        main_txt = self._clean_lines(self.main_chunks)
-        if len(main_txt) >= 40:
-            return main_txt
-        art_txt = self._clean_lines(self.article_chunks)
-        if len(art_txt) >= 40:
-            return art_txt
-        return self._clean_lines(self.chunks)
+
+def _parse_html_page(html_text: str) -> tuple[str, str, list[str]]:
+    """Parse HTML with BeautifulSoup, returning (title, cleaned_main_text, hyperlinks)."""
+    soup = BeautifulSoup(html_text, "html.parser")
+
+    # 1. Harvest all hyperlinks before cleaning chrome so nav/footer policy links are discovered
+    links: list[str] = []
+    for a in soup.find_all("a", href=True):
+        href = str(a.get("href") or "").strip()
+        if href:
+            links.append(href)
+
+    # 2. Extract page title (prefer <main> h1, then any h1, then <title>)
+    title_tag = soup.find("title")
+    doc_title = " ".join(title_tag.get_text(" ", strip=True).split()).strip() if title_tag else ""
+
+    # Remove non-text tags globally first
+    for bad in soup.find_all(list(_NON_TEXT_TAGS)):
+        bad.decompose()
+
+    # Capture full-page fallback text BEFORE stripping chrome
+    body_or_root = soup.body if soup.body is not None else soup
+    full_page_fallback = _render_soup_text(body_or_root, drop_cart_and_loading=True)
+    if len(full_page_fallback) < 20:
+        full_page_fallback = _render_soup_text(body_or_root, drop_cart_and_loading=False)
+
+    # 3. Select main content root if present (prefer <main> / role="main", else <article>, else body)
+    main_el = soup.find("main") or soup.find(attrs={"role": re.compile(r"^\s*main\s*$", re.IGNORECASE)})
+    inside_main = main_el is not None
+    if main_el is not None:
+        root_tag: Tag = main_el
+    else:
+        article_el = soup.find("article")
+        if article_el is not None and len(article_el.get_text(" ", strip=True)) >= 40:
+            root_tag = article_el
+            inside_main = True
+        else:
+            root_tag = body_or_root
+
+    # Prefer H1 inside chosen root, else any H1, else <title>
+    h1_tag = root_tag.find("h1") or soup.find("h1")
+    h1_text = " ".join(h1_tag.get_text(" ", strip=True).split()).strip() if h1_tag else ""
+    page_title = h1_text or doc_title
+
+    # 4. Decompose chrome elements safely (never touching html, body, main, or chosen root)
+    to_remove: list[Tag] = []
+    for el in list(root_tag.find_all(True)):
+        if _should_drop_element(el, inside_main=inside_main, root_tag=root_tag):
+            to_remove.append(el)
+    for el in to_remove:
+        if el.parent is not None:
+            el.decompose()
+
+    cleaned_text = _render_soup_text(root_tag, drop_cart_and_loading=True)
+
+    # 5. If little text is left after cleaning, fall back to the full page text
+    if len(cleaned_text) < 40 and len(full_page_fallback) > len(cleaned_text):
+        cleaned_text = full_page_fallback
+
+    return page_title, cleaned_text, links
 
 
 def is_website_url(source: str) -> bool:
@@ -346,14 +393,10 @@ def load_website_url(
                 title = urlparse(final_url).path.strip("/") or root_host
                 links: list[str] = []
             else:
-                parser = _CleanHTMLParser()
-                parser.feed(resp.text)
-                parser.close()
-                text = parser.extracted_text()
-                title = parser.extracted_title() or urlparse(final_url).path.strip("/") or root_host
-                links = parser.links
+                parsed_title, text, links = _parse_html_page(resp.text)
+                title = parsed_title or urlparse(final_url).path.strip("/") or root_host
 
-            if len(text) >= 40:
+            if text.strip():
                 fetched_pages.append((final_url, title, text))
 
             if len(fetched_pages) < max_pages:

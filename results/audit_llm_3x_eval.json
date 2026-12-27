@@ -2,16 +2,20 @@
   "model": "claude-sonnet-4-6",
   "provider": "anthropic",
   "num_runs": 3,
+  "quote_aware_matching": true,
   "datasets": {
     "audit_shop_40": [
       {
-        "found": 20,
+        "found": 19,
         "expected": 20,
-        "missed": 0,
+        "missed": 1,
         "false_alarms": 1,
         "clean_total": 20,
-        "wrong_quotes": 0,
-        "missed_ids": [],
+        "wrong_quotes": 1,
+        "not_sorted": 0,
+        "missed_ids": [
+          "shop_con_14"
+        ],
         "false_alarm_ids": [
           "shop_clean_20"
         ],
@@ -21,8 +25,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -31,8 +37,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -41,8 +49,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -51,8 +61,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -61,8 +73,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -71,8 +85,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -81,8 +97,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -91,8 +109,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -101,8 +121,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -111,8 +133,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -121,8 +145,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -131,8 +157,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -141,28 +169,45 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
           {
             "pair_id": "shop_con_14",
             "is_contradiction": true,
-            "outcome": "TP",
-            "active_conflicts": 1,
+            "outcome": "FN",
+            "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "wrong_quotes": 0,
-            "wrong_quote_details": []
+            "not_sorted": 0,
+            "wrong_quotes": 1,
+            "wrong_quote_details": [
+              {
+                "id": "C1",
+                "label": "real_contradiction",
+                "page_a": "coffee_club",
+                "quote_a": "you can pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty.",
+                "quote_a_valid": false,
+                "page_b": "autoship_policy",
+                "quote_b": "Monthly coffee subscription cancellations require at least 30 days advance notice before your next scheduled billing date.",
+                "quote_b_valid": true
+              }
+            ]
           },
           {
             "pair_id": "shop_con_15",
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -171,8 +216,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -181,8 +228,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -191,8 +240,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -201,8 +252,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -211,8 +264,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -221,8 +276,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -231,8 +288,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -241,8 +300,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -251,8 +312,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -261,8 +324,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -271,8 +336,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -281,8 +348,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -291,8 +360,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -301,8 +372,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -311,8 +384,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -321,8 +396,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -331,8 +408,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -341,8 +420,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -351,8 +432,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -361,8 +444,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -371,8 +456,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 1,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -381,8 +468,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -391,8 +480,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -401,8 +492,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -411,8 +504,10 @@
             "is_contradiction": false,
             "outcome": "FP",
             "active_conflicts": 1,
+            "false_alarms": 1,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           }
@@ -420,13 +515,16 @@
         "run": 1
       },
       {
-        "found": 20,
+        "found": 19,
         "expected": 20,
-        "missed": 0,
+        "missed": 1,
         "false_alarms": 1,
         "clean_total": 20,
-        "wrong_quotes": 0,
-        "missed_ids": [],
+        "wrong_quotes": 1,
+        "not_sorted": 0,
+        "missed_ids": [
+          "shop_con_14"
+        ],
         "false_alarm_ids": [
           "shop_clean_20"
         ],
@@ -436,8 +534,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -446,8 +546,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -456,8 +558,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -466,8 +570,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -476,8 +582,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -486,8 +594,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -496,8 +606,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -506,8 +618,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -516,8 +630,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -526,8 +642,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -536,8 +654,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -546,8 +666,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -556,28 +678,45 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
           {
             "pair_id": "shop_con_14",
             "is_contradiction": true,
-            "outcome": "TP",
-            "active_conflicts": 1,
+            "outcome": "FN",
+            "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "wrong_quotes": 0,
-            "wrong_quote_details": []
+            "not_sorted": 0,
+            "wrong_quotes": 1,
+            "wrong_quote_details": [
+              {
+                "id": "C1",
+                "label": "real_contradiction",
+                "page_a": "coffee_club",
+                "quote_a": "you can pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty.",
+                "quote_a_valid": false,
+                "page_b": "autoship_policy",
+                "quote_b": "Monthly coffee subscription cancellations require at least 30 days advance notice before your next scheduled billing date.",
+                "quote_b_valid": true
+              }
+            ]
           },
           {
             "pair_id": "shop_con_15",
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -586,8 +725,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -596,8 +737,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -606,8 +749,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -616,8 +761,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -626,8 +773,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -636,8 +785,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -646,8 +797,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -656,8 +809,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -666,8 +821,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -676,8 +833,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -686,8 +845,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -696,8 +857,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -706,8 +869,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -716,8 +881,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -726,8 +893,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -736,8 +905,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -746,8 +917,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -756,8 +929,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -766,8 +941,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -776,8 +953,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -786,8 +965,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 1,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -796,8 +977,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -806,8 +989,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -816,8 +1001,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -826,8 +1013,10 @@
             "is_contradiction": false,
             "outcome": "FP",
             "active_conflicts": 1,
+            "false_alarms": 1,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           }
@@ -841,6 +1030,7 @@
         "false_alarms": 1,
         "clean_total": 20,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "missed_ids": [],
         "false_alarm_ids": [
           "shop_clean_20"
@@ -851,8 +1041,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -861,8 +1053,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -871,8 +1065,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -881,8 +1077,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -891,8 +1089,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -901,8 +1101,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -911,8 +1113,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -921,8 +1125,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -931,8 +1137,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -941,8 +1149,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -951,8 +1161,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -961,8 +1173,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -971,8 +1185,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -981,8 +1197,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -991,8 +1209,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1001,8 +1221,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1011,8 +1233,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1021,8 +1245,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1031,8 +1257,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1041,8 +1269,10 @@
             "is_contradiction": true,
             "outcome": "TP",
             "active_conflicts": 1,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1051,8 +1281,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1061,8 +1293,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1071,8 +1305,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1081,8 +1317,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1091,8 +1329,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1101,8 +1341,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1111,8 +1353,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1121,8 +1365,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1131,8 +1377,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1141,8 +1389,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1151,8 +1401,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1161,8 +1413,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1171,8 +1425,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1181,8 +1437,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1191,8 +1449,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1201,8 +1461,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 1,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1211,8 +1473,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1221,8 +1485,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1231,8 +1497,10 @@
             "is_contradiction": false,
             "outcome": "TN",
             "active_conflicts": 0,
+            "false_alarms": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           },
@@ -1241,8 +1509,10 @@
             "is_contradiction": false,
             "outcome": "FP",
             "active_conflicts": 1,
+            "false_alarms": 1,
             "stale_superseded": 0,
             "scope_splits": 0,
+            "not_sorted": 0,
             "wrong_quotes": 0,
             "wrong_quote_details": []
           }
@@ -1257,6 +1527,7 @@
         "missed": 0,
         "false_alarms": 0,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "per_shop": [
           {
             "shop_id": "peaktrail_outdoor",
@@ -1266,19 +1537,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 1,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "backpack_warranty",
-                "craft_guarantee"
-              ],
-              [
-                "returns_faq",
-                "returns_policy"
-              ]
+            "found_ids": [
+              "peaktrail_outdoor:returns_policy_vs_returns_faq",
+              "peaktrail_outdoor:backpack_warranty_vs_craft_guarantee"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1288,7 +1554,7 @@
                   "backpack_warranty",
                   "craft_guarantee"
                 ],
-                "reason": "Both pages cover the same PeakTrail backpacks and the same defect types but state incompatible warranty durations (2-year limited vs. lifetime), and neither page is marked outdated or archived.",
+                "reason": "Both pages cover the same product (PeakTrail backpacks) and the same defect types but state incompatible warranty durations (2-year limited vs. lifetime), with neither page marked as outdated or archived.",
                 "quote_a": "Every PeakTrail backpack carries a 2-year limited warranty covering defects in zippers, seams, and buckles under normal trail use.",
                 "quote_b": "We back every PeakTrail backpack with a lifetime warranty covering defects in zippers, seams, and buckles for as long as you own the pack."
               },
@@ -1298,7 +1564,7 @@
                   "returns_policy",
                   "returns_faq"
                 ],
-                "reason": "Both pages describe the same return window for the same customers and products but state incompatible durations (30 days vs. 60 days), and neither page is marked outdated or archived.",
+                "reason": "Both pages state an active return window for unused items but give incompatible durations (30 days vs. 60 days) with no indication that either is outdated or applies to a different scope.",
                 "quote_a": "Customers may return unused items in original condition within 30 days of delivery for a full refund.",
                 "quote_b": "You can send back unused gear within 60 days of delivery for a full refund."
               },
@@ -1308,7 +1574,7 @@
                   "current_shipping_2026",
                   "archived_shipping_2022"
                 ],
-                "reason": "The archived_shipping_2022 page is explicitly marked DEPRECATED and archived for historical reference, making it an outdated version of the rule superseded by the current 2026 policy.",
+                "reason": "The 2022 page is explicitly marked DEPRECATED and archived for historical reference only, making it an outdated version of the free shipping threshold rule superseded by the 2026 policy.",
                 "quote_a": "Standard ground shipping is free on all domestic orders of $50 or more.",
                 "quote_b": "Standard shipping was free on orders of $35 or more."
               }
@@ -1322,19 +1588,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "autoship_policy",
-                "subscription_terms"
-              ],
-              [
-                "delivery_faq",
-                "shipping_policy"
-              ]
+            "found_ids": [
+              "roastcraft_coffee:subscription_terms_vs_autoship_policy",
+              "roastcraft_coffee:shipping_policy_vs_delivery_faq"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1344,7 +1605,7 @@
                   "shipping_policy",
                   "delivery_faq"
                 ],
-                "reason": "Both pages address the same rule (the cart threshold for free standard shipping) but state different amounts: $50 vs. $75, with no date or archival marker to distinguish which is current.",
+                "reason": "Both pages state the free standard shipping threshold for the same store but give different minimums ($50 vs. $75), and neither page is marked outdated or archived.",
                 "quote_a": "Standard shipping is free on all orders of $50 or more.",
                 "quote_b": "Free standard shipping applies automatically at checkout when your cart reaches $75 or more."
               },
@@ -1354,7 +1615,7 @@
                   "subscription_terms",
                   "autoship_policy"
                 ],
-                "reason": "Both pages address the same rule (advance notice required to cancel a monthly coffee subscription) but state incompatible timeframes: 7 days vs. 30 days, with no date or archival marker to distinguish which is current.",
+                "reason": "Both pages address the same rule \u2014 advance notice required to cancel a monthly coffee subscription \u2014 but state incompatible requirements: 7 days vs. 30 days, and neither page is marked outdated or archived.",
                 "quote_a": "You may pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty.",
                 "quote_b": "Monthly coffee subscription cancellations require at least 30 days advance notice prior to your next scheduled billing date."
               }
@@ -1368,23 +1629,15 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "electronics_returns",
-                "terms_of_sale"
-              ],
-              [
-                "order_cancellations",
-                "order_changes"
-              ],
-              [
-                "price_match_policy",
-                "pricing_faq"
-              ]
+            "found_ids": [
+              "soundwave_audio:electronics_returns_vs_terms_of_sale",
+              "soundwave_audio:order_cancellations_vs_order_changes",
+              "soundwave_audio:price_match_policy_vs_pricing_faq"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1394,7 +1647,7 @@
                   "electronics_returns",
                   "terms_of_sale"
                 ],
-                "reason": "Both pages address the same subject (opened headphones and portable speakers returns) but state incompatible restocking fees: 0% on the returns page vs. 15% on the terms of sale page, with no date or archival markers to distinguish which is current.",
+                "reason": "Both pages address the same subject (opened headphones and portable speakers returns) but state incompatible restocking fees: 0% on one page and 15% on the other, with neither page marked as outdated or archived.",
                 "quote_a": "Opened headphones and portable speakers may be returned within 30 days of delivery with a 0% restocking fee",
                 "quote_b": "Returned headphones and portable speakers whose box has been opened are subject to a 15% restocking fee deducted from your refund."
               },
@@ -1404,7 +1657,7 @@
                   "order_cancellations",
                   "order_changes"
                 ],
-                "reason": "Both pages address order cancellation for the same customers but state incompatible windows: 1 hour on the cancellations page vs. 24 hours on the order changes page, with no date or archival markers to distinguish which is current.",
+                "reason": "Both pages address the cancellation window for the same orders but give incompatible time limits: 1 hour on one page and 24 hours on the other, with neither page marked as outdated or archived.",
                 "quote_a": "you can only cancel an order within 1 hour of placing it.",
                 "quote_b": "You may cancel your order free of charge at any time within 24 hours of placing it by contacting customer care."
               },
@@ -1414,7 +1667,7 @@
                   "price_match_policy",
                   "pricing_faq"
                 ],
-                "reason": "Both pages address price matching for the same store and customers but state incompatible rules: the price match policy page offers a price match guarantee against authorized national retailers, while the pricing FAQ page states no price matching against other retailers is offered at all.",
+                "reason": "Both pages address the same price matching policy but state directly opposite rules: one offers a price match guarantee against authorized national retailers and the other states no price matching against other retailers is offered at all.",
                 "quote_a": "We offer a price match guarantee on identical in-stock headphones sold by authorized national retailers within 14 days of purchase.",
                 "quote_b": "We do not offer price matching against other retailers and we do not provide post-purchase price adjustments."
               }
@@ -1428,23 +1681,15 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "clearance_policy",
-                "returns_guide"
-              ],
-              [
-                "curbside_pickup",
-                "store_pickup"
-              ],
-              [
-                "gift_card_policy",
-                "vouchers_terms"
-              ]
+            "found_ids": [
+              "hearthloom_home:clearance_policy_vs_returns_guide",
+              "hearthloom_home:gift_card_policy_vs_vouchers_terms",
+              "hearthloom_home:store_pickup_vs_curbside_pickup"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1454,7 +1699,7 @@
                   "clearance_policy",
                   "returns_guide"
                 ],
-                "reason": "Both pages address the same subject (discounted and seasonal sale items) and give incompatible rules: one says they are final sale and cannot be returned, the other says they are eligible for return or exchange within 30 days.",
+                "reason": "Both pages address the same subject (discounted and seasonal sale items) and state incompatible rules: one says they cannot be returned or exchanged, while the other says they are eligible for return or exchange within 30 days.",
                 "quote_a": "All discounted and seasonal sale items are final sale and cannot be returned or exchanged for a refund or store credit.",
                 "quote_b": "All store merchandise, including discounted and seasonal sale items, is eligible for return or exchange within 30 days of delivery."
               },
@@ -1464,7 +1709,7 @@
                   "gift_card_policy",
                   "vouchers_terms"
                 ],
-                "reason": "Both pages address the same store gift cards and give incompatible rules: one says they never expire, the other says they expire 12 months from the date of issue.",
+                "reason": "Both pages address the same store gift cards and state incompatible rules: one says they never expire, while the other says they expire 12 months from the date of issue.",
                 "quote_a": "Digital and physical store gift cards never expire and carry no inactivity fees.",
                 "quote_b": "All store gift cards expire 12 months from the date of issue if the balance has not been redeemed."
               },
@@ -1474,7 +1719,7 @@
                   "store_pickup",
                   "curbside_pickup"
                 ],
-                "reason": "Both pages address paid orders held at the store counter for pickup and give incompatible hold durations: one says 5 days, the other says 14 days.",
+                "reason": "Both pages address the same store counter pickup holding period for paid orders and state incompatible durations: one says 5 days and the other says 14 days.",
                 "quote_a": "Paid orders ready for in-store pickup are held at our counter for 5 days before being restocked and refunded.",
                 "quote_b": "Once you receive your ready-for-pickup email, we hold your paid order at the store counter for 14 days before canceling it."
               }
@@ -1488,10 +1733,11 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [],
-            "missed_pairs": [],
+            "found_ids": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": []
@@ -1505,6 +1751,7 @@
         "missed": 0,
         "false_alarms": 0,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "per_shop": [
           {
             "shop_id": "peaktrail_outdoor",
@@ -1514,19 +1761,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 1,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "backpack_warranty",
-                "craft_guarantee"
-              ],
-              [
-                "returns_faq",
-                "returns_policy"
-              ]
+            "found_ids": [
+              "peaktrail_outdoor:returns_policy_vs_returns_faq",
+              "peaktrail_outdoor:backpack_warranty_vs_craft_guarantee"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1546,7 +1788,7 @@
                   "returns_policy",
                   "returns_faq"
                 ],
-                "reason": "Both pages describe the same return window for the same customers and products but state incompatible durations (30 days vs. 60 days), and neither page is marked outdated or archived.",
+                "reason": "Both pages apply to the same customers and products but state incompatible return windows (30 days vs. 60 days), and neither page is marked outdated or archived.",
                 "quote_a": "Customers may return unused items in original condition within 30 days of delivery for a full refund.",
                 "quote_b": "You can send back unused gear within 60 days of delivery for a full refund."
               },
@@ -1556,7 +1798,7 @@
                   "current_shipping_2026",
                   "archived_shipping_2022"
                 ],
-                "reason": "The archived_shipping_2022 page is explicitly marked DEPRECATED and archived for historical reference, making it an outdated version of the rule superseded by the current 2026 policy.",
+                "reason": "The 2022 shipping page is explicitly marked DEPRECATED and archived for historical reference only, making it an outdated version of the free shipping threshold rule superseded by the 2026 policy.",
                 "quote_a": "Standard ground shipping is free on all domestic orders of $50 or more.",
                 "quote_b": "Standard shipping was free on orders of $35 or more."
               }
@@ -1570,19 +1812,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "autoship_policy",
-                "subscription_terms"
-              ],
-              [
-                "delivery_faq",
-                "shipping_policy"
-              ]
+            "found_ids": [
+              "roastcraft_coffee:subscription_terms_vs_autoship_policy",
+              "roastcraft_coffee:shipping_policy_vs_delivery_faq"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1592,7 +1829,7 @@
                   "shipping_policy",
                   "delivery_faq"
                 ],
-                "reason": "Both pages address the same rule (the cart threshold for free standard shipping) but state different amounts: $50 vs. $75, with no date or archival marker to distinguish which is current.",
+                "reason": "Both pages state the free standard shipping threshold for the same store but give incompatible amounts: $50 on shipping_policy vs. $75 on delivery_faq, with neither page marked outdated or archived.",
                 "quote_a": "Standard shipping is free on all orders of $50 or more.",
                 "quote_b": "Free standard shipping applies automatically at checkout when your cart reaches $75 or more."
               },
@@ -1602,7 +1839,7 @@
                   "subscription_terms",
                   "autoship_policy"
                 ],
-                "reason": "Both pages address the same rule (advance notice required to cancel a monthly coffee subscription) but state incompatible timeframes: 7 days vs. 30 days, with no date or archival marker to distinguish which is current.",
+                "reason": "Both pages govern the same subject (monthly coffee subscription cancellation notice period) but state incompatible requirements: 7 days vs. 30 days advance notice, with neither page marked outdated or archived.",
                 "quote_a": "You may pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty.",
                 "quote_b": "Monthly coffee subscription cancellations require at least 30 days advance notice prior to your next scheduled billing date."
               }
@@ -1616,23 +1853,15 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "electronics_returns",
-                "terms_of_sale"
-              ],
-              [
-                "order_cancellations",
-                "order_changes"
-              ],
-              [
-                "price_match_policy",
-                "pricing_faq"
-              ]
+            "found_ids": [
+              "soundwave_audio:electronics_returns_vs_terms_of_sale",
+              "soundwave_audio:order_cancellations_vs_order_changes",
+              "soundwave_audio:price_match_policy_vs_pricing_faq"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1642,7 +1871,7 @@
                   "electronics_returns",
                   "terms_of_sale"
                 ],
-                "reason": "Both pages address the same subject (opened headphones and portable speakers returns) but state incompatible restocking fees: 0% on the returns page vs. 15% on the terms of sale page, with no date or archival markers to distinguish which is current.",
+                "reason": "Both pages address the same subject (opened headphones and portable speakers returns) but state incompatible restocking fees: 0% on one page and 15% on the other, with neither page marked as outdated or archived.",
                 "quote_a": "Opened headphones and portable speakers may be returned within 30 days of delivery with a 0% restocking fee",
                 "quote_b": "Returned headphones and portable speakers whose box has been opened are subject to a 15% restocking fee deducted from your refund."
               },
@@ -1652,7 +1881,7 @@
                   "order_cancellations",
                   "order_changes"
                 ],
-                "reason": "Both pages address order cancellation for the same customers but state incompatible windows: 1 hour on the cancellations page vs. 24 hours on the order changes page, with no date or archival markers to distinguish which is current.",
+                "reason": "Both pages address order cancellation for the same customers but state incompatible cancellation windows: 1 hour on one page and 24 hours on the other, with neither page marked as outdated or archived.",
                 "quote_a": "you can only cancel an order within 1 hour of placing it.",
                 "quote_b": "You may cancel your order free of charge at any time within 24 hours of placing it by contacting customer care."
               },
@@ -1662,7 +1891,7 @@
                   "price_match_policy",
                   "pricing_faq"
                 ],
-                "reason": "Both pages address price matching for the same store and customers but state incompatible rules: the price match policy page offers a price match guarantee against authorized national retailers, while the pricing FAQ page states no price matching against other retailers is offered at all.",
+                "reason": "Both pages address price matching against other retailers but make directly opposing claims: one guarantees a price match while the other explicitly states no price matching is offered, with neither page marked as outdated or archived.",
                 "quote_a": "We offer a price match guarantee on identical in-stock headphones sold by authorized national retailers within 14 days of purchase.",
                 "quote_b": "We do not offer price matching against other retailers and we do not provide post-purchase price adjustments."
               }
@@ -1676,23 +1905,15 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "clearance_policy",
-                "returns_guide"
-              ],
-              [
-                "curbside_pickup",
-                "store_pickup"
-              ],
-              [
-                "gift_card_policy",
-                "vouchers_terms"
-              ]
+            "found_ids": [
+              "hearthloom_home:clearance_policy_vs_returns_guide",
+              "hearthloom_home:gift_card_policy_vs_vouchers_terms",
+              "hearthloom_home:store_pickup_vs_curbside_pickup"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1702,7 +1923,7 @@
                   "clearance_policy",
                   "returns_guide"
                 ],
-                "reason": "Both pages address the same subject (discounted and seasonal sale items) and give incompatible rules: one says they are final sale and cannot be returned, the other says they are eligible for return or exchange within 30 days.",
+                "reason": "Both pages address the same subject (discounted and seasonal sale items) and state incompatible rules: one says they cannot be returned or exchanged at all, the other says they are eligible for return or exchange within 30 days.",
                 "quote_a": "All discounted and seasonal sale items are final sale and cannot be returned or exchanged for a refund or store credit.",
                 "quote_b": "All store merchandise, including discounted and seasonal sale items, is eligible for return or exchange within 30 days of delivery."
               },
@@ -1712,7 +1933,7 @@
                   "gift_card_policy",
                   "vouchers_terms"
                 ],
-                "reason": "Both pages address the same store gift cards and give incompatible rules: one says they never expire, the other says they expire 12 months from the date of issue.",
+                "reason": "Both pages address the same store gift cards and state incompatible rules: one says they never expire, the other says they expire 12 months from the date of issue.",
                 "quote_a": "Digital and physical store gift cards never expire and carry no inactivity fees.",
                 "quote_b": "All store gift cards expire 12 months from the date of issue if the balance has not been redeemed."
               },
@@ -1722,7 +1943,7 @@
                   "store_pickup",
                   "curbside_pickup"
                 ],
-                "reason": "Both pages address paid orders held at the store counter for pickup and give incompatible hold durations: one says 5 days, the other says 14 days.",
+                "reason": "Both pages address the same counter pickup holding period for paid orders and state incompatible durations: one says 5 days, the other says 14 days.",
                 "quote_a": "Paid orders ready for in-store pickup are held at our counter for 5 days before being restocked and refunded.",
                 "quote_b": "Once you receive your ready-for-pickup email, we hold your paid order at the store counter for 14 days before canceling it."
               }
@@ -1736,10 +1957,11 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [],
-            "missed_pairs": [],
+            "found_ids": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": []
@@ -1753,6 +1975,7 @@
         "missed": 0,
         "false_alarms": 0,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "per_shop": [
           {
             "shop_id": "peaktrail_outdoor",
@@ -1762,19 +1985,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 1,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "backpack_warranty",
-                "craft_guarantee"
-              ],
-              [
-                "returns_faq",
-                "returns_policy"
-              ]
+            "found_ids": [
+              "peaktrail_outdoor:returns_policy_vs_returns_faq",
+              "peaktrail_outdoor:backpack_warranty_vs_craft_guarantee"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1784,7 +2002,7 @@
                   "backpack_warranty",
                   "craft_guarantee"
                 ],
-                "reason": "Both pages cover the same PeakTrail backpacks and the same defect types but state incompatible warranty durations (2-year limited vs. lifetime), and neither page is marked outdated or archived.",
+                "reason": "Both pages cover the same PeakTrail backpacks and the same defect types but state incompatible warranty durations (2-year vs. lifetime), and neither page is marked outdated or archived.",
                 "quote_a": "Every PeakTrail backpack carries a 2-year limited warranty covering defects in zippers, seams, and buckles under normal trail use.",
                 "quote_b": "We back every PeakTrail backpack with a lifetime warranty covering defects in zippers, seams, and buckles for as long as you own the pack."
               },
@@ -1794,7 +2012,7 @@
                   "returns_policy",
                   "returns_faq"
                 ],
-                "reason": "Both pages describe the same return window for the same customers and products but state incompatible durations (30 days vs. 60 days), and neither page is marked outdated or archived.",
+                "reason": "Both pages apply to the same customers and products but state different return windows (30 days vs. 60 days), and neither page is marked outdated or archived.",
                 "quote_a": "Customers may return unused items in original condition within 30 days of delivery for a full refund.",
                 "quote_b": "You can send back unused gear within 60 days of delivery for a full refund."
               },
@@ -1804,7 +2022,7 @@
                   "current_shipping_2026",
                   "archived_shipping_2022"
                 ],
-                "reason": "The archived_shipping_2022 page is explicitly marked DEPRECATED and archived for historical reference, making it an outdated version of the rule superseded by the current 2026 policy.",
+                "reason": "The archived_shipping_2022 page is explicitly marked DEPRECATED and archived for historical reference only, making it an outdated version superseded by the current 2026 policy.",
                 "quote_a": "Standard ground shipping is free on all domestic orders of $50 or more.",
                 "quote_b": "Standard shipping was free on orders of $35 or more."
               }
@@ -1818,19 +2036,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "autoship_policy",
-                "subscription_terms"
-              ],
-              [
-                "delivery_faq",
-                "shipping_policy"
-              ]
+            "found_ids": [
+              "roastcraft_coffee:subscription_terms_vs_autoship_policy",
+              "roastcraft_coffee:shipping_policy_vs_delivery_faq"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1840,7 +2053,7 @@
                   "shipping_policy",
                   "delivery_faq"
                 ],
-                "reason": "Both pages address the same rule (the cart threshold for free standard shipping) but state different amounts: $50 vs. $75, with no date or archival marker to distinguish which is current.",
+                "reason": "Both pages state the free standard shipping threshold for the same store but give different minimums ($50 vs. $75), with neither page marked as outdated or archived.",
                 "quote_a": "Standard shipping is free on all orders of $50 or more.",
                 "quote_b": "Free standard shipping applies automatically at checkout when your cart reaches $75 or more."
               },
@@ -1850,7 +2063,7 @@
                   "subscription_terms",
                   "autoship_policy"
                 ],
-                "reason": "Both pages address the same rule (advance notice required to cancel a monthly coffee subscription) but state incompatible timeframes: 7 days vs. 30 days, with no date or archival marker to distinguish which is current.",
+                "reason": "Both pages govern the same subject (monthly coffee subscription cancellations) but state incompatible notice periods: 7 days vs. 30 days, with neither page marked as outdated or archived.",
                 "quote_a": "You may pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty.",
                 "quote_b": "Monthly coffee subscription cancellations require at least 30 days advance notice prior to your next scheduled billing date."
               }
@@ -1864,23 +2077,15 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "electronics_returns",
-                "terms_of_sale"
-              ],
-              [
-                "order_cancellations",
-                "order_changes"
-              ],
-              [
-                "price_match_policy",
-                "pricing_faq"
-              ]
+            "found_ids": [
+              "soundwave_audio:electronics_returns_vs_terms_of_sale",
+              "soundwave_audio:order_cancellations_vs_order_changes",
+              "soundwave_audio:price_match_policy_vs_pricing_faq"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1890,7 +2095,7 @@
                   "electronics_returns",
                   "terms_of_sale"
                 ],
-                "reason": "Both pages address the same subject (opened headphones and portable speakers returns) but state incompatible restocking fees: 0% on the returns page vs. 15% on the terms of sale page, with no date or archival markers to distinguish which is current.",
+                "reason": "Both pages address the same subject (restocking fee for opened headphones and portable speakers) but state incompatible rates: 0% vs. 15%, with neither page marked as outdated or archived.",
                 "quote_a": "Opened headphones and portable speakers may be returned within 30 days of delivery with a 0% restocking fee",
                 "quote_b": "Returned headphones and portable speakers whose box has been opened are subject to a 15% restocking fee deducted from your refund."
               },
@@ -1900,7 +2105,7 @@
                   "order_cancellations",
                   "order_changes"
                 ],
-                "reason": "Both pages address order cancellation for the same customers but state incompatible windows: 1 hour on the cancellations page vs. 24 hours on the order changes page, with no date or archival markers to distinguish which is current.",
+                "reason": "Both pages govern the same action (canceling an order) for the same customers but specify incompatible deadlines: 1 hour vs. 24 hours, with neither page marked as outdated or archived.",
                 "quote_a": "you can only cancel an order within 1 hour of placing it.",
                 "quote_b": "You may cancel your order free of charge at any time within 24 hours of placing it by contacting customer care."
               },
@@ -1910,7 +2115,7 @@
                   "price_match_policy",
                   "pricing_faq"
                 ],
-                "reason": "Both pages address price matching for the same store and customers but state incompatible rules: the price match policy page offers a price match guarantee against authorized national retailers, while the pricing FAQ page states no price matching against other retailers is offered at all.",
+                "reason": "Both pages address the same policy (price matching against other retailers) but state directly opposing rules: one guarantees a price match, the other explicitly denies offering any price matching, with neither page marked as outdated or archived.",
                 "quote_a": "We offer a price match guarantee on identical in-stock headphones sold by authorized national retailers within 14 days of purchase.",
                 "quote_b": "We do not offer price matching against other retailers and we do not provide post-purchase price adjustments."
               }
@@ -1924,23 +2129,15 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "clearance_policy",
-                "returns_guide"
-              ],
-              [
-                "curbside_pickup",
-                "store_pickup"
-              ],
-              [
-                "gift_card_policy",
-                "vouchers_terms"
-              ]
+            "found_ids": [
+              "hearthloom_home:clearance_policy_vs_returns_guide",
+              "hearthloom_home:gift_card_policy_vs_vouchers_terms",
+              "hearthloom_home:store_pickup_vs_curbside_pickup"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -1950,7 +2147,7 @@
                   "clearance_policy",
                   "returns_guide"
                 ],
-                "reason": "Both pages address the same subject (discounted and seasonal sale items) and give incompatible rules: one says they are final sale and cannot be returned, the other says they are eligible for return or exchange within 30 days.",
+                "reason": "Both pages apply to the same discounted and seasonal sale items but state incompatible rules: one says they are final sale and cannot be returned, the other says they are eligible for return or exchange within 30 days.",
                 "quote_a": "All discounted and seasonal sale items are final sale and cannot be returned or exchanged for a refund or store credit.",
                 "quote_b": "All store merchandise, including discounted and seasonal sale items, is eligible for return or exchange within 30 days of delivery."
               },
@@ -1960,7 +2157,7 @@
                   "gift_card_policy",
                   "vouchers_terms"
                 ],
-                "reason": "Both pages address the same store gift cards and give incompatible rules: one says they never expire, the other says they expire 12 months from the date of issue.",
+                "reason": "Both pages cover the same store gift cards but directly contradict each other: one says they never expire, the other says they expire 12 months from issue if unredeemed.",
                 "quote_a": "Digital and physical store gift cards never expire and carry no inactivity fees.",
                 "quote_b": "All store gift cards expire 12 months from the date of issue if the balance has not been redeemed."
               },
@@ -1970,7 +2167,7 @@
                   "store_pickup",
                   "curbside_pickup"
                 ],
-                "reason": "Both pages address paid orders held at the store counter for pickup and give incompatible hold durations: one says 5 days, the other says 14 days.",
+                "reason": "Both pages describe the hold period for paid orders at the store counter but state different durations (5 days vs. 14 days) for the same situation, with no indication that they apply to different channels or customer groups.",
                 "quote_a": "Paid orders ready for in-store pickup are held at our counter for 5 days before being restocked and refunded.",
                 "quote_b": "Once you receive your ready-for-pickup email, we hold your paid order at the store counter for 14 days before canceling it."
               }
@@ -1984,10 +2181,11 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [],
-            "missed_pairs": [],
+            "found_ids": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": []
@@ -1998,34 +2196,36 @@
     ],
     "fresh_shops": [
       {
-        "found": 6,
-        "expected": 7,
+        "found": 7,
+        "expected": 8,
         "missed": 1,
-        "false_alarms": 0,
+        "false_alarms": 1,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "per_shop": [
           {
             "shop_id": "pets",
             "num_pages": 8,
-            "expected": 2,
-            "found": 2,
+            "expected": 3,
+            "found": 3,
             "missed": 0,
-            "false_alarms": 0,
+            "false_alarms": 1,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "faq",
-                "returns"
-              ],
+            "found_ids": [
+              "pets_return_window",
+              "pets_return_postage",
+              "pets_subscribe_cancel"
+            ],
+            "missed_ids": [],
+            "false_alarm_pairs": [
               [
                 "subscribe",
-                "terms"
+                "delivery"
               ]
             ],
-            "missed_pairs": [],
-            "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
               {
@@ -2034,7 +2234,7 @@
                   "faq",
                   "returns"
                 ],
-                "reason": "The FAQ and Returns pages state incompatible return windows (14 days vs. 28 days) for the same product and customer group, and neither page is marked outdated or archived.",
+                "reason": "The FAQ and Returns pages state incompatible return windows (14 days vs. 28 days) for the same product and customer group, with neither page marked as outdated.",
                 "quote_a": "You've got 14 days from delivery to post unopened bags back for your money back.",
                 "quote_b": "Post it back to us within 28 days of getting your parcel and we'll refund you in full."
               },
@@ -2044,7 +2244,7 @@
                   "faq",
                   "returns"
                 ],
-                "reason": "The FAQ and Returns pages directly contradict each other on who pays return postage \u2014 the customer vs. the company \u2014 for the same situation, with no scope difference.",
+                "reason": "The FAQ and Returns pages directly contradict each other on who pays return postage (customer vs. company) for the same return scenario.",
                 "quote_a": "Who pays for the return postage?\nYou do. We suggest using a tracked service.",
                 "quote_b": "Return postage is on us."
               },
@@ -2052,9 +2252,19 @@
                 "type": "ACTIVE_CONFLICT",
                 "pair": [
                   "subscribe",
+                  "delivery"
+                ],
+                "reason": "The Subscribe page states subscribers always get free delivery regardless of spend, while the Delivery page sets a $40 minimum for free delivery with no mention of a subscriber exception, creating incompatible rules for the same channel.",
+                "quote_a": "Subscribers get free delivery on every order.",
+                "quote_b": "Delivery is free when you spend $40. Below that it's $4.50."
+              },
+              {
+                "type": "ACTIVE_CONFLICT",
+                "pair": [
+                  "subscribe",
                   "terms"
                 ],
-                "reason": "The Subscribe page says customers can cancel up to the day before shipping, while the Terms (dated 3 March 2026) require at least 10 days' notice; although the Terms page has a date, the Subscribe page has no date indicating it is older, so this remains a genuine contradiction.",
+                "reason": "The Subscribe page allows cancellation up to the day before dispatch, while the Terms page (even though dated) requires at least 10 days' notice, creating an incompatible rule for the same subscription cancellation scenario.",
                 "quote_a": "Skip, pause or stop whenever you like, right up to the day before we ship.",
                 "quote_b": "Repeat orders may be cancelled by giving us no less than 10 days' notice before the next dispatch date."
               }
@@ -2068,23 +2278,15 @@
             "missed": 1,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 1,
-            "found_pairs": [
-              [
-                "delivery",
-                "help"
-              ],
-              [
-                "guarantee",
-                "sofa-care"
-              ]
+            "found_ids": [
+              "furniture_guarantee",
+              "furniture_assembly"
             ],
-            "missed_pairs": [
-              [
-                "mattress",
-                "returns-main"
-              ]
+            "missed_ids": [
+              "furniture_trial"
             ],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
@@ -2095,7 +2297,7 @@
                   "delivery",
                   "help"
                 ],
-                "reason": "The delivery page states assembly is included at no extra cost, while the help page states assembly costs $75 \u2014 these are incompatible rules for the same service.",
+                "reason": "The delivery page explicitly states assembly is included at no extra cost, while the help page states assembly costs $75 \u2014 these are incompatible rules for the same service.",
                 "quote_a": "Assembly is included at no extra cost.",
                 "quote_b": "Our crew will put your furniture together for a fee of $75."
               },
@@ -2105,7 +2307,7 @@
                   "guarantee",
                   "sofa-care"
                 ],
-                "reason": "The guarantee page says sofas are guaranteed for 15 years, while the sofa-care page says the frame is guaranteed for only 5 years \u2014 these are incompatible guarantee terms for the same product.",
+                "reason": "The guarantee page says sofas are guaranteed for 15 years, while the sofa-care page says the sofa frame is guaranteed for only 5 years \u2014 these are incompatible guarantee terms for the same product.",
                 "quote_a": "Sofas and beds are guaranteed for 15 years.",
                 "quote_b": "Your frame is guaranteed for 5 years, so register it when it arrives."
               },
@@ -2115,7 +2317,7 @@
                   "returns-eu",
                   "mattress"
                 ],
-                "reason": "The 100-night trial applies to general furniture returns, while the mattress page explicitly offers a different 30-night trial specific to that product, making these intentionally different scopes rather than a contradiction.",
+                "reason": "The mattress page advertises a 30-night trial specific to that product, while the 100-night trial referenced on the returns-EU page applies to furniture generally \u2014 these are different trial periods for different products, not a contradiction.",
                 "quote_a": "This is on top of our 100-night trial.",
                 "quote_b": "Comes with a 10-year guarantee and a 30-night home trial."
               }
@@ -2129,19 +2331,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "promise",
-                "returns"
-              ],
-              [
-                "rewards",
-                "rewards-faq"
-              ]
+            "found_ids": [
+              "skincare_opened_returns",
+              "skincare_rewards_expiry"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -2151,7 +2348,7 @@
                   "promise",
                   "returns"
                 ],
-                "reason": "The promise page explicitly allows returning opened/half-empty products for a refund, while the returns page explicitly prohibits returning opened products for hygiene reasons \u2014 these are incompatible rules for the same subject.",
+                "reason": "The promise page explicitly allows returning opened/half-empty products for a refund, while the returns page explicitly prohibits returning opened products, making these two rules incompatible for the same product and customer group.",
                 "quote_a": "send it back within 30 days, even if it's half empty, and we'll give you your money back.",
                 "quote_b": "Opened products can't be returned for hygiene reasons."
               },
@@ -2161,7 +2358,7 @@
                   "rewards",
                   "rewards-faq"
                 ],
-                "reason": "The rewards page states points expire after 12 months, while the rewards-faq page states points never expire \u2014 these are directly incompatible rules about the same policy with no date or archival indicators.",
+                "reason": "The rewards page states points expire 12 months after being earned, while the rewards FAQ states points never expire, which are directly incompatible rules about the same loyalty points program.",
                 "quote_a": "Points run out 12 months after you earn them.",
                 "quote_b": "No, your points are yours for good."
               }
@@ -2171,33 +2368,30 @@
         "run": 1
       },
       {
-        "found": 6,
-        "expected": 7,
+        "found": 7,
+        "expected": 8,
         "missed": 1,
         "false_alarms": 0,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "per_shop": [
           {
             "shop_id": "pets",
             "num_pages": 8,
-            "expected": 2,
-            "found": 2,
+            "expected": 3,
+            "found": 3,
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "faq",
-                "returns"
-              ],
-              [
-                "subscribe",
-                "terms"
-              ]
+            "found_ids": [
+              "pets_return_window",
+              "pets_return_postage",
+              "pets_subscribe_cancel"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -2217,7 +2411,7 @@
                   "faq",
                   "returns"
                 ],
-                "reason": "The FAQ and Returns pages directly contradict each other on who pays return postage \u2014 the customer vs. the company \u2014 for the same situation, with no scope difference.",
+                "reason": "The FAQ and Returns pages directly contradict each other on who pays return postage (customer vs. company) for the same context, and neither page is marked outdated or archived.",
                 "quote_a": "Who pays for the return postage?\nYou do. We suggest using a tracked service.",
                 "quote_b": "Return postage is on us."
               },
@@ -2227,7 +2421,7 @@
                   "subscribe",
                   "terms"
                 ],
-                "reason": "The Subscribe page says customers can cancel up to the day before shipping, while the Terms (dated 3 March 2026) require at least 10 days' notice; although the Terms page has a date, the Subscribe page has no date indicating it is older, so this remains a genuine contradiction.",
+                "reason": "The Subscribe page says cancellation is allowed up to the day before shipping, while the Terms (dated 3 March 2026) require at least 10 days' notice; however, the Subscribe page has no date, so it cannot be confirmed as the older source, making these genuinely incompatible rules on the same subject.",
                 "quote_a": "Skip, pause or stop whenever you like, right up to the day before we ship.",
                 "quote_b": "Repeat orders may be cancelled by giving us no less than 10 days' notice before the next dispatch date."
               }
@@ -2241,23 +2435,15 @@
             "missed": 1,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 1,
-            "found_pairs": [
-              [
-                "delivery",
-                "help"
-              ],
-              [
-                "guarantee",
-                "sofa-care"
-              ]
+            "found_ids": [
+              "furniture_guarantee",
+              "furniture_assembly"
             ],
-            "missed_pairs": [
-              [
-                "mattress",
-                "returns-main"
-              ]
+            "missed_ids": [
+              "furniture_trial"
             ],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
@@ -2278,7 +2464,7 @@
                   "guarantee",
                   "sofa-care"
                 ],
-                "reason": "The guarantee page says sofas are guaranteed for 15 years, while the sofa-care page says the frame is guaranteed for only 5 years \u2014 these are incompatible guarantee terms for the same product.",
+                "reason": "The guarantee page says sofas are guaranteed for 15 years, while the sofa-care page says the frame is guaranteed for only 5 years \u2014 both apply to sofas and directly contradict each other.",
                 "quote_a": "Sofas and beds are guaranteed for 15 years.",
                 "quote_b": "Your frame is guaranteed for 5 years, so register it when it arrives."
               },
@@ -2288,7 +2474,7 @@
                   "returns-eu",
                   "mattress"
                 ],
-                "reason": "The 100-night trial applies to general furniture returns, while the mattress page explicitly offers a different 30-night trial specific to that product, making these intentionally different scopes rather than a contradiction.",
+                "reason": "The 30-night trial applies specifically to the Cloud mattress product, while the 100-night trial referenced on the returns-eu page applies to furniture generally \u2014 these are different products/scopes, not a contradiction.",
                 "quote_a": "This is on top of our 100-night trial.",
                 "quote_b": "Comes with a 10-year guarantee and a 30-night home trial."
               }
@@ -2302,19 +2488,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "promise",
-                "returns"
-              ],
-              [
-                "rewards",
-                "rewards-faq"
-              ]
+            "found_ids": [
+              "skincare_opened_returns",
+              "skincare_rewards_expiry"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -2324,7 +2505,7 @@
                   "promise",
                   "returns"
                 ],
-                "reason": "The promise page explicitly allows returning opened/half-empty products for a refund, while the returns page explicitly prohibits returning opened products for hygiene reasons \u2014 these are incompatible rules for the same subject.",
+                "reason": "The promise page explicitly allows returning half-empty (opened) products within 30 days for a full refund, while the returns page explicitly prohibits returning opened products for hygiene reasons \u2014 these are incompatible rules for the same subject.",
                 "quote_a": "send it back within 30 days, even if it's half empty, and we'll give you your money back.",
                 "quote_b": "Opened products can't be returned for hygiene reasons."
               },
@@ -2334,7 +2515,7 @@
                   "rewards",
                   "rewards-faq"
                 ],
-                "reason": "The rewards page states points expire after 12 months, while the rewards-faq page states points never expire \u2014 these are directly incompatible rules about the same policy with no date or archival indicators.",
+                "reason": "The rewards page states points expire 12 months after earning them, while the rewards FAQ states points never expire \u2014 these are directly incompatible rules about the same loyalty points system with no indication either page is outdated.",
                 "quote_a": "Points run out 12 months after you earn them.",
                 "quote_b": "No, your points are yours for good."
               }
@@ -2344,33 +2525,30 @@
         "run": 2
       },
       {
-        "found": 6,
-        "expected": 7,
+        "found": 7,
+        "expected": 8,
         "missed": 1,
         "false_alarms": 0,
         "wrong_quotes": 0,
+        "not_sorted": 0,
         "per_shop": [
           {
             "shop_id": "pets",
             "num_pages": 8,
-            "expected": 2,
-            "found": 2,
+            "expected": 3,
+            "found": 3,
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "faq",
-                "returns"
-              ],
-              [
-                "subscribe",
-                "terms"
-              ]
+            "found_ids": [
+              "pets_return_window",
+              "pets_return_postage",
+              "pets_subscribe_cancel"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -2390,7 +2568,7 @@
                   "faq",
                   "returns"
                 ],
-                "reason": "The FAQ and Returns pages directly contradict each other on who pays return postage \u2014 the customer vs. the company \u2014 for the same situation, with no scope difference.",
+                "reason": "The FAQ and Returns pages directly contradict each other on who pays return postage (customer vs. company) for the same context, with neither page marked outdated.",
                 "quote_a": "Who pays for the return postage?\nYou do. We suggest using a tracked service.",
                 "quote_b": "Return postage is on us."
               },
@@ -2400,7 +2578,7 @@
                   "subscribe",
                   "terms"
                 ],
-                "reason": "The Subscribe page says customers can cancel up to the day before shipping, while the Terms (dated 3 March 2026) require at least 10 days' notice; although the Terms page has a date, the Subscribe page has no date indicating it is older, so this remains a genuine contradiction.",
+                "reason": "The Subscribe page says subscribers can cancel up to the day before shipping, while the Terms (dated 3 March 2026) require at least 10 days' notice; however, since the Subscribe page carries no date or archival marker, both must be treated as currently active and incompatible rules.",
                 "quote_a": "Skip, pause or stop whenever you like, right up to the day before we ship.",
                 "quote_b": "Repeat orders may be cancelled by giving us no less than 10 days' notice before the next dispatch date."
               }
@@ -2414,23 +2592,15 @@
             "missed": 1,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 1,
-            "found_pairs": [
-              [
-                "delivery",
-                "help"
-              ],
-              [
-                "guarantee",
-                "sofa-care"
-              ]
+            "found_ids": [
+              "furniture_guarantee",
+              "furniture_assembly"
             ],
-            "missed_pairs": [
-              [
-                "mattress",
-                "returns-main"
-              ]
+            "missed_ids": [
+              "furniture_trial"
             ],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
@@ -2451,7 +2621,7 @@
                   "guarantee",
                   "sofa-care"
                 ],
-                "reason": "The guarantee page says sofas are guaranteed for 15 years, while the sofa-care page says the frame is guaranteed for only 5 years \u2014 these are incompatible guarantee terms for the same product.",
+                "reason": "The guarantee page says sofas are guaranteed for 15 years, while the sofa-care page says the frame is guaranteed for only 5 years \u2014 these are incompatible warranty terms for sofa components with no indication either page is outdated.",
                 "quote_a": "Sofas and beds are guaranteed for 15 years.",
                 "quote_b": "Your frame is guaranteed for 5 years, so register it when it arrives."
               },
@@ -2461,7 +2631,7 @@
                   "returns-eu",
                   "mattress"
                 ],
-                "reason": "The 100-night trial applies to general furniture returns, while the mattress page explicitly offers a different 30-night trial specific to that product, making these intentionally different scopes rather than a contradiction.",
+                "reason": "The 30-night trial applies specifically to the Cloud mattress product, while the 100-night trial mentioned on the returns-eu page refers to the general furniture trial \u2014 these are different products/policies and do not conflict.",
                 "quote_a": "This is on top of our 100-night trial.",
                 "quote_b": "Comes with a 10-year guarantee and a 30-night home trial."
               }
@@ -2475,19 +2645,14 @@
             "missed": 0,
             "false_alarms": 0,
             "wrong_quotes": 0,
+            "not_sorted": 0,
             "stale_superseded": 0,
             "scope_splits": 0,
-            "found_pairs": [
-              [
-                "promise",
-                "returns"
-              ],
-              [
-                "rewards",
-                "rewards-faq"
-              ]
+            "found_ids": [
+              "skincare_opened_returns",
+              "skincare_rewards_expiry"
             ],
-            "missed_pairs": [],
+            "missed_ids": [],
             "false_alarm_pairs": [],
             "wrong_quote_details": [],
             "all_findings": [
@@ -2497,7 +2662,7 @@
                   "promise",
                   "returns"
                 ],
-                "reason": "The promise page explicitly allows returning opened/half-empty products for a refund, while the returns page explicitly prohibits returning opened products for hygiene reasons \u2014 these are incompatible rules for the same subject.",
+                "reason": "The promise page explicitly allows returning half-empty (opened) products within 30 days for a refund, while the returns page explicitly prohibits returning opened products for hygiene reasons \u2014 these are incompatible rules for the same subject.",
                 "quote_a": "send it back within 30 days, even if it's half empty, and we'll give you your money back.",
                 "quote_b": "Opened products can't be returned for hygiene reasons."
               },
@@ -2507,7 +2672,7 @@
                   "rewards",
                   "rewards-faq"
                 ],
-                "reason": "The rewards page states points expire after 12 months, while the rewards-faq page states points never expire \u2014 these are directly incompatible rules about the same policy with no date or archival indicators.",
+                "reason": "The rewards page states points expire 12 months after earning them, while the rewards FAQ states points never expire \u2014 these are directly incompatible rules about the same loyalty points program.",
                 "quote_a": "Points run out 12 months after you earn them.",
                 "quote_b": "No, your points are yours for good."
               }
