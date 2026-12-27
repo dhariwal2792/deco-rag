@@ -17,8 +17,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from decorag.audit import audit_corpus, render_audit_summary
-from decorag.ingestion.metadata_extractor import extract_metadata_fast
+from decorag.audit import audit_corpus, extract_audit_metadata, render_audit_summary
 from decorag.providers.embeddings import LocalHashEmbedder, SentenceTransformersEmbedder
 from decorag.providers.neural import NeuralNLIRebuttalDetector
 from decorag.schemas import SourceDocument
@@ -28,16 +27,19 @@ OUT_JSON = Path("results/audit_shop_40_eval.json")
 SAMPLE_SUMMARY_MD = Path("results/audit_shop_sample_summary.md")
 
 
-def _to_source_doc(raw: dict[str, str]) -> SourceDocument:
-    meta = extract_metadata_fast(raw["title"], raw["content"], doc_id=raw["doc_id"])
-    return SourceDocument(
-        doc_id=raw["doc_id"],
-        title=raw["title"],
-        content=meta.cleaned_content,
-        authority=meta.authority,
-        status=meta.status,
-        effective_date=meta.effective_date,
-        scope=meta.scope,
+def _to_source_doc(raw: dict[str, str]) -> tuple[SourceDocument, bool]:
+    meta, has_real_date = extract_audit_metadata(raw["title"], raw["content"], doc_id=raw["doc_id"])
+    return (
+        SourceDocument(
+            doc_id=raw["doc_id"],
+            title=raw["title"],
+            content=meta.cleaned_content,
+            authority=meta.authority,
+            status=meta.status,
+            effective_date=meta.effective_date,
+            scope=meta.scope,
+        ),
+        has_real_date,
     )
 
 
@@ -56,7 +58,10 @@ def _eval_mode(
     per_pair: list[dict[str, Any]] = []
 
     for pair in pairs:
-        docs = [_to_source_doc(pair["doc_a"]), _to_source_doc(pair["doc_b"])]
+        doc_a, real_a = _to_source_doc(pair["doc_a"])
+        doc_b, real_b = _to_source_doc(pair["doc_b"])
+        docs = [doc_a, doc_b]
+        real_date_ids = {d.doc_id for d, r in ((doc_a, real_a), (doc_b, real_b)) if r}
         report = audit_corpus(
             documents=docs,
             embedder=embedder,
@@ -64,6 +69,7 @@ def _eval_mode(
             neural_nli=neural_nli,
             min_cosine=min_cosine,
             rebuttal_threshold=0.55,
+            explicit_date_doc_ids=real_date_ids,
         )
         n_active = report.summary_counts["ACTIVE_CONFLICT"]
         n_stale = report.summary_counts["STALE_SUPERSEDED"]
@@ -179,9 +185,15 @@ def main() -> None:
     # Generate a sample shop-owner summary on the 3 specifically requested cases + 1 archived page
     by_id = {p["pair_id"]: p for p in pairs}
     sample_docs = []
+    sample_real_dates: set[str] = set()
     for pid in ("shop_con_01", "shop_con_02", "shop_clean_01", "shop_clean_16"):
-        sample_docs.append(_to_source_doc(by_id[pid]["doc_a"]))
-        sample_docs.append(_to_source_doc(by_id[pid]["doc_b"]))
+        da, ra = _to_source_doc(by_id[pid]["doc_a"])
+        db, rb = _to_source_doc(by_id[pid]["doc_b"])
+        sample_docs.extend([da, db])
+        if ra:
+            sample_real_dates.add(da.doc_id)
+        if rb:
+            sample_real_dates.add(db.doc_id)
     sample_report = audit_corpus(
         documents=sample_docs,
         embedder=embedder_neural,
@@ -189,6 +201,7 @@ def main() -> None:
         neural_nli=nli_neural,
         min_cosine=0.74,
         rebuttal_threshold=0.55,
+        explicit_date_doc_ids=sample_real_dates,
     )
     SAMPLE_SUMMARY_MD.write_text(render_audit_summary(sample_report), encoding="utf-8")
 

@@ -13,6 +13,7 @@ from rich.table import Table
 from decorag.audit import (
     audit_corpus,
     is_website_url,
+    load_audit_directory,
     load_website_url,
     render_audit_html,
     render_audit_markdown,
@@ -633,6 +634,7 @@ def audit_cmd(
         nli = NeuralNLIRebuttalDetector(nli_model, aggregation=nli_aggregation)
 
     meta_warnings: list[dict[str, object]] = []
+    explicit_date_doc_ids: set[str] | None = None
     report_name = name
     if is_website_url(source):
         console.print(f"[cyan]Reading website pages from {source} (up to {max_pages} pages)...[/cyan]")
@@ -651,6 +653,7 @@ def audit_cmd(
             for x in log
             if x["warnings"]
         ]
+        explicit_date_doc_ids = {str(x["doc_id"]) for x in log if x.get("has_real_date")}
         if report_name is None:
             report_name = source
     else:
@@ -659,7 +662,7 @@ def audit_cmd(
             console.print(f"[bold red]Source not found:[/bold red] {source}")
             raise typer.Exit(code=1)
         if source_path.is_dir():
-            docs, log = load_raw_directory(
+            docs, log, explicit_date_doc_ids = load_audit_directory(
                 source_path, mode=extract_mode, llm=llm if extract_mode == "llm" else None
             )
             meta_warnings = [
@@ -688,6 +691,7 @@ def audit_cmd(
         nli_aggregation=nli_aggregation,
         verify_all_flagged_with_llm=verify_all_llm,
         metadata_warnings=meta_warnings,
+        explicit_date_doc_ids=explicit_date_doc_ids,
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)

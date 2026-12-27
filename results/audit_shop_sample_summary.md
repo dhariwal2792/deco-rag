@@ -1,6 +1,6 @@
 # Policy Check Summary: Northwind Outdoor Shop
 
-Checked **8 pages**. Found **3 contradiction(s) to fix**, **3 outdated page(s) to update**, and **1 region/plan difference(s) that look intentional**.
+Checked **8 pages**. Found **5 contradiction(s) to fix**, **1 outdated page(s) to update**, and **1 region/plan difference(s) that look intentional**.
 
 ## Fix These First (Pages That Disagree)
 
@@ -19,11 +19,19 @@ Checked **8 pages**. Found **3 contradiction(s) to fix**, **3 outdated page(s) t
    - Page 2 says: "For orders shipped to the United States (US), customers may return unused items within 30 days of delivery; original outbound shipping charges are..."
    - **What to do:** Pick the rule you want customers to follow and update the other page so both match.
 
+4. **Shipping and Returns Guide** vs. **EU Returns Policy**
+   - Page 1 says: "If you are not satisfied with your purchase, we accept returns of unused items within 60 days of delivery for a full refund to your original payment method."
+   - Page 2 says: "For orders shipped to the European Union (EU), customers have a 14-day statutory right of withdrawal with a full refund including standard outbound shipping."
+   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.
+
+5. **Returns Policy** vs. **EU Returns Policy**
+   - Page 1 says: "Customers may return any unused item in its original condition within 30 days of delivery for a full refund to the original payment method."
+   - Page 2 says: "For orders shipped to the European Union (EU), customers have a 14-day statutory right of withdrawal with a full refund including standard outbound shipping."
+   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.
+
 ## Outdated Pages to Archive or Update
 
 1. **DEPRECATED 2022 Shipping Policy Archive** looks older than **Current Shipping Policy (2026)** — remove or update the older page so shoppers don't see old terms.
-2. **Shipping and Returns Guide** looks older than **EU Returns Policy** — remove or update the older page so shoppers don't see old terms.
-3. **Returns Policy** looks older than **EU Returns Policy** — remove or update the older page so shoppers don't see old terms.
 
 ## Different Rules That Look OK (Region or Plan Specific)
 

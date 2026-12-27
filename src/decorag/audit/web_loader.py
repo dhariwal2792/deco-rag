@@ -13,7 +13,7 @@ from urllib.parse import urldefrag, urljoin, urlparse
 
 import httpx
 
-from decorag.ingestion.metadata_extractor import extract_metadata_fast, extract_metadata_llm
+from decorag.audit.audit_rules import extract_audit_metadata
 from decorag.providers.llm import BaseLLM
 from decorag.schemas import SourceDocument
 
@@ -49,6 +49,7 @@ class _CleanHTMLParser(HTMLParser):
 
     _SKIP_TAGS = frozenset({"script", "style", "noscript", "svg", "nav", "footer", "aside", "form"})
     _BLOCK_TAGS = frozenset({"p", "div", "li", "tr", "br", "section", "article", "dt", "dd"})
+    _CELL_TAGS = frozenset({"td", "th"})
     _HEADING_TAGS = frozenset({"h1", "h2", "h3"})
 
     def __init__(self) -> None:
@@ -81,6 +82,8 @@ class _CleanHTMLParser(HTMLParser):
             self._heading_buf = []
         elif t in self._BLOCK_TAGS:
             self.chunks.append("\n")
+        elif t in self._CELL_TAGS:
+            self.chunks.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
@@ -102,6 +105,8 @@ class _CleanHTMLParser(HTMLParser):
             self._heading_buf = []
         elif t in self._BLOCK_TAGS:
             self.chunks.append("\n")
+        elif t in self._CELL_TAGS:
+            self.chunks.append(" ")
 
     def handle_data(self, data: str) -> None:
         if self._skip_depth > 0:
@@ -139,6 +144,10 @@ def is_website_url(source: str) -> bool:
     return parsed.scheme.lower() in ("http", "https") and bool(parsed.netloc)
 
 
+def _strip_www(host: str) -> str:
+    return host.lower().strip().removeprefix("www.")
+
+
 def _url_slug(url: str) -> str:
     parsed = urlparse(url)
     path = parsed.path.strip("/") or "home"
@@ -173,10 +182,8 @@ def _split_single_page_sections(
         m = re.match(r"^#{2,3}\s+(.+)", sec)
         sec_title = m.group(1).strip() if m else f"{title} (Section {idx})"
         doc_id = f"{base_slug}_sec{idx}"
-        meta = (
-            extract_metadata_llm(sec_title, sec, llm, doc_id=doc_id)
-            if (mode == "llm" and llm is not None)
-            else extract_metadata_fast(sec_title, sec, doc_id=doc_id)
+        meta, has_real_date = extract_audit_metadata(
+            sec_title, sec, doc_id=doc_id, mode=mode, llm=llm
         )
         docs.append(
             SourceDocument(
@@ -196,7 +203,8 @@ def _split_single_page_sections(
                 "title": sec_title,
                 "status": meta.status.value,
                 "authority": meta.authority.name,
-                "effective_date": meta.effective_date.isoformat(),
+                "effective_date": meta.effective_date.isoformat() if has_real_date else None,
+                "has_real_date": has_real_date,
                 "scope": meta.scope.model_dump(exclude_none=True),
                 "confidence": meta.confidence,
                 "warnings": meta.warnings,
@@ -217,6 +225,7 @@ def load_website_url(
     """Fetch a website URL and same-host linked pages into structured `SourceDocument`s."""
     start_url = urldefrag(url.strip())[0]
     root_host = urlparse(start_url).netloc.lower()
+    allowed_canonical_hosts: set[str] = {_strip_www(root_host)}
     if not is_website_url(start_url):
         raise ValueError(f"Not a valid http(s) URL: {url}")
 
@@ -254,6 +263,9 @@ def load_website_url(
 
             final_url = urldefrag(str(resp.url))[0]
             visited.add(final_url)
+            final_host = urlparse(final_url).netloc.lower()
+            if current == start_url and final_host:
+                allowed_canonical_hosts.add(_strip_www(final_host))
 
             if "text/plain" in ctype or "text/markdown" in ctype:
                 text = resp.text.strip()
@@ -279,7 +291,7 @@ def load_website_url(
                     p_nxt = urlparse(nxt)
                     if p_nxt.scheme.lower() not in ("http", "https"):
                         continue
-                    if p_nxt.netloc.lower() != root_host:
+                    if _strip_www(p_nxt.netloc.lower()) not in allowed_canonical_hosts:
                         continue
                     if any(p_nxt.path.lower().endswith(ext) for ext in _SKIP_EXTENSIONS):
                         continue
@@ -316,10 +328,8 @@ def load_website_url(
             doc_id = f"{doc_id}_{idx}"
         seen_ids.add(doc_id)
 
-        meta = (
-            extract_metadata_llm(title, text, llm, doc_id=doc_id)
-            if (mode == "llm" and llm is not None)
-            else extract_metadata_fast(title, text, doc_id=doc_id)
+        meta, has_real_date = extract_audit_metadata(
+            title, text, doc_id=doc_id, mode=mode, llm=llm
         )
         docs.append(
             SourceDocument(
@@ -339,7 +349,8 @@ def load_website_url(
                 "title": title,
                 "status": meta.status.value,
                 "authority": meta.authority.name,
-                "effective_date": meta.effective_date.isoformat(),
+                "effective_date": meta.effective_date.isoformat() if has_real_date else None,
+                "has_real_date": has_real_date,
                 "scope": meta.scope.model_dump(exclude_none=True),
                 "confidence": meta.confidence,
                 "warnings": meta.warnings,

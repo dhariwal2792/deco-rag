@@ -11,6 +11,9 @@ from typer.testing import CliRunner
 
 from decorag.audit import (
     audit_corpus,
+    compute_audit_rebuttal_score,
+    extract_audit_metadata,
+    extract_contextual_numbers,
     is_website_url,
     load_website_url,
     render_audit_html,
@@ -259,3 +262,264 @@ def test_shop_40_benchmark_structure() -> None:
     assert "returns_window_30_vs_60" in cats
     assert "warranty_2year_vs_lifetime" in cats
     assert "eu_vs_us_returns_both_correct" in cats
+
+
+def test_audit_only_calls_page_older_with_both_real_dates_or_archived() -> None:
+    # 1. Different guessed authority ("Legal Terms" vs "FAQ") with NO dates -> ACTIVE_CONFLICT, not older!
+    m_terms, d_terms = extract_audit_metadata(
+        "Terms of Service Returns",
+        "# Terms of Service Returns\nCustomers may return unused items within 30 days of delivery.",
+        doc_id="terms_returns",
+    )
+    m_faq, d_faq = extract_audit_metadata(
+        "Returns FAQ",
+        "# Returns FAQ\nCustomers may return unused items within 60 days of delivery.",
+        doc_id="returns_faq",
+    )
+    assert not d_terms and not d_faq
+    docs_no_dates = [
+        SourceDocument(
+            doc_id="terms_returns",
+            title="Terms of Service Returns",
+            content=m_terms.cleaned_content,
+            authority=m_terms.authority,
+            status=m_terms.status,
+            effective_date=m_terms.effective_date,
+            scope=m_terms.scope,
+        ),
+        SourceDocument(
+            doc_id="returns_faq",
+            title="Returns FAQ",
+            content=m_faq.cleaned_content,
+            authority=m_faq.authority,
+            status=m_faq.status,
+            effective_date=m_faq.effective_date,
+            scope=m_faq.scope,
+        ),
+    ]
+    rep1 = audit_corpus(
+        docs_no_dates,
+        embedder=LocalHashEmbedder(dim=384),
+        min_cosine=0.15,
+        explicit_date_doc_ids=set(),
+    )
+    assert rep1.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep1.summary_counts["STALE_SUPERSEDED"] == 0
+
+    # 2. Only ONE page has a real date (2026) and the other has the default date (2025-01-01) -> ACTIVE_CONFLICT!
+    m_dated, d_dated = extract_audit_metadata(
+        "Returns Policy",
+        "# Returns Policy\nEffective 2026-01-01. Customers may return unused items within 30 days of delivery.",
+        doc_id="returns_2026",
+    )
+    assert d_dated is True
+    doc_dated = SourceDocument(
+        doc_id="returns_2026",
+        title="Returns Policy",
+        content=m_dated.cleaned_content,
+        authority=m_dated.authority,
+        status=m_dated.status,
+        effective_date=m_dated.effective_date,
+        scope=m_dated.scope,
+    )
+    rep2 = audit_corpus(
+        [doc_dated, docs_no_dates[1]],
+        embedder=LocalHashEmbedder(dim=384),
+        min_cosine=0.15,
+        explicit_date_doc_ids={"returns_2026"},
+    )
+    assert rep2.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep2.summary_counts["STALE_SUPERSEDED"] == 0
+
+    # 3. BOTH pages have real dates (2024 vs 2026) -> STALE_SUPERSEDED!
+    m_old, d_old = extract_audit_metadata(
+        "Returns Policy (2024)",
+        "# Returns Policy (2024)\nEffective 2024-01-01. Customers may return unused items within 60 days of delivery.",
+        doc_id="returns_2024",
+    )
+    assert d_old is True
+    doc_old = SourceDocument(
+        doc_id="returns_2024",
+        title="Returns Policy (2024)",
+        content=m_old.cleaned_content,
+        authority=m_old.authority,
+        status=m_old.status,
+        effective_date=m_old.effective_date,
+        scope=m_old.scope,
+    )
+    rep3 = audit_corpus(
+        [doc_dated, doc_old],
+        embedder=LocalHashEmbedder(dim=384),
+        min_cosine=0.15,
+        explicit_date_doc_ids={"returns_2026", "returns_2024"},
+    )
+    assert rep3.summary_counts["STALE_SUPERSEDED"] == 1
+    assert rep3.summary_counts["ACTIVE_CONFLICT"] == 0
+
+    # 4. One page marked archived/deprecated (even without dates) -> STALE_SUPERSEDED!
+    m_arch, _ = extract_audit_metadata(
+        "Archived Returns Policy",
+        "# Archived Returns Policy\nARCHIVED: Customers may return unused items within 60 days of delivery.",
+        doc_id="returns_arch",
+    )
+    assert m_arch.status == DocumentStatus.DEPRECATED
+    doc_arch = SourceDocument(
+        doc_id="returns_arch",
+        title="Archived Returns Policy",
+        content=m_arch.cleaned_content,
+        authority=m_arch.authority,
+        status=m_arch.status,
+        effective_date=m_arch.effective_date,
+        scope=m_arch.scope,
+    )
+    rep4 = audit_corpus(
+        [docs_no_dates[0], doc_arch],
+        embedder=LocalHashEmbedder(dim=384),
+        min_cosine=0.15,
+        explicit_date_doc_ids=set(),
+    )
+    assert rep4.summary_counts["STALE_SUPERSEDED"] == 1
+    assert rep4.summary_counts["ACTIVE_CONFLICT"] == 0
+
+
+def test_audit_region_ignores_contact_us_and_email_us() -> None:
+    for doc_id, title, body in [
+        ("contact_us", "Contact us", "Please contact us anytime for order support."),
+        ("help_page", "Customer Support", "Need help with returns? Simply email us at help@shop.example."),
+        ("contact-us", "CONTACT US", "CONTACT US or EMAIL US Monday through Friday."),
+        ("about_us", "ABOUT US", "Shop with us and let us know what you think."),
+    ]:
+        meta, _ = extract_audit_metadata(title, body, doc_id=doc_id)
+        assert meta.scope.region is None, f"False US region on {title!r}: {meta.scope}"
+
+    # Real US regional pages still resolve to US
+    meta_us, _ = extract_audit_metadata(
+        "US Returns Policy",
+        "Orders shipped to the United States may be returned within 30 days.",
+        doc_id="us_returns",
+    )
+    assert meta_us.scope.region == "US"
+
+
+def test_audit_contextual_numbers_compare_by_attribute() -> None:
+    # 1. Catch 30 vs 60 day returns EVEN WHEN both pages also say 5 days for refunds
+    d1 = SourceDocument(
+        doc_id="p1",
+        title="Returns Policy",
+        content="Customers may return unused items within 30 days of delivery. Refunds are issued within 5 business days.",
+    )
+    d2 = SourceDocument(
+        doc_id="p2",
+        title="Returns Guide",
+        content="Customers may return unused items within 60 days of delivery. Refunds are issued within 5 business days.",
+    )
+    n1 = extract_contextual_numbers(d1.content, title=d1.title)
+    n2 = extract_contextual_numbers(d2.content, title=d2.title)
+    assert n1["return_window"] == {30.0} and n1["refund_time"] == {5.0}
+    assert n2["return_window"] == {60.0} and n2["refund_time"] == {5.0}
+
+    rep_clash = audit_corpus(
+        [d1, d2],
+        embedder=LocalHashEmbedder(dim=384),
+        min_cosine=0.15,
+        explicit_date_doc_ids=set(),
+    )
+    assert rep_clash.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert "return_window" in rep_clash.findings[0].reason
+
+    # 2. Do NOT flag a 30-day return window against a 3-day refund time (even if NLI scores high!)
+    d_ret = SourceDocument(
+        doc_id="ret",
+        title="Returns Policy",
+        content="Customers may return unused items within 30 days of delivery for a full refund.",
+    )
+    d_ref = SourceDocument(
+        doc_id="ref",
+        title="Refund Processing",
+        content="Once your returned package arrives, refunds are issued back to your card within 3 business days.",
+    )
+
+    class _AggressiveDummyNLI:
+        def contradiction_probs(self, pairs: list[tuple[str, str]], **_: object) -> list[float]:
+            return [0.95 for _ in pairs]
+
+    rep_diff = audit_corpus(
+        [d_ret, d_ref],
+        embedder=LocalHashEmbedder(dim=384),
+        neural_nli=_AggressiveDummyNLI(),
+        min_cosine=0.10,
+        explicit_date_doc_ids=set(),
+    )
+    assert rep_diff.summary_counts["ACTIVE_CONFLICT"] == 0
+
+    # 3. Catch 2-year vs lifetime warranty, and agree on 2-year vs 24-month warranty
+    from decorag.schemas import EvidenceChunk
+
+    c_2y = EvidenceChunk(
+        chunk_id="c1", doc_id="w1", title="Warranty",
+        text="Every backpack includes a 2-year limited warranty against defects.", chunk_index=0,
+    )
+    c_life = EvidenceChunk(
+        chunk_id="c2", doc_id="w2", title="Guarantee",
+        text="Every backpack includes a lifetime warranty against defects.", chunk_index=0,
+    )
+    c_24m = EvidenceChunk(
+        chunk_id="c3", doc_id="w3", title="Support",
+        text="Every backpack includes a 24-month warranty against defects.", chunk_index=0,
+    )
+    score_clash, reason_clash, _ = compute_audit_rebuttal_score(c_2y, c_life)
+    assert score_clash >= 0.55 and "warranty_duration" in reason_clash
+    score_agree, _, _ = compute_audit_rebuttal_score(c_2y, c_24m)
+    assert score_agree == 0.0
+
+
+def test_web_loader_follows_www_redirect_and_spaces_table_cells() -> None:
+    pages = {
+        "https://www.shop.example/": (
+            "<html><head><title>Shop Home</title></head><body>"
+            "<nav><a href='/returns'>Returns</a><a href='https://other.example/x'>External</a></nav>"
+            "<h1>Welcome</h1>"
+            "<table><tr><th>Plan</th><th>Return Window</th></tr>"
+            "<tr><td>Standard</td><td>30 days</td></tr></table>"
+            "</body></html>"
+        ),
+        "https://www.shop.example/returns": (
+            "<html><head><title>Returns Policy</title></head><body>"
+            "<h1>Returns Policy</h1>"
+            "<p>Unused items may be returned within 60 days of delivery for a full refund.</p>"
+            "</body></html>"
+        ),
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url in ("https://shop.example", "https://shop.example/"):
+            return httpx.Response(301, headers={"location": "https://www.shop.example/"})
+        body = pages.get(url)
+        if body is None:
+            return httpx.Response(404, text="Not found")
+        return httpx.Response(200, headers={"content-type": "text/html; charset=utf-8"}, text=body)
+
+    with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True) as client:
+        docs, _ = load_website_url("https://shop.example/", max_pages=10, client=client)
+
+    assert len(docs) == 2
+    home_doc = next(d for d in docs if "Welcome" in d.title or "www.shop.example/" in d.title)
+    assert "Plan Return Window" in home_doc.content
+    assert "Standard 30 days" in home_doc.content
+    assert "PlanReturn" not in home_doc.content
+    assert "Standard30" not in home_doc.content
+
+
+def test_whole_shops_5_benchmark_structure_and_smoke() -> None:
+    bench_path = Path("data/benchmarks/audit_whole_shops_5.json")
+    data = json.loads(bench_path.read_text(encoding="utf-8"))
+    shops = data["shops"]
+    assert len(shops) == 5
+    for shop in shops:
+        assert 8 <= len(shop["pages"]) <= 12
+    # Smoke-run the clean control shop to verify zero crashes and CONTACT US doesn't become region=US
+    clean_shop = next(s for s in shops if len(s["expected_contradictions"]) == 0)
+    contact_page = next(p for p in clean_shop["pages"] if p["doc_id"] == "contact_us")
+    meta, _ = extract_audit_metadata(contact_page["title"], contact_page["content"], doc_id=contact_page["doc_id"])
+    assert meta.scope.region is None
