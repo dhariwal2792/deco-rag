@@ -16,6 +16,11 @@ from typing import Any
 
 import numpy as np
 
+from decorag.audit.audit_rules import (
+    audit_supersedes,
+    compute_audit_rebuttal_score,
+    doc_has_real_date,
+)
 from decorag.ingestion.parser import parse_document_structured
 from decorag.providers.embeddings import BaseEmbedder
 from decorag.providers.llm import BaseLLM
@@ -166,6 +171,8 @@ def audit_corpus(
     verify_all_flagged_with_llm: bool = False,
     verify_metadata_consistency: bool = False,
     metadata_warnings: list[dict[str, Any]] | None = None,
+    shop_rules: bool = False,
+    explicit_date_doc_ids: set[str] | None = None,
 ) -> CorpusAuditReport:
     """Run offline conflict, supersession, and scope-split audit across an entire document corpus."""
     t0 = time.perf_counter()
@@ -248,6 +255,11 @@ def audit_corpus(
 
     # 2b. Optional opt-in self-defending metadata-content consistency check + doc-level citation map
     doc_full_texts: dict[str, str] = {doc.doc_id: f"{doc.title}\n{doc.content}" for doc in documents}
+    real_date_doc_ids: set[str] = (
+        set(explicit_date_doc_ids)
+        if explicit_date_doc_ids is not None
+        else {doc.doc_id for doc in documents if doc_has_real_date(doc)}
+    )
     all_warnings: list[dict[str, Any]] = list(metadata_warnings or [])
     effective_chunks: list[EvidenceChunk] = []
     warned_docs: set[str] = set()
@@ -262,12 +274,16 @@ def audit_corpus(
                 continue
         effective_chunks.append(ch)
 
-    # 3. Classify each detected clash using SPODEG partial order and deduplicate by (doc_pair, type)
+    # 3. Classify each detected clash using SPODEG partial order (default) or shop-audit rules (opt-in)
     best_by_doc_pair: dict[tuple[str, str, str], AuditFinding] = {}
     for i, j, sim in candidate_pairs:
         ei, ej = effective_chunks[i], effective_chunks[j]
-        sym_score, sym_reason = compute_rebuttal_score(ei, ej)
-        nli_prob = nli_scores.get((i, j), 0.0)
+        if shop_rules:
+            sym_score, sym_reason, disjoint_typed_slots = compute_audit_rebuttal_score(ei, ej)
+            nli_prob = 0.0 if disjoint_typed_slots else nli_scores.get((i, j), 0.0)
+        else:
+            sym_score, sym_reason = compute_rebuttal_score(ei, ej)
+            nli_prob = nli_scores.get((i, j), 0.0)
         c_score = max(sym_score, nli_prob)
 
         reason_parts = []
@@ -292,19 +308,34 @@ def audit_corpus(
         if c_score < rebuttal_threshold:
             continue
 
+        if shop_rules:
+            sup_ij, sup_why_ij = audit_supersedes(ei, ej, real_date_doc_ids=real_date_doc_ids)
+            sup_ji, sup_why_ji = audit_supersedes(ej, ei, real_date_doc_ids=real_date_doc_ids)
+        else:
+            sup_ij, sup_why_ij = dominates(ei, ej), ""
+            sup_ji, sup_why_ji = dominates(ej, ei), ""
+
         if is_scoped_delegation(ei, ej, doc_texts=doc_full_texts):
             ftype, sev = "SCOPE_SPLIT", "LOW"
             winner, loser = ei, ej
             reason_parts.append("scoped_delegation")
             rec = f"Explicit scoped delegation detected between '{ei.doc_id}' ({_scope_dict(ei)}) and '{ej.doc_id}' ({_scope_dict(ej)}); preserve both scope branches."
-        elif dominates(ei, ej):
+        elif sup_ij:
             ftype, sev = "STALE_SUPERSEDED", "MEDIUM"
             winner, loser = ei, ej
-            rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
-        elif dominates(ej, ei):
+            if shop_rules:
+                reason_parts.append(sup_why_ij)
+                rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}) which is superseded by '{winner.doc_id}' ({sup_why_ij})."
+            else:
+                rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
+        elif sup_ji:
             ftype, sev = "STALE_SUPERSEDED", "MEDIUM"
             winner, loser = ej, ei
-            rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
+            if shop_rules:
+                reason_parts.append(sup_why_ji)
+                rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}) which is superseded by '{winner.doc_id}' ({sup_why_ji})."
+            else:
+                rec = f"Archive or update '{loser.doc_id}' ({loser.status.value}, {loser.authority.name}) which is superseded by '{winner.doc_id}'."
         elif (
             ei.scope.is_disjoint_from(ej.scope)
             and ei.status == DocumentStatus.ACTIVE
@@ -316,7 +347,11 @@ def audit_corpus(
         elif ei.status == DocumentStatus.ACTIVE and ej.status == DocumentStatus.ACTIVE:
             ftype, sev = "ACTIVE_CONFLICT", "HIGH"
             winner, loser = ei, ej
-            rec = f"Escalate to policy owners to reconcile active equal-authority contradiction between '{ei.doc_id}' and '{ej.doc_id}'."
+            rec = (
+                f"Escalate to policy owners to reconcile active contradiction between '{ei.doc_id}' and '{ej.doc_id}'."
+                if shop_rules
+                else f"Escalate to policy owners to reconcile active equal-authority contradiction between '{ei.doc_id}' and '{ej.doc_id}'."
+            )
         else:
             continue
 
@@ -361,6 +396,77 @@ def audit_corpus(
         findings=findings,
         metadata_warnings=all_warnings,
     )
+
+
+def _short_quote(text: str, limit: int = 160) -> str:
+    clean = " ".join(text.split()).strip()
+    if clean.startswith("[") and "] " in clean[:120]:
+        clean = clean.split("] ", 1)[1].strip()
+    if len(clean) <= limit:
+        return clean
+    cut = clean[:limit].rsplit(" ", 1)[0]
+    return f"{cut}..."
+
+
+def _format_scope_label(scope: dict[str, Any]) -> str:
+    parts = [f"{k}={v}" for k, v in scope.items() if k != "scope" and v]
+    return ", ".join(parts) if parts else "all customers"
+
+
+def render_audit_summary(report: CorpusAuditReport) -> str:
+    """Render a short, plain-English audit summary written for a shop or site owner."""
+    conflicts = [f for f in report.findings if f.finding_type == "ACTIVE_CONFLICT"]
+    outdated = [f for f in report.findings if f.finding_type == "STALE_SUPERSEDED"]
+    regional = [f for f in report.findings if f.finding_type == "SCOPE_SPLIT"]
+
+    lines = [
+        f"# Policy Check Summary: {report.corpus_name}",
+        "",
+        (
+            f"Checked **{report.total_docs} pages**. "
+            f"Found **{len(conflicts)} contradiction(s) to fix**, "
+            f"**{len(outdated)} outdated page(s) to update**, and "
+            f"**{len(regional)} region/plan difference(s) that look intentional**."
+        ),
+        "",
+    ]
+
+    if not conflicts and not outdated and not regional:
+        lines.append("Everything looks consistent — no conflicting rules were found.")
+        return "\n".join(lines)
+
+    if conflicts:
+        lines.extend(["## Fix These First (Pages That Disagree)", ""])
+        for idx, f in enumerate(conflicts, start=1):
+            lines.extend(
+                [
+                    f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}**",
+                    f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
+                    f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
+                    "   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.",
+                    "",
+                ]
+            )
+    else:
+        lines.extend(["## Contradictions to Fix", "", "None found.", ""])
+
+    if outdated:
+        lines.extend(["## Outdated Pages to Archive or Update", ""])
+        for idx, f in enumerate(outdated, start=1):
+            lines.append(
+                f"{idx}. **{f.doc_b_title}** looks older than **{f.doc_a_title}** — remove or update the older page so shoppers don't see old terms."
+            )
+        lines.append("")
+
+    if regional:
+        lines.extend(["## Different Rules That Look OK (Region or Plan Specific)", ""])
+        for idx, f in enumerate(regional, start=1):
+            lines.append(
+                f"{idx}. **{f.doc_a_title}** ({_format_scope_label(f.scope_a)}) vs. **{f.doc_b_title}** ({_format_scope_label(f.scope_b)}) — different rules for different regions/plans; just check that both are clearly labeled."
+            )
+        lines.append("")
+
+    return "\n".join(lines).strip() + "\n"
 
 
 def render_audit_markdown(report: CorpusAuditReport) -> str:

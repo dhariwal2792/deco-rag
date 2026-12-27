@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
+
+import pytest
+
 from benchmarks.realconflict.eval_harness import score_predictions
 from benchmarks.realconflict.schema import (
     CONFLICT_TO_ACTION,
@@ -422,7 +426,13 @@ def test_conditional_zero_risk_loophole_closed_and_carbon_fixes() -> None:
     )
     assert m_draft2.status == DocumentStatus.DRAFT
 
-    # 5. run_v12_full_a100 must be safely importable outside Colab
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("torch") is None,
+    reason="torch is not installed (optional [local-ml] extra)",
+)
+def test_run_v12_full_a100_importable_outside_colab() -> None:
+    """run_v12_full_a100 must be safely importable outside Colab when torch is available."""
     import benchmarks.realconflict.run_v12_full_a100 as _mod_v12  # noqa: F401
 
 

@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package (plain install + dev test tools, no torch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run pytest
+        run: pytest -v
+
+      - name: Run ruff on audit & CLI
+        run: ruff check src/decorag/audit/ src/decorag/cli.py tests/test_audit_and_extractor.py scripts/eval_audit_shop_40.py scripts/eval_audit_whole_shops_5.py

@@ -1,0 +1,647 @@
+{
+  "benchmark": "audit_shop_40",
+  "version": "1.0",
+  "description": "40 realistic online-shop policy pairs (20 genuine contradictions, 20 clean pairs) for evaluating `decorag audit` without test-set tuning.",
+  "pairs": [
+    {
+      "pair_id": "shop_con_01",
+      "is_contradiction": true,
+      "category": "returns_window_30_vs_60",
+      "note": "30-day vs 60-day return window on standard orders.",
+      "doc_a": {
+        "doc_id": "returns_policy",
+        "title": "Returns Policy",
+        "content": "# Returns Policy\nCustomers may return any unused item in its original condition within 30 days of delivery for a full refund to the original payment method."
+      },
+      "doc_b": {
+        "doc_id": "shipping_returns_guide",
+        "title": "Shipping and Returns Guide",
+        "content": "# Shipping and Returns Guide\nIf you are not satisfied with your purchase, we accept returns of unused items within 60 days of delivery for a full refund to your original payment method."
+      }
+    },
+    {
+      "pair_id": "shop_con_02",
+      "is_contradiction": true,
+      "category": "warranty_2year_vs_lifetime",
+      "note": "2-year limited warranty vs lifetime warranty on the same backpacks.",
+      "doc_a": {
+        "doc_id": "product_warranty",
+        "title": "Product Warranty",
+        "content": "# Product Warranty\nEvery backpack we sell is covered by a 2-year limited warranty against defects in zippers, seams, and hardware under normal use."
+      },
+      "doc_b": {
+        "doc_id": "quality_guarantee",
+        "title": "Our Quality Guarantee",
+        "content": "# Our Quality Guarantee\nWe stand behind every backpack we sell with a lifetime warranty covering defects in zippers, seams, and hardware for as long as you own the bag."
+      }
+    },
+    {
+      "pair_id": "shop_con_03",
+      "is_contradiction": true,
+      "category": "free_shipping_threshold",
+      "note": "Free standard shipping at $50 vs $75.",
+      "doc_a": {
+        "doc_id": "shipping_policy",
+        "title": "Shipping Policy",
+        "content": "# Shipping Policy\nStandard ground shipping is free on all domestic orders of $50 or more. Orders under $50 ship for a flat rate of $7."
+      },
+      "doc_b": {
+        "doc_id": "delivery_info",
+        "title": "Delivery Information",
+        "content": "# Delivery Information\nFree standard ground shipping applies automatically at checkout when your domestic order reaches $75 or more. Orders below $75 carry a $7 shipping charge."
+      }
+    },
+    {
+      "pair_id": "shop_con_04",
+      "is_contradiction": true,
+      "category": "restocking_fee",
+      "note": "0% restocking fee vs 15% restocking fee on opened electronics.",
+      "doc_a": {
+        "doc_id": "electronics_returns",
+        "title": "Electronics Returns",
+        "content": "# Electronics Returns\nOpened headphones and portable speakers can be returned within 30 days with a 0% restocking fee as long as all cables and accessories are included."
+      },
+      "doc_b": {
+        "doc_id": "store_return_terms",
+        "title": "Store Return Terms",
+        "content": "# Store Return Terms\nReturned electronics such as headphones and portable speakers whose packaging has been opened are subject to a 15% restocking fee deducted from your refund."
+      }
+    },
+    {
+      "pair_id": "shop_con_05",
+      "is_contradiction": true,
+      "category": "return_shipping_cost",
+      "note": "Free prepaid return label vs customer pays return postage.",
+      "doc_a": {
+        "doc_id": "returns_portal",
+        "title": "Returns and Exchanges",
+        "content": "# Returns and Exchanges\nReturn shipping is free on all domestic returns. We email you a free prepaid return shipping label as soon as you start a return."
+      },
+      "doc_b": {
+        "doc_id": "return_postage_policy",
+        "title": "Return Postage Policy",
+        "content": "# Return Postage Policy\nWe do not provide prepaid return labels for non-defective items. Customers are responsible for paying all return shipping costs back to our warehouse."
+      }
+    },
+    {
+      "pair_id": "shop_con_06",
+      "is_contradiction": true,
+      "category": "sale_items_returnable",
+      "note": "Sale items are final sale vs eligible for returns.",
+      "doc_a": {
+        "doc_id": "clearance_terms",
+        "title": "Sale and Clearance Terms",
+        "content": "# Sale and Clearance Terms\nAll discounted and seasonal sale items are final sale and cannot be returned or exchanged for a refund or store credit."
+      },
+      "doc_b": {
+        "doc_id": "return_eligibility",
+        "title": "Return Eligibility",
+        "content": "# Return Eligibility\nAll merchandise purchased from our store, including discounted and seasonal sale items, is eligible for return or exchange within 30 days of delivery."
+      }
+    },
+    {
+      "pair_id": "shop_con_07",
+      "is_contradiction": true,
+      "category": "refund_processing_days",
+      "note": "Refunds issued within 3 business days vs 14 business days.",
+      "doc_a": {
+        "doc_id": "refund_timeline",
+        "title": "Refund Timeline",
+        "content": "# Refund Timeline\nOnce our warehouse receives and inspects your return, refunds are issued back to your original payment method within 3 days."
+      },
+      "doc_b": {
+        "doc_id": "billing_refunds",
+        "title": "Billing and Refunds",
+        "content": "# Billing and Refunds\nAfter your returned package arrives at our warehouse, please allow 14 days for inspection and for your refund to be issued to your original payment method."
+      }
+    },
+    {
+      "pair_id": "shop_con_08",
+      "is_contradiction": true,
+      "category": "order_cancellation_window",
+      "note": "Order cancellation allowed within 1 hour vs 24 hours.",
+      "doc_a": {
+        "doc_id": "order_cancellations",
+        "title": "Order Cancellations",
+        "content": "# Order Cancellations\nBecause our warehouse packs orders quickly, you can only cancel an order within 1 hour of placing it."
+      },
+      "doc_b": {
+        "doc_id": "order_changes",
+        "title": "Changing or Canceling an Order",
+        "content": "# Changing or Canceling an Order\nYou may cancel your order free of charge at any time within 24 hours of placing it by contacting customer care."
+      }
+    },
+    {
+      "pair_id": "shop_con_09",
+      "is_contradiction": true,
+      "category": "price_match_guarantee",
+      "note": "Price matching offered vs explicitly not offered.",
+      "doc_a": {
+        "doc_id": "price_match_policy",
+        "title": "Price Match Policy",
+        "content": "# Price Match Policy\nWe offer a price match guarantee on identical in-stock items sold by authorized national retailers within 14 days of purchase."
+      },
+      "doc_b": {
+        "doc_id": "pricing_policy",
+        "title": "Pricing Policy",
+        "content": "# Pricing Policy\nWe do not offer price matching against other retailers and we do not provide post-purchase price adjustments."
+      }
+    },
+    {
+      "pair_id": "shop_con_10",
+      "is_contradiction": true,
+      "category": "gift_card_expiration",
+      "note": "Gift cards never expire vs expire after 12 months.",
+      "doc_a": {
+        "doc_id": "gift_cards",
+        "title": "Gift Card Policy",
+        "content": "# Gift Card Policy\nDigital and physical store gift cards never expire and carry no inactivity fees."
+      },
+      "doc_b": {
+        "doc_id": "vouchers_and_gift_cards",
+        "title": "Vouchers and Gift Cards",
+        "content": "# Vouchers and Gift Cards\nAll store gift cards expire 12 months from the original date of issue if the balance has not been redeemed."
+      }
+    },
+    {
+      "pair_id": "shop_con_11",
+      "is_contradiction": true,
+      "category": "promo_code_stacking",
+      "note": "Stacking up to two promo codes allowed vs only one code per order.",
+      "doc_a": {
+        "doc_id": "promotions_policy",
+        "title": "Promotions and Discounts",
+        "content": "# Promotions and Discounts\nShoppers may stack up to two promotional discount codes on a single order during checkout."
+      },
+      "doc_b": {
+        "doc_id": "checkout_discount_rules",
+        "title": "Checkout Discount Rules",
+        "content": "# Checkout Discount Rules\nOnly one promotional discount code may be used per order; promo codes cannot be combined or stacked at checkout."
+      }
+    },
+    {
+      "pair_id": "shop_con_12",
+      "is_contradiction": true,
+      "category": "loyalty_points_expiry",
+      "note": "Loyalty points expire after 180 days vs 365 days of inactivity.",
+      "doc_a": {
+        "doc_id": "rewards_rules",
+        "title": "Rewards Program Rules",
+        "content": "# Rewards Program Rules\nUnused loyalty points expire automatically after 180 days without a qualifying purchase on your account."
+      },
+      "doc_b": {
+        "doc_id": "member_benefits",
+        "title": "Member Benefits",
+        "content": "# Member Benefits\nYour earned loyalty points stay active for 365 days from your last qualifying purchase before expiring."
+      }
+    },
+    {
+      "pair_id": "shop_con_13",
+      "is_contradiction": true,
+      "category": "damaged_delivery_claim_window",
+      "note": "Report shipping damage within 2 days vs 14 days of delivery.",
+      "doc_a": {
+        "doc_id": "shipping_damage",
+        "title": "Shipping Damage Claims",
+        "content": "# Shipping Damage Claims\nTo qualify for a free replacement, items damaged in transit must be reported within 2 days of delivery with photos of the box."
+      },
+      "doc_b": {
+        "doc_id": "delivery_guarantee",
+        "title": "Delivery Guarantee",
+        "content": "# Delivery Guarantee\nIf your order arrives damaged in transit, contact our support team within 14 days of delivery with photos for a free replacement."
+      }
+    },
+    {
+      "pair_id": "shop_con_14",
+      "is_contradiction": true,
+      "category": "subscription_cancellation_notice",
+      "note": "Cancel subscription 7 days vs 30 days before renewal.",
+      "doc_a": {
+        "doc_id": "coffee_club",
+        "title": "Coffee Subscription Terms",
+        "content": "# Coffee Subscription Terms\nYou can pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty."
+      },
+      "doc_b": {
+        "doc_id": "autoship_policy",
+        "title": "Auto-Ship Billing Policy",
+        "content": "# Auto-Ship Billing Policy\nMonthly coffee subscription cancellations require at least 30 days advance notice before your next scheduled billing date."
+      }
+    },
+    {
+      "pair_id": "shop_con_15",
+      "is_contradiction": true,
+      "category": "cash_on_delivery",
+      "note": "Cash on delivery accepted vs not accepted.",
+      "doc_a": {
+        "doc_id": "payment_options",
+        "title": "Payment Options",
+        "content": "# Payment Options\nWe accept major credit cards, Apple Pay, PayPal, and cash on delivery for local courier orders."
+      },
+      "doc_b": {
+        "doc_id": "checkout_payments",
+        "title": "Checkout Payments",
+        "content": "# Checkout Payments\nWe do not accept cash on delivery or personal checks. All orders must be paid in full online at checkout."
+      }
+    },
+    {
+      "pair_id": "shop_con_16",
+      "is_contradiction": true,
+      "category": "custom_engraved_returns",
+      "note": "Custom engraved items non-refundable vs refundable.",
+      "doc_a": {
+        "doc_id": "engraving_policy",
+        "title": "Personalization and Engraving",
+        "content": "# Personalization and Engraving\nCustom engraved jewelry and monogrammed gifts are non-refundable and cannot be returned once production begins."
+      },
+      "doc_b": {
+        "doc_id": "satisfaction_promise",
+        "title": "Satisfaction Promise",
+        "content": "# Satisfaction Promise\nEvery item in our catalog, including custom engraved jewelry and monogrammed gifts, can be returned within 30 days for a full refund."
+      }
+    },
+    {
+      "pair_id": "shop_con_17",
+      "is_contradiction": true,
+      "category": "store_pickup_hold_days",
+      "note": "In-store pickup held for 5 days vs 14 days.",
+      "doc_a": {
+        "doc_id": "store_pickup",
+        "title": "In-Store Pickup Policy",
+        "content": "# In-Store Pickup Policy\nPaid orders ready for in-store pickup are held at our counter for 5 days before being restocked and refunded."
+      },
+      "doc_b": {
+        "doc_id": "curbside_pickup",
+        "title": "Curbside and Counter Pickup",
+        "content": "# Curbside and Counter Pickup\nOnce you receive your ready-for-pickup email, we hold your paid order at the store counter for 14 days before canceling it."
+      }
+    },
+    {
+      "pair_id": "shop_con_18",
+      "is_contradiction": true,
+      "category": "express_shipping_days",
+      "note": "Express delivery arrives in 2 days vs 5 days.",
+      "doc_a": {
+        "doc_id": "express_shipping",
+        "title": "Express Shipping",
+        "content": "# Express Shipping\nOur Express Shipping option delivers to continental addresses within 2 days of dispatch for $19."
+      },
+      "doc_b": {
+        "doc_id": "shipping_speeds",
+        "title": "Shipping Speeds",
+        "content": "# Shipping Speeds\nOur Express Shipping service takes 5 days after dispatch to arrive at continental addresses and costs $19."
+      }
+    },
+    {
+      "pair_id": "shop_con_19",
+      "is_contradiction": true,
+      "category": "wholesale_minimum_discount",
+      "note": "Wholesale discount is 20% off vs 40% off retail.",
+      "doc_a": {
+        "doc_id": "wholesale_program",
+        "title": "Wholesale Program",
+        "content": "# Wholesale Program\nApproved retail partners receive a 20% wholesale discount off suggested retail prices on all standard catalog items."
+      },
+      "doc_b": {
+        "doc_id": "b2b_pricing",
+        "title": "B2B Partner Pricing",
+        "content": "# B2B Partner Pricing\nApproved retail partners receive a 40% wholesale discount off suggested retail prices across our standard catalog."
+      }
+    },
+    {
+      "pair_id": "shop_con_20",
+      "is_contradiction": true,
+      "category": "original_packaging_required",
+      "note": "Original shoe box required vs not required for footwear returns.",
+      "doc_a": {
+        "doc_id": "footwear_returns",
+        "title": "Footwear Return Conditions",
+        "content": "# Footwear Return Conditions\nOriginal packaging is required for all footwear returns. Returned shoes must be shipped back inside the original shoe box."
+      },
+      "doc_b": {
+        "doc_id": "easy_returns",
+        "title": "Easy Footwear Returns",
+        "content": "# Easy Footwear Returns\nOriginal packaging is not required for footwear returns. You may return unworn shoes in any sturdy shipping box."
+      }
+    },
+    {
+      "pair_id": "shop_clean_01",
+      "is_contradiction": false,
+      "category": "eu_vs_us_returns_both_correct",
+      "note": "EU statutory 14-day withdrawal vs US 30-day return rule — both correct for their regions.",
+      "doc_a": {
+        "doc_id": "eu_returns_policy",
+        "title": "EU Returns Policy",
+        "content": "# EU Returns Policy\nFor orders shipped to the European Union (EU), customers have a 14-day statutory right of withdrawal with a full refund including standard outbound shipping."
+      },
+      "doc_b": {
+        "doc_id": "us_returns_policy",
+        "title": "US Returns Policy",
+        "content": "# US Returns Policy\nFor orders shipped to the United States (US), customers may return unused items within 30 days of delivery; original outbound shipping charges are non-refundable."
+      }
+    },
+    {
+      "pair_id": "shop_clean_02",
+      "is_contradiction": false,
+      "category": "eu_vs_us_warranty_both_correct",
+      "note": "EU 2-year statutory warranty vs US 1-year limited warranty — both correct for their regions.",
+      "doc_a": {
+        "doc_id": "eu_warranty_policy",
+        "title": "EU Product Warranty",
+        "content": "# EU Product Warranty\nProducts purchased in the European Union (EU) are covered by a 2-year legal guarantee against manufacturing defects under EU consumer protection law."
+      },
+      "doc_b": {
+        "doc_id": "us_warranty_policy",
+        "title": "US Product Warranty",
+        "content": "# US Product Warranty\nProducts purchased in the United States (US) are covered by a 1-year limited manufacturer warranty against defects in materials and workmanship."
+      }
+    },
+    {
+      "pair_id": "shop_clean_03",
+      "is_contradiction": false,
+      "category": "eu_vs_us_cookies_both_correct",
+      "note": "EU opt-in cookie rule vs US opt-out cookie rule — both correct for their regions.",
+      "doc_a": {
+        "doc_id": "eu_cookie_policy",
+        "title": "EU Cookie and Privacy Notice",
+        "content": "# EU Cookie and Privacy Notice\nFor visitors in the EU under GDPR, analytics and marketing cookies are disabled by default and require explicit opt-in consent."
+      },
+      "doc_b": {
+        "doc_id": "us_cookie_policy",
+        "title": "US Cookie and Privacy Notice",
+        "content": "# US Cookie and Privacy Notice\nFor visitors in the US, analytics cookies are enabled by default and customers may opt out at any time using the Your Privacy Choices link."
+      }
+    },
+    {
+      "pair_id": "shop_clean_04",
+      "is_contradiction": false,
+      "category": "paraphrase_agreement_returns",
+      "note": "Both pages agree on a 30-day return window.",
+      "doc_a": {
+        "doc_id": "returns_main",
+        "title": "Returns Policy",
+        "content": "# Returns Policy\nUnused items in original condition can be returned within 30 days of delivery for a full refund."
+      },
+      "doc_b": {
+        "doc_id": "returns_help",
+        "title": "Return Instructions",
+        "content": "# Return Instructions\nYou have 30 days from the date your package is delivered to send back unworn merchandise for a 100% refund."
+      }
+    },
+    {
+      "pair_id": "shop_clean_05",
+      "is_contradiction": false,
+      "category": "paraphrase_agreement_shipping",
+      "note": "Both pages agree on free standard shipping at $75.",
+      "doc_a": {
+        "doc_id": "shipping_rates",
+        "title": "Shipping Rates",
+        "content": "# Shipping Rates\nOrders totaling $75 or more qualify for free standard ground shipping anywhere in the contiguous United States."
+      },
+      "doc_b": {
+        "doc_id": "cart_delivery",
+        "title": "Delivery Overview",
+        "content": "# Delivery Overview\nSpend at least $75 in a single order and standard ground delivery is complimentary across the contiguous US."
+      }
+    },
+    {
+      "pair_id": "shop_clean_06",
+      "is_contradiction": false,
+      "category": "paraphrase_agreement_warranty",
+      "note": "Both pages agree on a 2-year warranty (2 years = 24 months).",
+      "doc_a": {
+        "doc_id": "grinder_warranty",
+        "title": "Coffee Grinder Warranty",
+        "content": "# Coffee Grinder Warranty\nEvery coffee grinder includes a 2-year warranty covering mechanical and electrical defects from the date of purchase."
+      },
+      "doc_b": {
+        "doc_id": "grinder_care",
+        "title": "Coffee Grinder Support",
+        "content": "# Coffee Grinder Support\nWe repair or replace any mechanical or electrical fault on our coffee grinders for 24 months after you buy it."
+      }
+    },
+    {
+      "pair_id": "shop_clean_07",
+      "is_contradiction": false,
+      "category": "different_product_categories_returns",
+      "note": "Apparel return window (30 days) vs custom furniture return window (14 days) — different products.",
+      "doc_a": {
+        "doc_id": "apparel_returns",
+        "title": "Clothing and Shoe Returns",
+        "content": "# Clothing and Shoe Returns\nUnworn clothing and shoes with tags attached may be returned within 30 days of delivery for a full refund."
+      },
+      "doc_b": {
+        "doc_id": "furniture_returns",
+        "title": "Custom Furniture Returns",
+        "content": "# Custom Furniture Returns\nMade-to-order sofas and dining tables may be returned within 14 days of white-glove delivery subject to a 10% pickup fee."
+      }
+    },
+    {
+      "pair_id": "shop_clean_08",
+      "is_contradiction": false,
+      "category": "different_product_categories_perishable",
+      "note": "General household goods vs perishable coffee beans.",
+      "doc_a": {
+        "doc_id": "home_goods_returns",
+        "title": "Home Goods Returns",
+        "content": "# Home Goods Returns\nUnopened kitchenware, mugs, and home accessories can be returned within 30 days of delivery for a refund."
+      },
+      "doc_b": {
+        "doc_id": "coffee_bean_policy",
+        "title": "Fresh Roasted Coffee Policy",
+        "content": "# Fresh Roasted Coffee Policy\nBecause roasted coffee beans and loose-leaf tea are perishable food items, opened bags cannot be returned once delivered."
+      }
+    },
+    {
+      "pair_id": "shop_clean_09",
+      "is_contradiction": false,
+      "category": "tier_split_shipping",
+      "note": "Starter tier vs Enterprise/VIP tier shipping benefit.",
+      "doc_a": {
+        "doc_id": "starter_shipping",
+        "title": "Starter Plan Shipping",
+        "content": "# Starter Plan Shipping\nCustomers on the Starter plan receive free standard shipping on orders of $60 or more."
+      },
+      "doc_b": {
+        "doc_id": "enterprise_shipping",
+        "title": "Enterprise Plan Shipping",
+        "content": "# Enterprise Plan Shipping\nCustomers on the Enterprise plan receive free two-day shipping on every order with a $0 minimum spend."
+      }
+    },
+    {
+      "pair_id": "shop_clean_10",
+      "is_contradiction": false,
+      "category": "different_shipping_tiers",
+      "note": "Standard ground ($7, 6 days) vs Express air ($18, 2 days) — different service tiers.",
+      "doc_a": {
+        "doc_id": "standard_shipping",
+        "title": "Standard Ground Shipping",
+        "content": "# Standard Ground Shipping\nStandard ground shipping costs $7 and arrives in 6 business days after your order leaves our warehouse."
+      },
+      "doc_b": {
+        "doc_id": "express_air_shipping",
+        "title": "Express Air Shipping",
+        "content": "# Express Air Shipping\nExpress air shipping costs $18 and arrives in 2 business days after your order leaves our warehouse."
+      }
+    },
+    {
+      "pair_id": "shop_clean_11",
+      "is_contradiction": false,
+      "category": "different_topics_returns_vs_warranty",
+      "note": "Change-of-mind returns (30 days) vs defect repair warranty (2 years) — complementary rules.",
+      "doc_a": {
+        "doc_id": "change_of_mind_returns",
+        "title": "Change-of-Mind Returns",
+        "content": "# Change-of-Mind Returns\nIf you decide you do not want an unused item, you may send it back within 30 days of delivery for a refund."
+      },
+      "doc_b": {
+        "doc_id": "defect_repair_warranty",
+        "title": "Defect Repair Warranty",
+        "content": "# Defect Repair Warranty\nIf a product develops a manufacturing defect during normal use within 2 years of purchase, we will repair or replace it at no charge."
+      }
+    },
+    {
+      "pair_id": "shop_clean_12",
+      "is_contradiction": false,
+      "category": "different_topics_cancel_vs_refund",
+      "note": "Order cancellation window vs refund processing speed.",
+      "doc_a": {
+        "doc_id": "cancel_window",
+        "title": "Canceling Before Shipment",
+        "content": "# Canceling Before Shipment\nYou may cancel an unshipped order within 2 hours of checkout directly from your order confirmation email."
+      },
+      "doc_b": {
+        "doc_id": "refund_speed",
+        "title": "How Long Refunds Take",
+        "content": "# How Long Refunds Take\nOnce a return is approved at our warehouse, refunds appear on your original credit card within 5 business days."
+      }
+    },
+    {
+      "pair_id": "shop_clean_13",
+      "is_contradiction": false,
+      "category": "different_topics_giftcards_vs_loyalty",
+      "note": "Gift cards vs loyalty rewards points.",
+      "doc_a": {
+        "doc_id": "gift_card_info",
+        "title": "Store Gift Cards",
+        "content": "# Store Gift Cards\nGift cards are delivered by email within minutes and can be redeemed toward any item in our online shop."
+      },
+      "doc_b": {
+        "doc_id": "loyalty_earning",
+        "title": "Earning Loyalty Points",
+        "content": "# Earning Loyalty Points\nRegistered shoppers earn 1 loyalty point per dollar spent and can trade 100 points for a $5 discount coupon."
+      }
+    },
+    {
+      "pair_id": "shop_clean_14",
+      "is_contradiction": false,
+      "category": "domestic_vs_international_duties",
+      "note": "Domestic US orders (no customs duties) vs international orders (may incur local duties).",
+      "doc_a": {
+        "doc_id": "us_duties",
+        "title": "US Domestic Orders",
+        "content": "# US Domestic Orders\nOrders shipped within the United States (US) carry no import duties or customs clearance fees."
+      },
+      "doc_b": {
+        "doc_id": "uk_international_duties",
+        "title": "UK and International Duties",
+        "content": "# UK and International Duties\nOrders shipped to the United Kingdom (UK) and other international destinations may incur local VAT and customs duties collected on delivery."
+      }
+    },
+    {
+      "pair_id": "shop_clean_15",
+      "is_contradiction": false,
+      "category": "online_vs_instore_returns",
+      "note": "Online mail-in returns vs physical boutique returns — complementary channels.",
+      "doc_a": {
+        "doc_id": "online_returns_channel",
+        "title": "Online Order Returns",
+        "content": "# Online Order Returns\nOrders placed on our website can be returned by mail within 30 days of delivery through our online returns portal."
+      },
+      "doc_b": {
+        "doc_id": "boutique_returns_channel",
+        "title": "In-Store Purchase Returns",
+        "content": "# In-Store Purchase Returns\nItems purchased at our physical retail boutique can be returned at the store register within 30 days with the printed receipt."
+      }
+    },
+    {
+      "pair_id": "shop_clean_16",
+      "is_contradiction": false,
+      "category": "archived_vs_current_policy",
+      "note": "Clearly marked deprecated 2022 shipping archive vs active 2026 shipping policy (stale page, not active equal-authority conflict).",
+      "doc_a": {
+        "doc_id": "archived_shipping_2022",
+        "title": "DEPRECATED 2022 Shipping Policy Archive",
+        "content": "# DEPRECATED 2022 Shipping Policy Archive\nDEPRECATED: Archived for historical reference only. Effective 2022-01-01. Standard shipping was free on orders of $35 or more."
+      },
+      "doc_b": {
+        "doc_id": "current_shipping_2026",
+        "title": "Current Shipping Policy (2026)",
+        "content": "# Current Shipping Policy (2026)\nEffective 2026-01-01. Standard shipping is free on all domestic orders of $50 or more."
+      }
+    },
+    {
+      "pair_id": "shop_clean_17",
+      "is_contradiction": false,
+      "category": "complementary_tracking_and_gifts",
+      "note": "Order tracking email vs gift wrapping details.",
+      "doc_a": {
+        "doc_id": "order_tracking",
+        "title": "Order Tracking",
+        "content": "# Order Tracking\nEvery shipped order includes a tracking link emailed to you as soon as the carrier scans your package."
+      },
+      "doc_b": {
+        "doc_id": "gift_wrapping",
+        "title": "Gift Wrapping Options",
+        "content": "# Gift Wrapping Options\nGift orders include a printed note card and a packing slip that hides all item prices."
+      }
+    },
+    {
+      "pair_id": "shop_clean_18",
+      "is_contradiction": false,
+      "category": "complementary_damage_vs_size_exchange",
+      "note": "Damaged arrival replacement vs size exchange policy.",
+      "doc_a": {
+        "doc_id": "damaged_arrival",
+        "title": "Damaged or Defective Arrivals",
+        "content": "# Damaged or Defective Arrivals\nIf your parcel arrives broken or defective, send us a photo and we will ship a replacement at our expense."
+      },
+      "doc_b": {
+        "doc_id": "size_exchanges",
+        "title": "Size Exchanges",
+        "content": "# Size Exchanges\nIf your jacket or shoes do not fit, you can exchange them for a different available size within 30 days of delivery."
+      }
+    },
+    {
+      "pair_id": "shop_clean_19",
+      "is_contradiction": false,
+      "category": "retail_vs_wholesale_payment",
+      "note": "Individual retail checkout vs approved B2B wholesale invoicing.",
+      "doc_a": {
+        "doc_id": "retail_checkout",
+        "title": "Retail Customer Payments",
+        "content": "# Retail Customer Payments\nIndividual online shoppers pay at checkout using Visa, Mastercard, Apple Pay, or PayPal."
+      },
+      "doc_b": {
+        "doc_id": "wholesale_invoicing",
+        "title": "Wholesale Invoice Terms",
+        "content": "# Wholesale Invoice Terms\nApproved wholesale business accounts with a resale certificate may settle purchase orders on Net-30 invoice terms via bank transfer."
+      }
+    },
+    {
+      "pair_id": "shop_clean_20",
+      "is_contradiction": false,
+      "category": "paraphrase_agreement_support_hours",
+      "note": "Both pages agree on Monday-Friday 9 AM to 5 PM EST support hours.",
+      "doc_a": {
+        "doc_id": "contact_us",
+        "title": "Contact Support",
+        "content": "# Contact Support\nOur customer support team answers emails and live chat Monday through Friday from 9 AM to 5 PM Eastern Time."
+      },
+      "doc_b": {
+        "doc_id": "help_hours",
+        "title": "Customer Care Hours",
+        "content": "# Customer Care Hours\nLive chat and email assistance are available on weekdays, 9:00 AM to 5:00 PM EST, excluding national holidays."
+      }
+    }
+  ]
+}

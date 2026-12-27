@@ -1,0 +1,336 @@
+{
+  "benchmark": "audit_whole_shops_5",
+  "version": "1.0",
+  "description": "5 complete online shops (~10 pages each, 50 pages total) for whole-corpus `decorag audit` evaluation: 4 shops with planted contradictions and 1 clean control shop with zero active contradictions.",
+  "shops": [
+    {
+      "shop_id": "peaktrail_outdoor",
+      "shop_name": "PeakTrail Outdoor Gear",
+      "expected_contradictions": [
+        {
+          "pair": ["returns_policy", "returns_faq"],
+          "description": "30-day vs 60-day returns (both also state 5 business days for refunds)"
+        },
+        {
+          "pair": ["backpack_warranty", "craft_guarantee"],
+          "description": "2-year limited warranty vs lifetime warranty on backpacks"
+        }
+      ],
+      "pages": [
+        {
+          "doc_id": "about_contact",
+          "title": "About PeakTrail & Contact",
+          "content": "# CONTACT US\nPeakTrail makes durable daypacks and camping gear. Contact us anytime or email us at support@peaktrail.example with product questions."
+        },
+        {
+          "doc_id": "returns_policy",
+          "title": "Returns Policy",
+          "content": "# Returns Policy\nCustomers may return unused items in original condition within 30 days of delivery for a full refund. Approved refunds are issued within 5 business days."
+        },
+        {
+          "doc_id": "returns_faq",
+          "title": "Shipping and Returns FAQ",
+          "content": "# Shipping and Returns FAQ\nYou can send back unused gear within 60 days of delivery for a full refund. Approved refunds are issued within 5 business days."
+        },
+        {
+          "doc_id": "backpack_warranty",
+          "title": "Backpack Warranty",
+          "content": "# Backpack Warranty\nEvery PeakTrail backpack carries a 2-year limited warranty covering defects in zippers, seams, and buckles under normal trail use."
+        },
+        {
+          "doc_id": "craft_guarantee",
+          "title": "Our Craft Guarantee",
+          "content": "# Our Craft Guarantee\nWe back every PeakTrail backpack with a lifetime warranty covering defects in zippers, seams, and buckles for as long as you own the pack."
+        },
+        {
+          "doc_id": "eu_privacy",
+          "title": "EU Privacy and Cookies",
+          "content": "# EU Privacy and Cookies\nFor visitors in the European Union (EU) under GDPR, analytics and marketing cookies are disabled by default until you explicitly opt in."
+        },
+        {
+          "doc_id": "us_privacy",
+          "title": "US Privacy and Cookies",
+          "content": "# US Privacy and Cookies\nFor visitors in the United States (US), analytics cookies are enabled by default and you may opt out anytime via Privacy Choices."
+        },
+        {
+          "doc_id": "archived_shipping_2022",
+          "title": "DEPRECATED 2022 Shipping Archive",
+          "content": "# DEPRECATED 2022 Shipping Archive\nDEPRECATED: Archived for historical reference only. Effective 2022-01-01. Standard shipping was free on orders of $35 or more."
+        },
+        {
+          "doc_id": "current_shipping_2026",
+          "title": "Current Shipping Policy (2026)",
+          "content": "# Current Shipping Policy (2026)\nEffective 2026-01-01. Standard ground shipping is free on all domestic orders of $50 or more."
+        },
+        {
+          "doc_id": "order_tracking",
+          "title": "Order Tracking",
+          "content": "# Order Tracking\nEvery parcel includes a carrier tracking link emailed automatically as soon as your order leaves our Denver warehouse."
+        }
+      ]
+    },
+    {
+      "shop_id": "roastcraft_coffee",
+      "shop_name": "RoastCraft Coffee Roasters",
+      "expected_contradictions": [
+        {
+          "pair": ["subscription_terms", "autoship_policy"],
+          "description": "Cancel coffee subscription 7 days vs 30 days before billing"
+        },
+        {
+          "pair": ["shipping_policy", "delivery_faq"],
+          "description": "Free shipping threshold $50 vs $75 (both also state $6 flat shipping under threshold)"
+        }
+      ],
+      "pages": [
+        {
+          "doc_id": "about_us",
+          "title": "About RoastCraft",
+          "content": "# ABOUT US\nWe roast small-batch single-origin coffee every Tuesday. Please email us at hello@roastcraft.example if you need help picking a roast."
+        },
+        {
+          "doc_id": "subscription_terms",
+          "title": "Coffee Subscription Terms",
+          "content": "# Coffee Subscription Terms\nYou may pause or cancel your monthly coffee subscription up to 7 days before your next billing date with no penalty."
+        },
+        {
+          "doc_id": "autoship_policy",
+          "title": "Auto-Ship Billing Policy",
+          "content": "# Auto-Ship Billing Policy\nMonthly coffee subscription cancellations require at least 30 days advance notice prior to your next scheduled billing date."
+        },
+        {
+          "doc_id": "shipping_policy",
+          "title": "Shipping Policy",
+          "content": "# Shipping Policy\nStandard shipping is free on all orders of $50 or more. Orders under $50 ship for a flat rate of $6."
+        },
+        {
+          "doc_id": "delivery_faq",
+          "title": "Delivery FAQ",
+          "content": "# Delivery FAQ\nFree standard shipping applies automatically at checkout when your cart reaches $75 or more. Orders below $75 carry a $6 shipping charge."
+        },
+        {
+          "doc_id": "coffee_bean_returns",
+          "title": "Roasted Coffee Returns",
+          "content": "# Roasted Coffee Returns\nBecause roasted coffee beans and loose-leaf tea are perishable food items, opened bags cannot be returned after delivery."
+        },
+        {
+          "doc_id": "grinder_warranty",
+          "title": "Burr Grinder Warranty",
+          "content": "# Burr Grinder Warranty\nEvery burr coffee grinder includes a 2-year warranty covering mechanical and electrical defects from the date of purchase."
+        },
+        {
+          "doc_id": "grinder_support",
+          "title": "Burr Grinder Support",
+          "content": "# Burr Grinder Support\nWe repair or replace any mechanical or electrical fault on our burr coffee grinders for 24 months after you buy it."
+        },
+        {
+          "doc_id": "refund_timeline",
+          "title": "Refund Processing Timeline",
+          "content": "# Refund Processing Timeline\nOnce a return is approved at our roastery, refunds are processed back to your original payment card within 3 business days."
+        },
+        {
+          "doc_id": "contact_hours",
+          "title": "Customer Support Hours",
+          "content": "# Customer Support Hours\nContact us via email or live chat Monday through Friday from 9 AM to 5 PM Eastern Time."
+        }
+      ]
+    },
+    {
+      "shop_id": "soundwave_audio",
+      "shop_name": "SoundWave Audio Electronics",
+      "expected_contradictions": [
+        {
+          "pair": ["electronics_returns", "terms_of_sale"],
+          "description": "0% restocking fee vs 15% restocking fee on opened headphones and speakers"
+        },
+        {
+          "pair": ["order_cancellations", "order_changes"],
+          "description": "Cancel order within 1 hour vs 24 hours"
+        },
+        {
+          "pair": ["price_match_policy", "pricing_faq"],
+          "description": "Price match guarantee offered vs not offered"
+        }
+      ],
+      "pages": [
+        {
+          "doc_id": "electronics_returns",
+          "title": "Headphones and Speaker Returns",
+          "content": "# Headphones and Speaker Returns\nOpened headphones and portable speakers may be returned within 30 days of delivery with a 0% restocking fee as long as all cables are included."
+        },
+        {
+          "doc_id": "terms_of_sale",
+          "title": "Store Terms of Sale",
+          "content": "# Store Terms of Sale\nReturned headphones and portable speakers whose box has been opened are subject to a 15% restocking fee deducted from your refund."
+        },
+        {
+          "doc_id": "order_cancellations",
+          "title": "Order Cancellations",
+          "content": "# Order Cancellations\nBecause our warehouse packs audio orders rapidly, you can only cancel an order within 1 hour of placing it."
+        },
+        {
+          "doc_id": "order_changes",
+          "title": "Changing or Canceling an Order",
+          "content": "# Changing or Canceling an Order\nYou may cancel your order free of charge at any time within 24 hours of placing it by contacting customer care."
+        },
+        {
+          "doc_id": "price_match_policy",
+          "title": "Price Match Guarantee",
+          "content": "# Price Match Guarantee\nWe offer a price match guarantee on identical in-stock headphones sold by authorized national retailers within 14 days of purchase."
+        },
+        {
+          "doc_id": "pricing_faq",
+          "title": "Pricing FAQ",
+          "content": "# Pricing FAQ\nWe do not offer price matching against other retailers and we do not provide post-purchase price adjustments."
+        },
+        {
+          "doc_id": "eu_warranty",
+          "title": "EU Product Warranty",
+          "content": "# EU Product Warranty\nProducts purchased in the European Union (EU) are covered by a 2-year legal guarantee against manufacturing defects under EU consumer law."
+        },
+        {
+          "doc_id": "us_warranty",
+          "title": "US Product Warranty",
+          "content": "# US Product Warranty\nProducts purchased in the United States (US) are covered by a 1-year limited manufacturer warranty against defects in materials and workmanship."
+        },
+        {
+          "doc_id": "refund_processing",
+          "title": "How Long Refunds Take",
+          "content": "# How Long Refunds Take\nOnce our warehouse inspects a returned audio package, refunds are issued back to your original card within 3 business days."
+        },
+        {
+          "doc_id": "contact_support",
+          "title": "Contact Audio Support",
+          "content": "# CONTACT US\nNeed help pairing your Bluetooth speakers? Email us at care@soundwave.example and our technicians will reply within one business day."
+        }
+      ]
+    },
+    {
+      "shop_id": "hearthloom_home",
+      "shop_name": "HearthLoom Home & Living",
+      "expected_contradictions": [
+        {
+          "pair": ["clearance_policy", "returns_guide"],
+          "description": "Seasonal sale items final sale vs eligible for return"
+        },
+        {
+          "pair": ["gift_card_policy", "vouchers_terms"],
+          "description": "Gift cards never expire vs expire after 12 months"
+        },
+        {
+          "pair": ["store_pickup", "curbside_pickup"],
+          "description": "In-store pickup held 5 days vs 14 days"
+        }
+      ],
+      "pages": [
+        {
+          "doc_id": "clearance_policy",
+          "title": "Sale and Clearance Terms",
+          "content": "# Sale and Clearance Terms\nAll discounted and seasonal sale items are final sale and cannot be returned or exchanged for a refund or store credit."
+        },
+        {
+          "doc_id": "returns_guide",
+          "title": "Return Eligibility Guide",
+          "content": "# Return Eligibility Guide\nAll store merchandise, including discounted and seasonal sale items, is eligible for return or exchange within 30 days of delivery."
+        },
+        {
+          "doc_id": "gift_card_policy",
+          "title": "Gift Card Policy",
+          "content": "# Gift Card Policy\nDigital and physical store gift cards never expire and carry no inactivity fees."
+        },
+        {
+          "doc_id": "vouchers_terms",
+          "title": "Vouchers and Gift Cards",
+          "content": "# Vouchers and Gift Cards\nAll store gift cards expire 12 months from the date of issue if the balance has not been redeemed."
+        },
+        {
+          "doc_id": "store_pickup",
+          "title": "In-Store Pickup Policy",
+          "content": "# In-Store Pickup Policy\nPaid orders ready for in-store pickup are held at our counter for 5 days before being restocked and refunded."
+        },
+        {
+          "doc_id": "curbside_pickup",
+          "title": "Curbside and Counter Pickup",
+          "content": "# Curbside and Counter Pickup\nOnce you receive your ready-for-pickup email, we hold your paid order at the store counter for 14 days before canceling it."
+        },
+        {
+          "doc_id": "gift_wrapping",
+          "title": "Gift Wrapping Options",
+          "content": "# Gift Wrapping Options\nGift orders include a printed note card and a packing slip that hides all item prices."
+        },
+        {
+          "doc_id": "order_tracking",
+          "title": "Parcel Tracking",
+          "content": "# Parcel Tracking\nEvery shipped parcel includes a tracking link emailed to you as soon as the carrier scans your box."
+        },
+        {
+          "doc_id": "loyalty_earning",
+          "title": "Rewards Points",
+          "content": "# Rewards Points\nRegistered shoppers earn 1 loyalty point per dollar spent and can trade 100 points for a $5 discount coupon."
+        },
+        {
+          "doc_id": "payment_methods",
+          "title": "Accepted Payments",
+          "content": "# Accepted Payments\nIndividual shoppers may pay online at checkout using Visa, Mastercard, Apple Pay, or PayPal."
+        }
+      ]
+    },
+    {
+      "shop_id": "cleanleaf_botanicals",
+      "shop_name": "CleanLeaf Botanicals (Clean Control Shop)",
+      "expected_contradictions": [],
+      "pages": [
+        {
+          "doc_id": "eu_returns",
+          "title": "EU Returns Policy",
+          "content": "# EU Returns Policy\nFor orders shipped to the European Union (EU), customers have a 14-day statutory right of withdrawal with a full refund including standard outbound shipping."
+        },
+        {
+          "doc_id": "us_returns",
+          "title": "US Returns Policy",
+          "content": "# US Returns Policy\nFor orders shipped to the United States (US), customers may return unused bottles within 30 days of delivery; outbound shipping fees are non-refundable."
+        },
+        {
+          "doc_id": "refund_speed",
+          "title": "Refund Processing Time",
+          "content": "# Refund Processing Time\nOnce our warehouse approves a return, refunds are processed back to your original payment method within 4 business days."
+        },
+        {
+          "doc_id": "shipping_rates",
+          "title": "Shipping Rates",
+          "content": "# Shipping Rates\nOrders totaling $60 or more qualify for free standard ground shipping across the contiguous United States."
+        },
+        {
+          "doc_id": "delivery_overview",
+          "title": "Delivery Overview",
+          "content": "# Delivery Overview\nSpend at least $60 in a single order and standard ground delivery is complimentary across the contiguous US."
+        },
+        {
+          "doc_id": "starter_plan",
+          "title": "Starter Plan Shipping",
+          "content": "# Starter Plan Shipping\nCustomers on the Starter plan receive free standard shipping on orders of $60 or more."
+        },
+        {
+          "doc_id": "enterprise_plan",
+          "title": "Enterprise Plan Shipping",
+          "content": "# Enterprise Plan Shipping\nCustomers on the Enterprise plan receive free two-day shipping on every order with a $0 minimum spend."
+        },
+        {
+          "doc_id": "damaged_arrivals",
+          "title": "Broken or Damaged Bottles",
+          "content": "# Broken or Damaged Bottles\nIf a glass bottle arrives cracked or leaking, send us a photo and we will ship a free replacement right away."
+        },
+        {
+          "doc_id": "gift_notes",
+          "title": "Complimentary Gift Notes",
+          "content": "# Complimentary Gift Notes\nEvery gift order can include a personalized message printed on recycled cardstock inside the parcel."
+        },
+        {
+          "doc_id": "contact_us",
+          "title": "Contact Us",
+          "content": "# CONTACT US\nQuestions about ingredients? Contact us or email us at care@cleanleaf.example Monday through Friday, 9 AM to 5 PM EST."
+        }
+      ]
+    }
+  ]
+}

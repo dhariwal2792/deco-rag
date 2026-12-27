@@ -1,0 +1,549 @@
+{
+  "benchmark": "audit_whole_shops_5",
+  "version": "1.0",
+  "modes": {
+    "lightweight_plain_install": {
+      "mode": "lightweight_plain_install",
+      "min_cosine": 0.25,
+      "total_shops": 5,
+      "total_pages": 50,
+      "total_expected_contradictions": 10,
+      "total_found_contradictions": 8,
+      "total_missed_contradictions": 2,
+      "total_false_alarms": 1,
+      "precision": 0.8889,
+      "recall": 0.8,
+      "f1": 0.8421,
+      "per_shop": [
+        {
+          "shop_id": "peaktrail_outdoor",
+          "shop_name": "PeakTrail Outdoor Gear",
+          "num_pages": 10,
+          "expected_contradictions": 2,
+          "found_contradictions": 2,
+          "missed_contradictions": 0,
+          "false_alarms": 0,
+          "stale_superseded_count": 1,
+          "scope_split_count": 0,
+          "found_pairs": [
+            [
+              "backpack_warranty",
+              "craft_guarantee"
+            ],
+            [
+              "returns_faq",
+              "returns_policy"
+            ]
+          ],
+          "missed_pairs": [],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "returns_policy",
+                "returns_faq"
+              ],
+              "confidence": 0.792,
+              "reason": "return_window:[30.0]vs[60.0]; sim=0.66"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "backpack_warranty",
+                "craft_guarantee"
+              ],
+              "confidence": 0.76,
+              "reason": "warranty_duration:[720.0]vs['inf']; sim=0.41"
+            },
+            {
+              "type": "STALE_SUPERSEDED",
+              "pair": [
+                "current_shipping_2026",
+                "archived_shipping_2022"
+              ],
+              "confidence": 0.712,
+              "reason": "free_shipping_threshold:[35.0]vs[50.0]; sim=0.42; archived_status"
+            }
+          ]
+        },
+        {
+          "shop_id": "roastcraft_coffee",
+          "shop_name": "RoastCraft Coffee Roasters",
+          "num_pages": 10,
+          "expected_contradictions": 2,
+          "found_contradictions": 2,
+          "missed_contradictions": 0,
+          "false_alarms": 0,
+          "stale_superseded_count": 0,
+          "scope_split_count": 0,
+          "found_pairs": [
+            [
+              "autoship_policy",
+              "subscription_terms"
+            ],
+            [
+              "delivery_faq",
+              "shipping_policy"
+            ]
+          ],
+          "missed_pairs": [],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "subscription_terms",
+                "autoship_policy"
+              ],
+              "confidence": 0.737,
+              "reason": "subscription_cancel_notice:[7.0]vs[30.0]; sim=0.42"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "shipping_policy",
+                "delivery_faq"
+              ],
+              "confidence": 0.725,
+              "reason": "free_shipping_threshold:[50.0]vs[75.0]; sim=0.40"
+            }
+          ]
+        },
+        {
+          "shop_id": "soundwave_audio",
+          "shop_name": "SoundWave Audio Electronics",
+          "num_pages": 10,
+          "expected_contradictions": 3,
+          "found_contradictions": 2,
+          "missed_contradictions": 1,
+          "false_alarms": 0,
+          "stale_superseded_count": 0,
+          "scope_split_count": 1,
+          "found_pairs": [
+            [
+              "electronics_returns",
+              "terms_of_sale"
+            ],
+            [
+              "order_cancellations",
+              "order_changes"
+            ]
+          ],
+          "missed_pairs": [
+            [
+              "price_match_policy",
+              "pricing_faq"
+            ]
+          ],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "electronics_returns",
+                "terms_of_sale"
+              ],
+              "confidence": 0.725,
+              "reason": "restocking_fee_pct:[0.0]vs[15.0]; sim=0.38"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "order_cancellations",
+                "order_changes"
+              ],
+              "confidence": 0.709,
+              "reason": "order_cancel_window:[0.041667]vs[1.0]; sim=0.52"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "eu_warranty",
+                "us_warranty"
+              ],
+              "confidence": 0.7,
+              "reason": "warranty_duration:[720.0]vs[360.0]; sim=0.56"
+            }
+          ]
+        },
+        {
+          "shop_id": "hearthloom_home",
+          "shop_name": "HearthLoom Home & Living",
+          "num_pages": 10,
+          "expected_contradictions": 3,
+          "found_contradictions": 2,
+          "missed_contradictions": 1,
+          "false_alarms": 0,
+          "stale_superseded_count": 0,
+          "scope_split_count": 0,
+          "found_pairs": [
+            [
+              "curbside_pickup",
+              "store_pickup"
+            ],
+            [
+              "gift_card_policy",
+              "vouchers_terms"
+            ]
+          ],
+          "missed_pairs": [
+            [
+              "clearance_policy",
+              "returns_guide"
+            ]
+          ],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "store_pickup",
+                "curbside_pickup"
+              ],
+              "confidence": 0.709,
+              "reason": "pickup_hold_time:[5.0]vs[14.0]; sim=0.52"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "gift_card_policy",
+                "vouchers_terms"
+              ],
+              "confidence": 0.677,
+              "reason": "expiry_duration:['inf']vs[360.0]; sim=0.45"
+            }
+          ]
+        },
+        {
+          "shop_id": "cleanleaf_botanicals",
+          "shop_name": "CleanLeaf Botanicals (Clean Control Shop)",
+          "num_pages": 10,
+          "expected_contradictions": 0,
+          "found_contradictions": 0,
+          "missed_contradictions": 0,
+          "false_alarms": 1,
+          "stale_superseded_count": 0,
+          "scope_split_count": 2,
+          "found_pairs": [],
+          "missed_pairs": [],
+          "false_alarm_pairs": [
+            [
+              "enterprise_plan",
+              "shipping_rates"
+            ]
+          ],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "shipping_rates",
+                "enterprise_plan"
+              ],
+              "confidence": 0.655,
+              "reason": "free_shipping_threshold:[60.0]vs[0.0]; sim=0.33"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "starter_plan",
+                "enterprise_plan"
+              ],
+              "confidence": 0.744,
+              "reason": "free_shipping_threshold:[60.0]vs[0.0]; sim=0.57"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "eu_returns",
+                "us_returns"
+              ],
+              "confidence": 0.667,
+              "reason": "return_window:[14.0]vs[30.0]; sim=0.45"
+            }
+          ]
+        }
+      ]
+    },
+    "neural_default": {
+      "mode": "neural_default",
+      "min_cosine": 0.74,
+      "total_shops": 5,
+      "total_pages": 50,
+      "total_expected_contradictions": 10,
+      "total_found_contradictions": 9,
+      "total_missed_contradictions": 1,
+      "total_false_alarms": 1,
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1": 0.9,
+      "per_shop": [
+        {
+          "shop_id": "peaktrail_outdoor",
+          "shop_name": "PeakTrail Outdoor Gear",
+          "num_pages": 10,
+          "expected_contradictions": 2,
+          "found_contradictions": 2,
+          "missed_contradictions": 0,
+          "false_alarms": 0,
+          "stale_superseded_count": 1,
+          "scope_split_count": 1,
+          "found_pairs": [
+            [
+              "backpack_warranty",
+              "craft_guarantee"
+            ],
+            [
+              "returns_faq",
+              "returns_policy"
+            ]
+          ],
+          "missed_pairs": [],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "backpack_warranty",
+                "craft_guarantee"
+              ],
+              "confidence": 0.981,
+              "reason": "warranty_duration:[720.0]vs['inf']; nli_contra=0.98; sim=0.91"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "returns_policy",
+                "returns_faq"
+              ],
+              "confidence": 0.792,
+              "reason": "return_window:[30.0]vs[60.0]; nli_contra=0.69; sim=0.89"
+            },
+            {
+              "type": "STALE_SUPERSEDED",
+              "pair": [
+                "current_shipping_2026",
+                "archived_shipping_2022"
+              ],
+              "confidence": 0.712,
+              "reason": "free_shipping_threshold:[35.0]vs[50.0]; nli_contra=0.43; sim=0.82; archived_status"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "eu_privacy",
+                "us_privacy"
+              ],
+              "confidence": 0.97,
+              "reason": "nli_contra=0.97; sim=0.85"
+            }
+          ]
+        },
+        {
+          "shop_id": "roastcraft_coffee",
+          "shop_name": "RoastCraft Coffee Roasters",
+          "num_pages": 10,
+          "expected_contradictions": 2,
+          "found_contradictions": 2,
+          "missed_contradictions": 0,
+          "false_alarms": 0,
+          "stale_superseded_count": 0,
+          "scope_split_count": 0,
+          "found_pairs": [
+            [
+              "autoship_policy",
+              "subscription_terms"
+            ],
+            [
+              "delivery_faq",
+              "shipping_policy"
+            ]
+          ],
+          "missed_pairs": [],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "shipping_policy",
+                "delivery_faq"
+              ],
+              "confidence": 0.745,
+              "reason": "free_shipping_threshold:[50.0]vs[75.0]; nli_contra=0.74; sim=0.86"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "subscription_terms",
+                "autoship_policy"
+              ],
+              "confidence": 0.737,
+              "reason": "subscription_cancel_notice:[7.0]vs[30.0]; nli_contra=0.69; sim=0.87"
+            }
+          ]
+        },
+        {
+          "shop_id": "soundwave_audio",
+          "shop_name": "SoundWave Audio Electronics",
+          "num_pages": 10,
+          "expected_contradictions": 3,
+          "found_contradictions": 2,
+          "missed_contradictions": 1,
+          "false_alarms": 0,
+          "stale_superseded_count": 0,
+          "scope_split_count": 1,
+          "found_pairs": [
+            [
+              "electronics_returns",
+              "terms_of_sale"
+            ],
+            [
+              "order_cancellations",
+              "order_changes"
+            ]
+          ],
+          "missed_pairs": [
+            [
+              "price_match_policy",
+              "pricing_faq"
+            ]
+          ],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "electronics_returns",
+                "terms_of_sale"
+              ],
+              "confidence": 0.965,
+              "reason": "restocking_fee_pct:[0.0]vs[15.0]; nli_contra=0.96; sim=0.89"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "order_cancellations",
+                "order_changes"
+              ],
+              "confidence": 0.709,
+              "reason": "order_cancel_window:[0.041667]vs[1.0]; sim=0.83"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "eu_warranty",
+                "us_warranty"
+              ],
+              "confidence": 0.986,
+              "reason": "warranty_duration:[720.0]vs[360.0]; nli_contra=0.99; sim=0.87"
+            }
+          ]
+        },
+        {
+          "shop_id": "hearthloom_home",
+          "shop_name": "HearthLoom Home & Living",
+          "num_pages": 10,
+          "expected_contradictions": 3,
+          "found_contradictions": 3,
+          "missed_contradictions": 0,
+          "false_alarms": 0,
+          "stale_superseded_count": 0,
+          "scope_split_count": 0,
+          "found_pairs": [
+            [
+              "clearance_policy",
+              "returns_guide"
+            ],
+            [
+              "curbside_pickup",
+              "store_pickup"
+            ],
+            [
+              "gift_card_policy",
+              "vouchers_terms"
+            ]
+          ],
+          "missed_pairs": [],
+          "false_alarm_pairs": [],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "clearance_policy",
+                "returns_guide"
+              ],
+              "confidence": 0.983,
+              "reason": "nli_contra=0.98; sim=0.79"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "store_pickup",
+                "curbside_pickup"
+              ],
+              "confidence": 0.937,
+              "reason": "pickup_hold_time:[5.0]vs[14.0]; nli_contra=0.94; sim=0.84"
+            },
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "gift_card_policy",
+                "vouchers_terms"
+              ],
+              "confidence": 0.878,
+              "reason": "expiry_duration:['inf']vs[360.0]; nli_contra=0.88; sim=0.78"
+            }
+          ]
+        },
+        {
+          "shop_id": "cleanleaf_botanicals",
+          "shop_name": "CleanLeaf Botanicals (Clean Control Shop)",
+          "num_pages": 10,
+          "expected_contradictions": 0,
+          "found_contradictions": 0,
+          "missed_contradictions": 0,
+          "false_alarms": 1,
+          "stale_superseded_count": 0,
+          "scope_split_count": 2,
+          "found_pairs": [],
+          "missed_pairs": [],
+          "false_alarm_pairs": [
+            [
+              "enterprise_plan",
+              "shipping_rates"
+            ]
+          ],
+          "all_findings": [
+            {
+              "type": "ACTIVE_CONFLICT",
+              "pair": [
+                "shipping_rates",
+                "enterprise_plan"
+              ],
+              "confidence": 0.655,
+              "reason": "free_shipping_threshold:[60.0]vs[0.0]; sim=0.74"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "eu_returns",
+                "us_returns"
+              ],
+              "confidence": 0.983,
+              "reason": "return_window:[14.0]vs[30.0]; nli_contra=0.98; sim=0.80"
+            },
+            {
+              "type": "SCOPE_SPLIT",
+              "pair": [
+                "starter_plan",
+                "enterprise_plan"
+              ],
+              "confidence": 0.837,
+              "reason": "free_shipping_threshold:[60.0]vs[0.0]; nli_contra=0.84; sim=0.80"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
