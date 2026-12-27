@@ -223,6 +223,49 @@ def test_quote_matching_normalizes_curly_quotes_and_dashes_and_keeps_original_te
     assert rep.findings[0].excerpt_b == page_b_text
 
 
+def test_quote_matching_ignores_capital_letters_and_keeps_original_case() -> None:
+    # Fix 10: Case-insensitive quote check ("we offer" matches "We offer"), original text in report!
+    page_a = "We offer a 30-day full refund on unopened orders."
+    page_b = "We offer a 60-day full refund on unopened orders."
+    assert find_verbatim_quote("we offer a 30-day full refund on unopened orders.", page_a) == page_a
+
+    docs = [
+        SourceDocument(doc_id="p1", title="Returns", content=page_a),
+        SourceDocument(doc_id="p2", title="FAQ", content=page_b),
+    ]
+    responses = [
+        json.dumps(
+            {
+                "candidates": [
+                    {
+                        "id": "C1",
+                        "page_a": "p1",
+                        "quote_a": "we offer a 30-day full refund on unopened orders.",
+                        "page_b": "p2",
+                        "quote_b": "WE OFFER a 60-day full refund on unopened orders.",
+                        "summary": "30 vs 60 days.",
+                    }
+                ]
+            }
+        ),
+        json.dumps({"verified": [{"id": "C1", "label": "real_contradiction", "reason": "30 vs 60 days."}]}),
+    ]
+    idx = 0
+
+    def fake_llm(_s: str, _u: str) -> str:
+        nonlocal idx
+        out = responses[idx]
+        idx += 1
+        return out
+
+    cfg = LLMAuditConfig(provider="anthropic", model="claude-sonnet-4-6", api_key="k")
+    rep = audit_corpus_llm(docs, config=cfg, llm_caller=fake_llm)
+    assert rep.summary_counts["ACTIVE_CONFLICT"] == 1
+    assert rep.dropped_wrong_quotes == 0
+    assert rep.findings[0].excerpt_a == page_a
+    assert rep.findings[0].excerpt_b == page_b
+
+
 def test_pass2_missing_or_unknown_label_retries_once_then_marks_not_sorted() -> None:
     # Fix 5: Missing finding or unknown label in Pass 2 -> retry once, then list as "not sorted" (never drop!)
     docs = [

@@ -176,11 +176,11 @@ def _normalize_char(ch: str) -> str:
         return '"'
     if ch in _DASH_CHARS:
         return "-"
-    return ch
+    return ch.lower()
 
 
 def _normalize_with_map(text: str) -> tuple[str, list[int], list[int]]:
-    """Normalize whitespace, quotes, and dashes while mapping each output char to original indices."""
+    """Normalize whitespace, case, quotes, and dashes while mapping each output char to original indices."""
     norm_chars: list[str] = []
     orig_starts: list[int] = []
     orig_ends: list[int] = []
@@ -203,9 +203,10 @@ def _normalize_with_map(text: str) -> tuple[str, list[int], list[int]]:
             orig_starts.append(start_ws)
             orig_ends.append(i)
         else:
-            norm_chars.append(_normalize_char(ch))
-            orig_starts.append(i)
-            orig_ends.append(i + 1)
+            for mapped_ch in _normalize_char(ch):
+                norm_chars.append(mapped_ch)
+                orig_starts.append(i)
+                orig_ends.append(i + 1)
             i += 1
 
     return "".join(norm_chars), orig_starts, orig_ends
