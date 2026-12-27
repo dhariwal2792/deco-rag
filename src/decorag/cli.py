@@ -11,14 +11,12 @@ from rich.console import Console
 from rich.table import Table
 
 from decorag.audit import (
-    DEFAULT_MAX_INPUT_CHARS,
-    LLMAuditError,
+    DEFAULT_SEMANTIC_EMBED_MODEL,
+    DEFAULT_SEMANTIC_NLI_MODEL,
     audit_corpus,
-    audit_corpus_llm,
+    audit_corpus_semantic,
     is_website_url,
     load_audit_directory,
-    load_llm_audit_config,
-    load_raw_pages_for_llm,
     load_website_url,
     render_audit_html,
     render_audit_markdown,
@@ -584,118 +582,45 @@ def audit_cmd(
         "results/audit_report"
     ),
     name: Annotated[str | None, typer.Option(help="Report title / shop or corpus name.")] = None,
-    llm_mode: Annotated[
-        bool,
-        typer.Option("--llm", help="Use two-pass LLM contradiction mode (reads model & API key from .env; no SPODEG/shop_rules)."),
-    ] = False,
-    max_input_chars: Annotated[
-        int,
-        typer.Option(help="Maximum total characters sent to the LLM in --llm mode before stopping with an error."),
-    ] = DEFAULT_MAX_INPUT_CHARS,
     neural: Annotated[
         bool | None,
-        typer.Option("--neural/--no-neural", help="Use neural BGE + NLI models (auto-detected if omitted)."),
+        typer.Option("--neural/--no-neural", help="Use local zero-LLM CSPP-NLI encoders (auto-detected if omitted)."),
     ] = None,
     embed_model: Annotated[
         str | None,
-        typer.Option(help="Optional HuggingFace embedding model override (e.g., BAAI/bge-large-en-v1.5)."),
+        typer.Option(help=f"Optional HuggingFace embedding model override (default: {DEFAULT_SEMANTIC_EMBED_MODEL})."),
     ] = None,
     nli_model: Annotated[
         str | None,
-        typer.Option(help="Optional HuggingFace NLI model override (e.g., MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli)."),
+        typer.Option(help=f"Optional HuggingFace 3-class NLI model override (default: {DEFAULT_SEMANTIC_NLI_MODEL})."),
     ] = None,
-    nli_aggregation: Annotated[
-        str,
-        typer.Option(help="Bidirectional NLI aggregation: min | geom | mean."),
-    ] = "min",
-    llm_verify: Annotated[bool, typer.Option(help="Verify clashes using configured LLM.")] = False,
-    verify_all_llm: Annotated[
+    same_page: Annotated[
         bool,
-        typer.Option(help="When --llm-verify is enabled, verify ALL flagged pairs >=0.35 (not only 0.30-0.85)."),
-    ] = False,
-    extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode: fast | llm")] = "fast",
+        typer.Option("--same-page/--no-same-page", help="Also check for contradictions within a single page."),
+    ] = True,
     max_pages: Annotated[int, typer.Option(help="Maximum pages to crawl when source is a website URL.")] = 20,
     max_chars: Annotated[
         int | None,
         typer.Option(help="Optional maximum characters per document to audit (default: full document)."),
     ] = None,
-    top_k_neighbors: Annotated[int, typer.Option(help="Top-K nearest cross-doc neighbors per chunk.")] = 8,
+    top_k_neighbors: Annotated[int, typer.Option(help="Top-K nearest neighbors per proposition/chunk.")] = 6,
     min_cosine: Annotated[
         float | None,
-        typer.Option(help="Minimum cosine similarity for candidate pairs (default: 0.74 neural, 0.25 lightweight)."),
+        typer.Option(help="Minimum cosine similarity for candidate pairs (default: 0.58 neural CSPP-NLI, 0.25 lightweight)."),
     ] = None,
     rebuttal_threshold: Annotated[
         float | None,
-        typer.Option(help="Minimum rebuttal confidence for findings (default: 0.55)."),
+        typer.Option(help="Minimum rebuttal confidence in lightweight --no-neural mode (default: 0.55)."),
     ] = None,
     keep_faq_qa: Annotated[
         bool | None,
         typer.Option(
             "--keep-faq-qa/--no-keep-faq-qa",
-            help="Keep each FAQ question in the same chunk as its answer (default: on for website pages, off otherwise).",
+            help="Keep each FAQ question in the same chunk as its answer in lightweight mode (default: on for websites).",
         ),
     ] = None,
 ) -> None:
-    """Run offline DECO-RAG conflict, stale-policy, and scope-split audit on a folder, JSON file, or website URL."""
-    if llm_mode:
-        try:
-            llm_cfg = load_llm_audit_config()
-        except LLMAuditError as exc:
-            console.print(f"[bold red]LLM audit configuration error:[/bold red] {exc}")
-            raise typer.Exit(code=1) from exc
-
-        report_name = name
-        if is_website_url(source):
-            console.print(f"[cyan]Reading website pages from {source} (up to {max_pages} pages)...[/cyan]")
-            try:
-                docs, _ = load_website_url(source, max_pages=max_pages, extract_metadata=False)
-            except Exception as exc:
-                console.print(f"[bold red]Failed to read website {source}:[/bold red] {exc}")
-                raise typer.Exit(code=1) from exc
-            if report_name is None:
-                report_name = source
-        else:
-            source_path = Path(source)
-            if not source_path.exists():
-                console.print(f"[bold red]Source not found:[/bold red] {source}")
-                raise typer.Exit(code=1)
-            if source_path.is_dir():
-                docs = load_raw_pages_for_llm(source_path)
-            else:
-                raw = json.loads(source_path.read_text(encoding="utf-8"))
-                docs = [SourceDocument.model_validate(item) for item in raw]
-            if report_name is None:
-                report_name = source_path.name or "Knowledge Base"
-
-        if max_chars is not None and max_chars > 0:
-            docs = [d.model_copy(update={"content": d.content[:max_chars]}) for d in docs]
-
-        console.print(f"[cyan]Running two-pass LLM audit with model `{llm_cfg.model}` ({len(docs)} pages)...[/cyan]")
-        try:
-            report = audit_corpus_llm(
-                documents=docs,
-                corpus_name=report_name,
-                config=llm_cfg,
-                max_input_chars=max_input_chars,
-            )
-        except LLMAuditError as exc:
-            console.print(f"[bold red]LLM audit failed:[/bold red] {exc}")
-            raise typer.Exit(code=1) from exc
-
-        out_dir.mkdir(parents=True, exist_ok=True)
-        summary_md = render_audit_summary(report)
-        (out_dir / "audit_summary.md").write_text(summary_md, encoding="utf-8")
-        (out_dir / "audit_report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
-        (out_dir / "audit_report.md").write_text(render_audit_markdown(report), encoding="utf-8")
-        (out_dir / "audit_report.html").write_text(render_audit_html(report), encoding="utf-8")
-
-        console.print()
-        console.print(summary_md, markup=False)
-        console.print(
-            f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], audit_report.html, .md, .json"
-        )
-        return
-
+    """Run zero-LLM offline conflict and stale-policy audit on a folder, JSON file, or website URL."""
     ml_installed = _has_local_ml()
     if neural is True or embed_model or nli_model:
         if not ml_installed:
@@ -718,7 +643,7 @@ def audit_cmd(
                 'For higher accuracy, install: pip install "deco-rag\\[local-ml]"[/yellow]'
             )
 
-    effective_min_cosine = min_cosine if min_cosine is not None else (0.74 if use_neural else 0.25)
+    effective_min_cosine = min_cosine if min_cosine is not None else (0.58 if use_neural else 0.25)
     effective_rebuttal_threshold = rebuttal_threshold if rebuttal_threshold is not None else 0.55
     is_web = is_website_url(source)
     effective_keep_faq_qa = keep_faq_qa if keep_faq_qa is not None else is_web
@@ -733,16 +658,6 @@ def audit_cmd(
 
     settings = get_settings()
     init_telemetry(settings)
-    llm: BaseLLM | None = create_llm(settings) if (llm_verify or extract_mode == "llm") else None
-    if use_neural:
-        emb_name = embed_model or "BAAI/bge-small-en-v1.5"
-        nli_name = nli_model or "cross-encoder/nli-distilroberta-base"
-        console.print(f"[cyan]Loading real neural backbone: embed={emb_name}, nli={nli_name}[/cyan]")
-        embedder: BaseEmbedder = SentenceTransformersEmbedder(model_name=emb_name)
-        nli: object | None = NeuralNLIRebuttalDetector(model_name=nli_name, aggregation=nli_aggregation)
-    else:
-        embedder = create_embedder(settings)
-        nli = None
 
     meta_warnings: list[dict[str, object]] = []
     if limit_warning is not None:
@@ -762,8 +677,7 @@ def audit_cmd(
             docs, log = load_website_url(
                 source,
                 max_pages=max_pages,
-                mode=extract_mode,
-                llm=llm if extract_mode == "llm" else None,
+                mode="fast",
             )
         except Exception as exc:
             console.print(f"[bold red]Failed to read website {source}:[/bold red] {exc}")
@@ -782,9 +696,7 @@ def audit_cmd(
             console.print(f"[bold red]Source not found:[/bold red] {source}")
             raise typer.Exit(code=1)
         if source_path.is_dir():
-            docs, log, explicit_date_doc_ids = load_audit_directory(
-                source_path, mode=extract_mode, llm=llm if extract_mode == "llm" else None
-            )
+            docs, log, explicit_date_doc_ids = load_audit_directory(source_path, mode="fast")
             meta_warnings.extend(
                 {"doc_id": x["doc_id"], "warnings": x["warnings"]}
                 for x in log
@@ -799,22 +711,37 @@ def audit_cmd(
     if max_chars is not None and max_chars > 0:
         docs = [d.model_copy(update={"content": d.content[:max_chars]}) for d in docs]
 
-    report = audit_corpus(
-        documents=docs,
-        embedder=embedder,
-        corpus_name=report_name,
-        neural_nli=nli,
-        llm_verifier=llm if llm_verify else None,
-        top_k_neighbors=top_k_neighbors,
-        min_cosine=effective_min_cosine,
-        rebuttal_threshold=effective_rebuttal_threshold,
-        nli_aggregation=nli_aggregation,
-        verify_all_flagged_with_llm=verify_all_llm,
-        metadata_warnings=meta_warnings,
-        shop_rules=True,
-        explicit_date_doc_ids=explicit_date_doc_ids,
-        keep_faq_qa_together=effective_keep_faq_qa,
-    )
+    if use_neural:
+        emb_name = embed_model or DEFAULT_SEMANTIC_EMBED_MODEL
+        nli_name = nli_model or DEFAULT_SEMANTIC_NLI_MODEL
+        console.print(f"[cyan]Running zero-LLM CSPP-NLI audit: embed={emb_name}, nli={nli_name}[/cyan]")
+        report = audit_corpus_semantic(
+            documents=docs,
+            corpus_name=report_name,
+            embed_model=emb_name,
+            nli_model=nli_name,
+            allow_same_page=same_page,
+            top_k_per_prop=top_k_neighbors,
+            min_cosine=effective_min_cosine,
+            explicit_date_doc_ids=explicit_date_doc_ids,
+            metadata_warnings=meta_warnings,
+        )
+    else:
+        embedder = create_embedder(settings)
+        report = audit_corpus(
+            documents=docs,
+            embedder=embedder,
+            corpus_name=report_name,
+            neural_nli=None,
+            llm_verifier=None,
+            top_k_neighbors=top_k_neighbors,
+            min_cosine=effective_min_cosine,
+            rebuttal_threshold=effective_rebuttal_threshold,
+            metadata_warnings=meta_warnings,
+            shop_rules=True,
+            explicit_date_doc_ids=explicit_date_doc_ids,
+            keep_faq_qa_together=effective_keep_faq_qa,
+        )
 
     out_dir.mkdir(parents=True, exist_ok=True)
     summary_md = render_audit_summary(report)

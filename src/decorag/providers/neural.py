@@ -17,6 +17,17 @@ import numpy as np
 _SENT_BOUNDARY_RE = re.compile(r"(?<=[.!?\n])\s+")
 
 
+def _ensure_torch_jit_compat() -> None:
+    """Compatibility shim for Python 3.14 / PyTorch builds without `torch.jit.script`."""
+    try:
+        import torch
+
+        if hasattr(torch, "jit") and not hasattr(torch.jit, "script"):
+            torch.jit.script = lambda fn, *args, **kwargs: fn  # type: ignore[attr-defined]
+    except ImportError:
+        pass
+
+
 def _detect_device() -> str:
     try:
         import torch
@@ -80,6 +91,7 @@ class NeuralNLIRebuttalDetector:
         device: str | None = None,
         aggregation: str = "mean",
     ) -> None:
+        _ensure_torch_jit_compat()
         from sentence_transformers import CrossEncoder
 
         self.model_name = model_name
@@ -192,6 +204,7 @@ class NeuralAnswerabilityScorer:
         model_name: str = "deepset/deberta-v3-large-squad2",
         device: str | None = None,
     ) -> None:
+        _ensure_torch_jit_compat()
         import torch
         from transformers import AutoModelForQuestionAnswering, AutoTokenizer
 

@@ -1,0 +1,124 @@
+{
+  "engine": "CSPP-NLI (zero-LLM)",
+  "embed_model": "BAAI/bge-large-en-v1.5",
+  "nli_model": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+  "device": "cpu",
+  "model_load_s": 4.56,
+  "deterministic": true,
+  "llm_calls": 0,
+  "audit_shop_40": {
+    "found": 20,
+    "total_contradictions": 20,
+    "false_alarms": 0,
+    "total_clean": 20,
+    "wrong_quotes": 0,
+    "missed": [],
+    "false_alarm_ids": [],
+    "elapsed_s": 115.93
+  },
+  "audit_whole_shops_5": {
+    "found": 10,
+    "total_expected": 10,
+    "false_alarms": 0,
+    "wrong_quotes": 0,
+    "per_shop": [
+      {
+        "shop_id": "peaktrail_outdoor",
+        "found": 2,
+        "expected": 2,
+        "false_alarms": 0,
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 19.23
+      },
+      {
+        "shop_id": "roastcraft_coffee",
+        "found": 2,
+        "expected": 2,
+        "false_alarms": 0,
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 19.56
+      },
+      {
+        "shop_id": "soundwave_audio",
+        "found": 3,
+        "expected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 15.37
+      },
+      {
+        "shop_id": "hearthloom_home",
+        "found": 3,
+        "expected": 3,
+        "false_alarms": 0,
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 9.96
+      },
+      {
+        "shop_id": "cleanleaf_botanicals",
+        "found": 0,
+        "expected": 0,
+        "false_alarms": 0,
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 12.06
+      }
+    ],
+    "elapsed_s": 76.18
+  },
+  "fresh_shops": {
+    "found": 7,
+    "total_expected": 8,
+    "false_alarms": 0,
+    "wrong_quotes": 0,
+    "per_shop": [
+      {
+        "shop_id": "pets",
+        "found": 3,
+        "expected": 3,
+        "false_alarms": 0,
+        "matched_ids": [
+          "pets_return_postage",
+          "pets_return_window",
+          "pets_subscribe_cancel"
+        ],
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 28.46
+      },
+      {
+        "shop_id": "furniture",
+        "found": 2,
+        "expected": 3,
+        "false_alarms": 0,
+        "matched_ids": [
+          "furniture_assembly",
+          "furniture_guarantee"
+        ],
+        "missed": [
+          "furniture_trial"
+        ],
+        "false_alarm_details": [],
+        "elapsed_s": 20.5
+      },
+      {
+        "shop_id": "skincare",
+        "found": 2,
+        "expected": 2,
+        "false_alarms": 0,
+        "matched_ids": [
+          "skincare_opened_returns",
+          "skincare_rewards_expiry"
+        ],
+        "missed": [],
+        "false_alarm_details": [],
+        "elapsed_s": 28.31
+      }
+    ],
+    "elapsed_s": 77.28
+  }
+}
