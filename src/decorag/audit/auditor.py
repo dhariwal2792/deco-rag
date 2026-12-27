@@ -363,6 +363,77 @@ def audit_corpus(
     )
 
 
+def _short_quote(text: str, limit: int = 160) -> str:
+    clean = " ".join(text.split()).strip()
+    if clean.startswith("[") and "] " in clean[:120]:
+        clean = clean.split("] ", 1)[1].strip()
+    if len(clean) <= limit:
+        return clean
+    cut = clean[:limit].rsplit(" ", 1)[0]
+    return f"{cut}..."
+
+
+def _format_scope_label(scope: dict[str, Any]) -> str:
+    parts = [f"{k}={v}" for k, v in scope.items() if k != "scope" and v]
+    return ", ".join(parts) if parts else "all customers"
+
+
+def render_audit_summary(report: CorpusAuditReport) -> str:
+    """Render a short, plain-English audit summary written for a shop or site owner."""
+    conflicts = [f for f in report.findings if f.finding_type == "ACTIVE_CONFLICT"]
+    outdated = [f for f in report.findings if f.finding_type == "STALE_SUPERSEDED"]
+    regional = [f for f in report.findings if f.finding_type == "SCOPE_SPLIT"]
+
+    lines = [
+        f"# Policy Check Summary: {report.corpus_name}",
+        "",
+        (
+            f"Checked **{report.total_docs} pages**. "
+            f"Found **{len(conflicts)} contradiction(s) to fix**, "
+            f"**{len(outdated)} outdated page(s) to update**, and "
+            f"**{len(regional)} region/plan difference(s) that look intentional**."
+        ),
+        "",
+    ]
+
+    if not conflicts and not outdated and not regional:
+        lines.append("Everything looks consistent — no conflicting rules were found.")
+        return "\n".join(lines)
+
+    if conflicts:
+        lines.extend(["## Fix These First (Pages That Disagree)", ""])
+        for idx, f in enumerate(conflicts, start=1):
+            lines.extend(
+                [
+                    f"{idx}. **{f.doc_a_title}** vs. **{f.doc_b_title}**",
+                    f"   - Page 1 says: \"{_short_quote(f.excerpt_a)}\"",
+                    f"   - Page 2 says: \"{_short_quote(f.excerpt_b)}\"",
+                    "   - **What to do:** Pick the rule you want customers to follow and update the other page so both match.",
+                    "",
+                ]
+            )
+    else:
+        lines.extend(["## Contradictions to Fix", "", "None found.", ""])
+
+    if outdated:
+        lines.extend(["## Outdated Pages to Archive or Update", ""])
+        for idx, f in enumerate(outdated, start=1):
+            lines.append(
+                f"{idx}. **{f.doc_b_title}** looks older than **{f.doc_a_title}** — remove or update the older page so shoppers don't see old terms."
+            )
+        lines.append("")
+
+    if regional:
+        lines.extend(["## Different Rules That Look OK (Region or Plan Specific)", ""])
+        for idx, f in enumerate(regional, start=1):
+            lines.append(
+                f"{idx}. **{f.doc_a_title}** ({_format_scope_label(f.scope_a)}) vs. **{f.doc_b_title}** ({_format_scope_label(f.scope_b)}) — different rules for different regions/plans; just check that both are clearly labeled."
+            )
+        lines.append("")
+
+    return "\n".join(lines).strip() + "\n"
+
+
 def render_audit_markdown(report: CorpusAuditReport) -> str:
     """Render an executive-ready Markdown conflict & stale-policy audit report."""
     lines = [

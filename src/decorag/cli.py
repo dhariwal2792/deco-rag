@@ -10,7 +10,14 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from decorag.audit import audit_corpus, render_audit_html, render_audit_markdown
+from decorag.audit import (
+    audit_corpus,
+    is_website_url,
+    load_website_url,
+    render_audit_html,
+    render_audit_markdown,
+    render_audit_summary,
+)
 from decorag.config import get_settings
 from decorag.eval.beir_bench import run_beir_benchmark, run_beir_scifact_benchmark
 from decorag.eval.runner import format_ablation_latex, format_ablation_markdown, run_benchmark
@@ -534,14 +541,32 @@ def extract_metadata_cmd(
         )
 
 
+def _has_local_ml() -> bool:
+    import importlib.util
+
+    try:
+        return (
+            importlib.util.find_spec("sentence_transformers") is not None
+            and importlib.util.find_spec("torch") is not None
+        )
+    except (ImportError, ValueError):
+        return False
+
+
 @app.command("audit")
 def audit_cmd(
-    source: Annotated[Path, typer.Argument(help="Directory of raw .md/.txt docs OR JSON corpus file.")],
-    out_dir: Annotated[Path, typer.Option(help="Directory to write audit JSON, Markdown, and HTML reports.")] = Path(
+    source: Annotated[
+        str,
+        typer.Argument(help="Folder of .md/.txt docs, JSON corpus file, OR website URL (http:// or https://)."),
+    ],
+    out_dir: Annotated[Path, typer.Option(help="Directory to write audit reports.")] = Path(
         "results/audit_report"
     ),
-    name: Annotated[str, typer.Option(help="Report title / corpus name.")] = "Knowledge Base",
-    neural: Annotated[bool, typer.Option(help="Use real neural BGE + NLI models.")] = True,
+    name: Annotated[str | None, typer.Option(help="Report title / shop or corpus name.")] = None,
+    neural: Annotated[
+        bool | None,
+        typer.Option("--neural/--no-neural", help="Use neural BGE + NLI models (auto-detected if omitted)."),
+    ] = None,
     embed_model: Annotated[
         str | None,
         typer.Option(help="Optional HuggingFace embedding model override (e.g., BAAI/bge-large-en-v1.5)."),
@@ -559,36 +584,94 @@ def audit_cmd(
         bool,
         typer.Option(help="When --llm-verify is enabled, verify ALL flagged pairs >=0.35 (not only 0.30-0.85)."),
     ] = False,
-    extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode for raw folders: fast | llm")] = "fast",
+    extract_mode: Annotated[str, typer.Option(help="Metadata extraction mode: fast | llm")] = "fast",
+    max_pages: Annotated[int, typer.Option(help="Maximum pages to crawl when source is a website URL.")] = 20,
     max_chars: Annotated[
         int | None,
         typer.Option(help="Optional maximum characters per document to audit (default: full document)."),
     ] = None,
     top_k_neighbors: Annotated[int, typer.Option(help="Top-K nearest cross-doc neighbors per chunk.")] = 8,
-    min_cosine: Annotated[float, typer.Option(help="Minimum cosine similarity for candidate pairs.")] = 0.74,
+    min_cosine: Annotated[
+        float | None,
+        typer.Option(help="Minimum cosine similarity for candidate pairs (default: 0.74 neural, 0.25 lightweight)."),
+    ] = None,
     rebuttal_threshold: Annotated[float, typer.Option(help="Minimum rebuttal confidence for findings.")] = 0.55,
 ) -> None:
-    """Run offline DECO-RAG conflict, stale-policy, and scope-split audit across a corpus."""
-    _, embedder, llm, _, nli = _create_shared_backbone(neural=neural)
-    if neural and embed_model:
+    """Run offline DECO-RAG conflict, stale-policy, and scope-split audit on a folder, JSON file, or website URL."""
+    ml_installed = _has_local_ml()
+    if neural is True or embed_model or nli_model:
+        if not ml_installed:
+            console.print(
+                "[bold red]Neural mode requires optional local ML packages that are not installed.[/bold red]\n"
+                "Install them with:\n"
+                '  [cyan]pip install "deco-rag\\[local-ml]"[/cyan]   (or [cyan]uv sync --extra local-ml[/cyan])\n'
+                "Or run immediately without neural models:\n"
+                f"  [cyan]decorag audit {source} --no-neural[/cyan]"
+            )
+            raise typer.Exit(code=2)
+        use_neural = True
+    elif neural is False:
+        use_neural = False
+    else:
+        use_neural = ml_installed
+        if not use_neural:
+            console.print(
+                "[yellow]Note: Running in lightweight mode (optional neural models not installed). "
+                'For higher accuracy, install: pip install "deco-rag\\[local-ml]"[/yellow]'
+            )
+
+    effective_min_cosine = min_cosine if min_cosine is not None else (0.74 if use_neural else 0.25)
+
+    _, embedder, llm, _, nli = _create_shared_backbone(neural=use_neural)
+    if use_neural and embed_model:
         from decorag.providers.embeddings import SentenceTransformersEmbedder
 
         embedder = SentenceTransformersEmbedder(embed_model)
-    if neural and nli_model:
+    if use_neural and nli_model:
         from decorag.providers.neural import NeuralNLIRebuttalDetector
 
         nli = NeuralNLIRebuttalDetector(nli_model, aggregation=nli_aggregation)
+
     meta_warnings: list[dict[str, object]] = []
-    if source.is_dir():
-        docs, log = load_raw_directory(source, mode=extract_mode, llm=llm if extract_mode == "llm" else None)
+    report_name = name
+    if is_website_url(source):
+        console.print(f"[cyan]Reading website pages from {source} (up to {max_pages} pages)...[/cyan]")
+        try:
+            docs, log = load_website_url(
+                source,
+                max_pages=max_pages,
+                mode=extract_mode,
+                llm=llm if extract_mode == "llm" else None,
+            )
+        except Exception as exc:
+            console.print(f"[bold red]Failed to read website {source}:[/bold red] {exc}")
+            raise typer.Exit(code=1) from exc
         meta_warnings = [
             {"doc_id": x["doc_id"], "warnings": x["warnings"]}
             for x in log
             if x["warnings"]
         ]
+        if report_name is None:
+            report_name = source
     else:
-        raw = json.loads(source.read_text(encoding="utf-8"))
-        docs = [SourceDocument.model_validate(item) for item in raw]
+        source_path = Path(source)
+        if not source_path.exists():
+            console.print(f"[bold red]Source not found:[/bold red] {source}")
+            raise typer.Exit(code=1)
+        if source_path.is_dir():
+            docs, log = load_raw_directory(
+                source_path, mode=extract_mode, llm=llm if extract_mode == "llm" else None
+            )
+            meta_warnings = [
+                {"doc_id": x["doc_id"], "warnings": x["warnings"]}
+                for x in log
+                if x["warnings"]
+            ]
+        else:
+            raw = json.loads(source_path.read_text(encoding="utf-8"))
+            docs = [SourceDocument.model_validate(item) for item in raw]
+        if report_name is None:
+            report_name = source_path.name or "Knowledge Base"
 
     if max_chars is not None and max_chars > 0:
         docs = [d.model_copy(update={"content": d.content[:max_chars]}) for d in docs]
@@ -596,11 +679,11 @@ def audit_cmd(
     report = audit_corpus(
         documents=docs,
         embedder=embedder,
-        corpus_name=name,
+        corpus_name=report_name,
         neural_nli=nli,
         llm_verifier=llm if llm_verify else None,
         top_k_neighbors=top_k_neighbors,
-        min_cosine=min_cosine,
+        min_cosine=effective_min_cosine,
         rebuttal_threshold=rebuttal_threshold,
         nli_aggregation=nli_aggregation,
         verify_all_flagged_with_llm=verify_all_llm,
@@ -608,18 +691,17 @@ def audit_cmd(
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    summary_md = render_audit_summary(report)
+    (out_dir / "audit_summary.md").write_text(summary_md, encoding="utf-8")
     (out_dir / "audit_report.json").write_text(json.dumps(report.to_dict(), indent=2), encoding="utf-8")
     (out_dir / "audit_report.md").write_text(render_audit_markdown(report), encoding="utf-8")
     (out_dir / "audit_report.html").write_text(render_audit_html(report), encoding="utf-8")
 
+    console.print()
+    console.print(summary_md, markup=False)
     console.print(
-        f"[bold green]Audit complete ({report.total_docs} docs, {report.total_chunks} chunks, "
-        f"{report.audit_time_ms:.1f} ms):[/bold green] "
-        f"ACTIVE_CONFLICT={report.summary_counts['ACTIVE_CONFLICT']} | "
-        f"STALE_SUPERSEDED={report.summary_counts['STALE_SUPERSEDED']} | "
-        f"SCOPE_SPLIT={report.summary_counts['SCOPE_SPLIT']}"
+        f"Saved reports -> [cyan]{out_dir / 'audit_summary.md'}[/cyan], audit_report.html, .md, .json"
     )
-    console.print(f"Saved reports -> [cyan]{out_dir / 'audit_report.html'}[/cyan], .md, .json")
 
 
 if __name__ == "__main__":
