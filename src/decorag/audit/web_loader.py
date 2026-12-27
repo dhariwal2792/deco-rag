@@ -44,24 +44,77 @@ _SKIP_EXTENSIONS = (
 )
 
 
-class _CleanHTMLParser(HTMLParser):
-    """Extract page title, headings/readable text, and same-host hyperlinks."""
+_CHROME_ROLE_VALUES = frozenset(
+    {"navigation", "menu", "menubar", "banner", "contentinfo", "complementary", "dialog", "status", "alert"}
+)
 
-    _SKIP_TAGS = frozenset({"script", "style", "noscript", "svg", "nav", "footer", "aside", "form"})
+_CHROME_ATTR_RE = re.compile(
+    r"(?:^|[\s_-])(?:nav|navbar|navigation|menu|menubar|dropdown|breadcrumb|megamenu|mobile-menu|"
+    r"site-header|site-footer|cart|minicart|mini-cart|cart-count|cart-badge|shopping-cart|bag-count|"
+    r"cookie|consent|spinner|loader|loading|skeleton|announcement-bar)(?:$|[\s_-])",
+    re.IGNORECASE,
+)
+
+_CART_COUNT_LINE_RE = re.compile(
+    r"^(?:(?:my\s+|shopping\s+)?(?:cart|bag|basket)(?:\s*[:(\[]?\s*\d+\s*[)\]]?|\s+is\s+empty)?|"
+    r"\d+\s+items?\s+in\s+(?:your\s+)?(?:cart|bag|basket)|"
+    r"view\s+(?:cart|bag)\s*(?:\(\d+\))?)$",
+    re.IGNORECASE,
+)
+
+_LOADING_LINE_RE = re.compile(
+    r"^(?:loading(?:\s+[a-z0-9\s]{0,25})?(?:\.{1,3}|…)?|please\s+wait(?:\.{1,3}|…)?|fetching(?:\.{1,3}|…)?)$",
+    re.IGNORECASE,
+)
+
+
+def _is_chrome_element(tag: str, attr_map: dict[str, str | None]) -> bool:
+    if tag in _CleanHTMLParser._SKIP_TAGS:
+        return True
+    if (attr_map.get("aria-hidden") or "").strip().lower() == "true":
+        return True
+    role = (attr_map.get("role") or "").strip().lower()
+    if role in _CHROME_ROLE_VALUES:
+        return True
+    id_cls = f"{attr_map.get('id') or ''} {attr_map.get('class') or ''}".strip()
+    return bool(id_cls and _CHROME_ATTR_RE.search(id_cls))
+
+
+class _CleanHTMLParser(HTMLParser):
+    """Extract page title, main readable content (dropping chrome/menus/cart/loading), and hyperlinks."""
+
+    _SKIP_TAGS = frozenset(
+        {"script", "style", "noscript", "svg", "nav", "header", "footer", "aside", "form", "menu", "button", "dialog", "template"}
+    )
     _BLOCK_TAGS = frozenset({"p", "div", "li", "tr", "br", "section", "article", "dt", "dd"})
     _CELL_TAGS = frozenset({"td", "th"})
     _HEADING_TAGS = frozenset({"h1", "h2", "h3"})
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self._skip_depth = 0
+        self._skip_stack: list[bool] = []
+        self._main_stack: list[bool] = []
+        self._article_stack: list[bool] = []
         self._in_title = False
         self._heading_tag: str | None = None
         self._heading_buf: list[str] = []
         self.title_parts: list[str] = []
         self.h1_parts: list[str] = []
         self.chunks: list[str] = []
+        self.main_chunks: list[str] = []
+        self.article_chunks: list[str] = []
         self.links: list[str] = []
+
+    @property
+    def _skipping(self) -> bool:
+        return any(self._skip_stack)
+
+    def _append_chunk(self, text: str) -> None:
+        self.chunks.append(text)
+        if any(self._main_stack):
+            self.main_chunks.append(text)
+        if any(self._article_stack):
+            self.article_chunks.append(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
@@ -70,10 +123,14 @@ class _CleanHTMLParser(HTMLParser):
             href = (attr_map.get("href") or "").strip()
             if href:
                 self.links.append(href)
-        if t in self._SKIP_TAGS:
-            self._skip_depth += 1
-            return
-        if self._skip_depth > 0:
+
+        is_skip = _is_chrome_element(t, attr_map)
+        self._skip_stack.append(is_skip)
+        role = (attr_map.get("role") or "").strip().lower()
+        self._main_stack.append(t == "main" or role == "main")
+        self._article_stack.append(t == "article")
+
+        if self._skipping:
             return
         if t == "title":
             self._in_title = True
@@ -81,49 +138,53 @@ class _CleanHTMLParser(HTMLParser):
             self._heading_tag = t
             self._heading_buf = []
         elif t in self._BLOCK_TAGS:
-            self.chunks.append("\n")
+            self._append_chunk("\n")
         elif t in self._CELL_TAGS:
-            self.chunks.append(" ")
+            self._append_chunk(" ")
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
-        if t in self._SKIP_TAGS:
-            self._skip_depth = max(0, self._skip_depth - 1)
-            return
-        if self._skip_depth > 0:
-            return
-        if t == "title":
-            self._in_title = False
-        elif t == self._heading_tag:
-            heading_txt = " ".join("".join(self._heading_buf).split()).strip()
-            if heading_txt:
-                prefix = "#" * int(t[1])
-                self.chunks.append(f"\n\n{prefix} {heading_txt}\n")
-                if t == "h1" and not self.h1_parts:
-                    self.h1_parts.append(heading_txt)
-            self._heading_tag = None
-            self._heading_buf = []
-        elif t in self._BLOCK_TAGS:
-            self.chunks.append("\n")
-        elif t in self._CELL_TAGS:
-            self.chunks.append(" ")
+        was_skipping = self._skipping
+        if self._skip_stack:
+            self._skip_stack.pop()
+        if not was_skipping:
+            if t == "title":
+                self._in_title = False
+            elif t == self._heading_tag:
+                heading_txt = " ".join("".join(self._heading_buf).split()).strip()
+                if heading_txt and not _CART_COUNT_LINE_RE.match(heading_txt) and not _LOADING_LINE_RE.match(heading_txt):
+                    prefix = "#" * int(t[1])
+                    self._append_chunk(f"\n\n{prefix} {heading_txt}\n")
+                    if t == "h1" and not self.h1_parts:
+                        self.h1_parts.append(heading_txt)
+                self._heading_tag = None
+                self._heading_buf = []
+            elif t in self._BLOCK_TAGS:
+                self._append_chunk("\n")
+            elif t in self._CELL_TAGS:
+                self._append_chunk(" ")
+        if self._main_stack:
+            self._main_stack.pop()
+        if self._article_stack:
+            self._article_stack.pop()
 
     def handle_data(self, data: str) -> None:
-        if self._skip_depth > 0:
+        if self._skipping:
             return
         if self._in_title:
             self.title_parts.append(data)
         elif self._heading_tag is not None:
             self._heading_buf.append(data)
         else:
-            self.chunks.append(data)
+            self._append_chunk(data)
 
     def extracted_title(self) -> str:
         t = " ".join("".join(self.h1_parts or self.title_parts).split()).strip()
         return t
 
-    def extracted_text(self) -> str:
-        raw = "".join(self.chunks)
+    @staticmethod
+    def _clean_lines(parts: list[str]) -> str:
+        raw = "".join(parts)
         lines = [" ".join(ln.split()) for ln in raw.splitlines()]
         out: list[str] = []
         prev_blank = False
@@ -132,10 +193,22 @@ class _CleanHTMLParser(HTMLParser):
                 if not prev_blank and out:
                     out.append("")
                 prev_blank = True
-            else:
-                out.append(ln)
-                prev_blank = False
+                continue
+            if _CART_COUNT_LINE_RE.match(ln) or _LOADING_LINE_RE.match(ln):
+                continue
+            out.append(ln)
+            prev_blank = False
         return "\n".join(out).strip()
+
+    def extracted_text(self) -> str:
+        # Prefer explicit <main> / role="main" content, then <article>, then full body minus chrome
+        main_txt = self._clean_lines(self.main_chunks)
+        if len(main_txt) >= 40:
+            return main_txt
+        art_txt = self._clean_lines(self.article_chunks)
+        if len(art_txt) >= 40:
+            return art_txt
+        return self._clean_lines(self.chunks)
 
 
 def is_website_url(source: str) -> bool:
@@ -221,6 +294,7 @@ def load_website_url(
     llm: BaseLLM | None = None,
     timeout: float = 15.0,
     client: httpx.Client | None = None,
+    extract_metadata: bool = True,
 ) -> tuple[list[SourceDocument], list[dict[str, Any]]]:
     """Fetch a website URL and same-host linked pages into structured `SourceDocument`s."""
     start_url = urldefrag(url.strip())[0]
@@ -309,7 +383,7 @@ def load_website_url(
         raise RuntimeError(f"Could not read any readable text pages from {start_url}{detail}")
 
     # Single-page URL fallback: split distinct H2/H3 sections so intra-page conflicts are still checked
-    if len(fetched_pages) == 1:
+    if len(fetched_pages) == 1 and extract_metadata:
         split_res = _split_single_page_sections(
             fetched_pages[0][0], fetched_pages[0][1], fetched_pages[0][2], mode=mode, llm=llm
         )
@@ -327,6 +401,24 @@ def load_website_url(
                 idx += 1
             doc_id = f"{doc_id}_{idx}"
         seen_ids.add(doc_id)
+
+        if not extract_metadata:
+            docs.append(
+                SourceDocument(
+                    doc_id=doc_id,
+                    title=f"{title} ({page_url})",
+                    content=text,
+                )
+            )
+            extraction_log.append(
+                {
+                    "doc_id": doc_id,
+                    "url": page_url,
+                    "title": title,
+                    "warnings": [],
+                }
+            )
+            continue
 
         meta, has_real_date = extract_audit_metadata(
             title, text, doc_id=doc_id, mode=mode, llm=llm

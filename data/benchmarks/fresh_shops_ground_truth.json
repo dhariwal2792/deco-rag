@@ -1,0 +1,32 @@
+{
+  "benchmark": "fresh_shops",
+  "version": "1.0",
+  "description": "3-shop practice set (pets, furniture, skincare) copied from ~/Downloads/fresh-shops with ground-truth contradiction pairs.",
+  "shops": [
+    {
+      "shop_id": "pets",
+      "dir": "data/benchmarks/fresh_shops/pets",
+      "expected_contradictions": [
+        ["returns", "faq"],
+        ["subscribe", "terms"]
+      ]
+    },
+    {
+      "shop_id": "furniture",
+      "dir": "data/benchmarks/fresh_shops/furniture",
+      "expected_contradictions": [
+        ["returns-main", "mattress"],
+        ["guarantee", "sofa-care"],
+        ["delivery", "help"]
+      ]
+    },
+    {
+      "shop_id": "skincare",
+      "dir": "data/benchmarks/fresh_shops/skincare",
+      "expected_contradictions": [
+        ["returns", "promise"],
+        ["rewards", "rewards-faq"]
+      ]
+    }
+  ]
+}
